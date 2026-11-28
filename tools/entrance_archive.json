@@ -83,11 +83,11 @@
   },
   "329": {
    "map": 1423,
-   "x": 4185,
-   "y": 1603,
+   "x": 2651,
+   "y": 1042,
    "name": "Stratholme",
    "kind": "party",
-   "seen": 1795796960
+   "seen": 1795896521
   },
   "349": {
    "map": 1414,
@@ -128,6 +128,14 @@
    "name": "Gefängnis von Alcaz",
    "kind": "party",
    "seen": 1794691966
+  },
+  "3001": {
+   "map": 1449,
+   "x": 4820,
+   "y": 534,
+   "name": "Die Terrasse des Formers",
+   "kind": "party",
+   "seen": 1795888814
   }
  }
 }
