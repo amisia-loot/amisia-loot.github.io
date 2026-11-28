@@ -1,6 +1,6 @@
 # Spec: Dungeon-Quests mit Zielen außerhalb der Instanz
 
-Stand: 2026-11-28 · Status: Entwurf (wird "freigegeben", sobald der Nutzer "passt" sagt) ·
+Stand: 2026-11-28 · Status: freigegeben (2026-11-28) ·
 Feature: F-246
 
 ## Ziel
@@ -12,9 +12,10 @@ vor dem Lauf sagt, welche Quests draußen etwas brauchen und wo.
 
 ## Was es tut
 
-- **Kennzeichen in der Quest-Liste:** Auf der Seite Dungeons, Teil "Quests", steht hinter einer solchen Quest ein
-  kleines Weltkarten-Symbol und in der Startspalte "auch draußen: <Zone>", zum Beispiel "auch draußen: Brennende
-  Steppe". Hat sie nur draußen Ziele, heißt es "nur draußen: <Zone>".
+- **Kennzeichen in der Quest-Liste:** Auf der Seite Dungeons, Teil "Quests", steht vorne in der Startspalte einer
+  solchen Quest orange "auch draußen" oder, wenn sie nur draußen Ziele hat, "nur draußen". Die Zone steht im
+  Tooltip (gebaut: die Spalte ist für Mark, Zone und Start zu schmal, deshalb kein Symbol und keine Zone in der
+  Zeile).
 - **Tooltip der Quest:** eine Zeile pro Ziel, das draußen liegt: "Draußen: Thaurissan-Relikt (Brennende Steppe)".
 - **Kopfzeile des Teils:** "3 Quests brauchen etwas außerhalb", wenn es solche gibt. Erledigte und nicht mehr
   mögliche Quests zählen nicht mit.
@@ -63,8 +64,9 @@ Nichts. Die Daten kommen aus dem Datenbau. Nichts wird gesendet, nichts von ande
 
 ## Daten
 
-- **Neues Feld [25] in `Data/DungeonQuestData.lua`:** die Ziele draußen als `{ { Name, uiMapID }, ... }`, höchstens
-  vier. Bei einer Quest ohne Ziele drinnen ist das erste Element `true`. `docs/ARCHITECTURE.md` erklärt das Feld.
+- **Neue Felder [25] und [26] in `Data/DungeonQuestData.lua`:** [25] die Ziele draußen als `{ { uiMapID, englischer
+  Name, Item-ID, Dungeon-Schlüssel einer anderen Instanz }, ... }`, höchstens vier; [26] `true`, wenn kein Ziel drinnen
+  liegt. `docs/ARCHITECTURE.md` erklärt die Felder.
 - **Quelle:** QuestieDB-Forever (D-157), nur über `tools/questie_data.py`, das dafür auch die Quest-Ziele liest:
   Kreaturen, Objekte, Gegenstände und deren Quellen mit ihren Spawn-Zonen, außerdem Erkundungsziele.
   `build.py data` geht wie bisher nicht ins Netz.
@@ -92,4 +94,7 @@ Nichts. Die Daten kommen aus dem Datenbau. Nichts wird gesendet, nichts von ande
 
 ## Entscheidungen
 
-Noch keine.
+- 2026-11-28: "Passt, bauen" zu allen drei Vorschlägen: (1) Material von überall weglassen; (2) eigene Beobachtung
+  ja, als zweiter Schritt nach diesem (noch nicht gebaut); (3) QuestieDB vor dem Bau erneuert (Stand 0288caa3f1).
+- Gebaut: 41 von 451 Dungeon-Quests markiert (219 haben Ziele in QuestieDB). Ziele in einer anderen Instanz nennen
+  deren Namen (Haut der Schatten: Scholomance), ohne bekannte Instanz "anderswo" (Lavakern im Geschmolzenen Kern).

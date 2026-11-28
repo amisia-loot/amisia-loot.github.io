@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(dungeons): mark dungeon quests whose objectives lie outside the instance (F-246)
+
+    The quest list of a dungeon now marks quests that still need something outside the instance with "outside
+    only" or "also outside", the tooltip names each such objective with its zone (or the other dungeon it lies
+    in), and the header counts them. The objectives come from QuestieDB; quests it has no objectives for show
+    nothing yet.
+
 ## [v2.116.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.116.1) (2026-11-28)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.116.0...v2.116.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

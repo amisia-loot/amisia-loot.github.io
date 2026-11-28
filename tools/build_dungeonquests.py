@@ -31,10 +31,15 @@ and render() writes the Lua file from that form only.
   turn-in no source knows (DECISIONS D-65), in own words: the dungeon where a start item lies, the
   turn-in NPC (an id of the data, or a name), the spots in the dungeon where the start item can lie
   (German and English). They fill gaps only: the data's own values stay, own observations go first.
+- --questie DIR (default ~/addons/_cache/questiedb when --out is the addon's file, else none; "" none):
+  QuestieDB's Forever data (GPL-3.0, D-157), read from its download only (`python3 tools/build.py questie`
+  fetches it), through tools/questie_data.quest_objectives(): the objectives of each dungeon quest with the
+  areas they lie in. apply_outside() keeps those that lie only outside the quest's instance (F-246, D-178)
+  in field 25, and field 26 says the quest has no objective inside.
 - --json FILE: the neutral form as JSON (hand-made data, tests).
 - Without any input the file is written empty: the addon then says the quest data is missing.
 
-No data of other quest databases goes in.
+Of other quest databases only QuestieDB's objectives go in (fields 25 and 26).
 """
 import argparse
 import copy
@@ -74,10 +79,14 @@ ATT_SOURCE = att_data.ATT_SOURCE
 #                                 'skill' (skill line or 0), 'ender' (turn-in NPC name or None),
 #                                 'enderPoints' [(uiMapID, x, y)], 'objective' (text or None),
 #                                 'spots' ([(German, English)]: where in the dungeon the start item can lie,
-#                                 from the hand-kept hints, D-65)}}}
+#                                 from the hand-kept hints, D-65), 'outside' ([(uiMapID or 0, English name,
+#                                 item id or None)]: objectives only outside the instance, F-246),
+#                                 'outsideOnly' (bool: no objective inside)}}}
 MAX_POINTS = 4
 MAX_OBJECTIVE = 300
 NEAR = 150   # an observed point replaces a data point within 1.5 % of it
+MAX_OUTSIDE = 4   # objectives outside the instance kept per quest (F-246)
+OUTSIDE_AREAS = 3   # an objective found in more areas than this is to be had almost anywhere: not "outside"
 
 
 def log(*a):
@@ -868,6 +877,91 @@ def _spots(v):
     return '{ ' + ', '.join('{ ' + lua_str(a) + ', ' + lua_str(b) + ' }' for a, b in v[:MAX_SPOTS]) + ' }'
 
 
+# ---------------------------------------------------------------- objectives outside (F-246)
+def apply_outside(data, objectives, facts, area_inst, zones, area_names):
+    """Marks the dungeon quests whose objectives lie outside their instance (F-246, D-178). objectives:
+    questie_data.quest_objectives(); area_inst {area: instance map} (att_data.read_area_instances), zones
+    {area: uiMapID} (questie_data.area_zones), area_names {top area: name} (questie_data.area_names, with
+    QuestieDB's own ids). An area is inside when it lies on the dungeon's instance map, or when its name is
+    contained in the dungeon's name, part or an alias (QuestieDB files Blackrock Spire and its Blackrock Depths
+    under such areas). An objective is outside when it has areas, none of them inside, and at most OUTSIDE_AREAS
+    of them (more: to be had almost anywhere). A quest with such objectives gets 'outside' [(uiMapID of its
+    first area with a map or 0, English name, item id or None, the dungeon key of the other instance it lies in
+    when no area has a map, or None)] (at most MAX_OUTSIDE, one per name and place)
+    and 'outsideOnly' when no objective lies inside. Returns the number of quests marked."""
+    if not objectives:
+        return 0
+    fact = {e['key']: e for e in facts or ()}
+    name_keys = {}
+    for key, f in fact.items():
+        names = [f.get('name'), f.get('part')] + list(f.get('aliases') or [])
+        name_keys[key] = [build_gear.dungeon_key(n) for n in names if n]
+    def dungeon_of(area):
+        """The dungeon key of another instance an area lies in (by its map, else its name), or None."""
+        inst = area_inst.get(area)
+        if inst:
+            hit = next((k for k, f in sorted(fact.items()) if f.get('inst') == inst), None)
+            if hit:
+                return hit
+        name = area_names.get(area)
+        k = build_gear.dungeon_key(name) if name else ''
+        return next((key for key, fks in sorted(name_keys.items()) if k and any(k in fk for fk in fks)), None) if k else None
+
+    marked = 0
+    for qid, q in data['quests'].items():
+        q.pop('outside', None)
+        q.pop('outsideOnly', None)
+        f = fact.get(q.get('dungeon'))
+        parts = objectives.get(qid)
+        if not f or not parts:
+            continue
+        keys = name_keys[f['key']]
+
+        def inside(area):
+            if f.get('inst') and area_inst.get(area) == f['inst']:
+                return True
+            name = area_names.get(area)
+            if not name:
+                return False
+            k = build_gear.dungeon_key(name)
+            return bool(k) and any(k in fk for fk in keys)
+
+        out, seen, any_inside = [], set(), False
+        for kind, oid, name, areas in parts:
+            if not areas:
+                continue
+            if any(inside(a) for a in areas):
+                any_inside = True
+                continue
+            if len(areas) > OUTSIDE_AREAS or not name:
+                continue
+            um = next((zones[a] for a in areas if zones.get(a)), 0)
+            other = None if um else next((d for d in map(dungeon_of, areas) if d), None)
+            if (um, other, name) in seen:
+                continue
+            seen.add((um, other, name))
+            out.append((int(um), name, oid if kind == 'item' else None, other))
+        if out:
+            q['outside'] = out[:MAX_OUTSIDE]
+            q['outsideOnly'] = not any_inside
+            marked += 1
+    return marked
+
+
+def _outside(v):
+    lua_str = build_gear.lua_str
+    if not v:
+        return 'nil'
+    rows = []
+    for e in v[:MAX_OUTSIDE]:
+        um, name, item, other = tuple(e) + (None,) * (4 - len(e))
+        cells = [str(int(um or 0)), lua_str(name), str(int(item)) if item else 'nil', lua_str(other) if other else 'nil']
+        while cells[-1] == 'nil':
+            cells.pop()
+        rows.append('{ ' + ', '.join(cells) + ' }')
+    return '{ ' + ', '.join(rows) + ' }'
+
+
 # ---------------------------------------------------------------- output
 def complete(data):
     """Drops pre-quests the data has no record of and the quest itself, sorts the lists (the addon
@@ -955,7 +1049,9 @@ HEADER = [
     '-- [19] turn-in NPC name, [20] turn-in points (as [8]), [21] objective text (as the client showed it), [22] spots',
     '-- in the dungeon where the start item can lie ({ { German, English }, ... }, hand-kept hints, D-65), [23] XP',
     '-- the quest scan saw (at the scanning character\'s level, not known), [24] true: placed in its dungeon by',
-    '-- the quest scan\'s text alone (D-109; no source knows its giver, place or English name) }.',
+    '-- the quest scan\'s text alone (D-109; no source knows its giver, place or English name), [25] objectives that',
+    '-- lie only outside the instance ({ { uiMapID (0 unknown), English name, item id (an item to collect), dungeon',
+    '-- key (another instance, when no uiMapID) }, ... }, F-246), [26] true: no objective inside the instance }.',
     '-- Names and places the Amisia collector saw itself go first (German where it saw them); nil is unknown.',
 ]
 
@@ -970,7 +1066,8 @@ def render(data, built):
         f'-- Source: {data["source"]}' + (f' at {commit}' if commit else '')
         + ('; hand-kept hints (tools/quest_hints.json, D-65)' if data.get('hinted') else '')
         + ('; own observations of the Amisia collector' if data.get('observed') else '')
-        + ('; levels, XP and dungeon quests of the Amisia quest scan.' if data.get('scanned') else '.'),
+        + ('; levels, XP and dungeon quests of the Amisia quest scan' if data.get('scanned') else '')
+        + ('; objectives outside the instance from ' + data['outsideSource'] if data.get('outsideSource') else '') + '.',
         'local _, ns = ...',
         '',
     ] + HEADER + [
@@ -994,7 +1091,8 @@ def render(data, built):
                  'true' if q.get('breadcrumb') else 'nil', _start_items(q.get('startItems')), lua_val(q.get('startObject')),
                  str(int(q.get('races') or 0)), str(int(q.get('skill') or 0)), lua_val(q.get('ender')),
                  lua_val(_points(q.get('enderPoints'))), lua_val(objective), _spots(q.get('spots')),
-                 str(int(q['xp'])) if q.get('xp') else 'nil', 'true' if q.get('scanned') else 'nil']
+                 str(int(q['xp'])) if q.get('xp') else 'nil', 'true' if q.get('scanned') else 'nil',
+                 _outside(q.get('outside')), 'true' if q.get('outside') and q.get('outsideOnly') else 'nil']
         while parts[-1] == 'nil':
             parts.pop()
         lines.append(f'        [{qid}] = {{ {", ".join(parts)} }},')
@@ -1031,8 +1129,15 @@ def main(argv=None):
     ap.add_argument('--report', default=None,
                     help=f'the report of the scanned dungeon quests (default {REPORT} when --out is the '
                          'addon\'s file, else none; "" none)')
+    ap.add_argument('--questie', default=None,
+                    help='QuestieDB download for the objectives outside the instance (default its cache when --out '
+                         'is the addon\'s file, else none; "" none)')
     ap.add_argument('--out', default=OUT)
     args = ap.parse_args(argv)
+    if args.questie is None:
+        # like the report: a build into another file (a test) does not read the download
+        import questie_data
+        args.questie = questie_data.QUESTIE_CACHE if os.path.abspath(args.out) == os.path.abspath(OUT) else ''
     if args.wago is None:
         import client_tables
         args.wago = client_tables.default_dir()
@@ -1098,6 +1203,20 @@ def main(argv=None):
         lv = apply_scanned(data, scans)
         xp = apply_scanned_xp(data, scans)
         data['scanned'] = lv > 0 or xp > 0 or data.get('placed', False)
+        # QuestieDB's objectives (D-157): the dungeon quests that need something outside the instance (F-246)
+        if args.questie:
+            import questie_data
+            ids = {qid for v in data['dungeons'].values() for qid in v}
+            objectives = questie_data.quest_objectives(args.questie, ids)
+            if objectives is None:
+                log(f'QuestieDB: no download in {args.questie} (python3 tools/build.py questie); no objectives outside')
+            else:
+                area_inst = att_data.read_area_instances(args.wago)[0]
+                n = apply_outside(data, objectives, facts, area_inst, questie_data.area_zones(args.wago),
+                                  questie_data.area_names(args.wago))
+                commit = (questie_data.commit_of(args.questie) or '')[:10]
+                data['outsideSource'] = (questie_data.QUESTIE_SOURCE + (f' at {commit}' if commit else '')) if n else None
+                log(f'QuestieDB: {len(objectives)} of {len(ids)} dungeon quests with objectives; {n} need something outside')
         log(f'quest scan: {xp} quest XP values taken')
         log(f'quest scan: {lv} quest levels taken; '
             f'{sum(1 for q in data["quests"].values() if not q.get("level"))} of {len(data["quests"])} quests still without a level')

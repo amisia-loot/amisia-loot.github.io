@@ -5321,3 +5321,22 @@ gebundene, Teilen an, eigene Twinks grau zuerst).
 `prof.bopHeard`, `prof.bopSent`, Einstellung `prof.bopShare`, Datentabelle `BOP`.
 **Durchgesetzt durch:** `tests/test_prof_bound.lua`.
 
+## D-178 Dungeon-Quests mit Zielen außerhalb der Instanz: aus QuestieDBs Zielen, höchstens drei Gebiete
+
+**Datum:** 2026-11-28
+**Entscheidung:** F-246 (Spec `docs/specs/2026-11-28-quests-draussen.md`). `tools/build_dungeonquests.py` liest über
+`tools/questie_data.quest_objectives()` die Ziele jeder Dungeon-Quest aus QuestieDB (D-157): Kreaturen, Objekte, zu
+sammelnde Items (die Spawns der NPCs und Objekte, die sie fallen lassen; ein Item, das ein Händler verkauft, hat keine
+Gebiete) und Orte. Ein Ziel liegt draußen, wenn es Gebiete hat, keins davon in der Instanz der Quest liegt (ihre
+Instanzkarte, oder ein Gebiet, dessen Name im Namen, Teil oder Alias des Dungeons steckt, wie QuestieDBs eigene
+Blackrockschründe 1585) und es höchstens drei sind; mehr Gebiete heißt "fast überall zu bekommen" (Kohle,
+Silberbarren) und zählt nicht. Feld 25 nennt diese Ziele (Karte oder die andere Instanz), Feld 26 sagt "nichts
+drinnen". Die Quest-Liste markiert noch offene Quests mit "nur draußen" oder "auch draußen", der Tooltip nennt
+Ziel und Zone, die Kopfzeile zählt sie.
+**Grund:** Nutzer 2026-11-28 nach dem Addon-Vergleich: "Passt, bauen" mit den Vorschlägen der Spec (Material von
+überall weglassen, eigene Beobachtung als zweiter Schritt, QuestieDB vorher erneuern).
+**Folge:** Felder 25 und 26 in `Data/DungeonQuestData.lua`; `build_dungeonquests.py` darf QuestieDB lesen (nur die
+Ziele); QuestieDBs Lücken (etwa die Hälfte der Dungeon-Quests ohne Ziele, Uldaman fast ganz) bleiben, bis die eigene
+Beobachtung (zweiter Schritt) sie füllt.
+**Durchgesetzt durch:** `tools/tests/test_build_dungeonquests.py` (test_objectives_outside_the_instance),
+`tests/test_dungeon_quests_outside.lua`, `tools/tests/test_contracts.py` (QUESTIE_READERS).

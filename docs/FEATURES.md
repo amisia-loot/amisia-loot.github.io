@@ -1729,6 +1729,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Ausrüstung und Welt
 
+### F-246 Dungeon-Quests: Ziele außerhalb der Instanz
+- Version: 2.117.0
+- Status: gebaut
+- Prüfung: Wenn du auf der Seite Dungeons bei den Blackrockschründen "Quests" öffnest, dann steht bei "Die schwelenden Ruinen von Thaurissan" (oder wie sie im Spiel heißt) vorne in der Startspalte orange "nur draußen", und der Tooltip nennt "Draußen: Thaurissan-Relikt (Brennende Steppe)".
+- Prüfung: Wenn du beim Kral von Razorfen "Quests" öffnest, dann steht bei "Blaublattknollen" "auch draußen", und der Tooltip nennt die Kiste mit Löchern im Brachland.
+- Prüfung: Wenn eine Dungeon-Quest Ziele außerhalb hat, dann steht in der Kopfzeile "Quests  N brauchen etwas außerhalb"; nach dem Erledigen einer davon zählt sie eine weniger.
+- Notiz: DECISIONS D-178; Daten aus QuestieDBs Questzielen (etwa die Hälfte der Dungeon-Quests hat dort Ziele, Uldaman fast keine).
+
 ### F-245 Anprobe: Ausziehen
 - Version: 2.116.0
 - Status: gebaut
