@@ -7,7 +7,7 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.116.0",
+version="2.116.1",
 versions={
 {"2.116.0",{
 {"F-242","Gebundene Materialien der Gilde","See who in the guild holds materials that bind when picked up","forever"},

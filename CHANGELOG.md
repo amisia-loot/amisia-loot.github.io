@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.116.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.116.1) (2026-11-28)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.116.0...v2.116.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - data(data): add the save file of 2026-11-28 20:14
 
     The evening's save data is built in: 16 new item sources (15 changed), 5 quest items, 1 dungeon entrance and 8
