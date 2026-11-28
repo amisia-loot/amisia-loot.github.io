@@ -95,6 +95,7 @@ Nichts. Die Daten kommen aus dem Datenbau. Nichts wird gesendet, nichts von ande
 ## Entscheidungen
 
 - 2026-11-28: "Passt, bauen" zu allen drei Vorschlägen: (1) Material von überall weglassen; (2) eigene Beobachtung
-  ja, als zweiter Schritt nach diesem (noch nicht gebaut); (3) QuestieDB vor dem Bau erneuert (Stand 0288caa3f1).
+  ja, als zweiter Schritt nach diesem (gebaut am 2026-11-29: `Collect/QuestPlaces.lua`, `AmisiaDB.questPlaces`, D-178
+  Nachtrag); (3) QuestieDB vor dem Bau erneuert (Stand 0288caa3f1).
 - Gebaut: 41 von 451 Dungeon-Quests markiert (219 haben Ziele in QuestieDB). Ziele in einer anderen Instanz nennen
   deren Namen (Haut der Schatten: Scholomance), ohne bekannte Instanz "anderswo" (Lavakern im Geschmolzenen Kern).

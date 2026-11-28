@@ -5340,3 +5340,13 @@ Ziele); QuestieDBs Lücken (etwa die Hälfte der Dungeon-Quests ohne Ziele, Ulda
 Beobachtung (zweiter Schritt) sie füllt.
 **Durchgesetzt durch:** `tools/tests/test_build_dungeonquests.py` (test_objectives_outside_the_instance),
 `tests/test_dungeon_quests_outside.lua`, `tools/tests/test_contracts.py` (QUESTIE_READERS).
+
+**Nachtrag 2026-11-29 (zweiter Schritt):** `Amisia/Collect/QuestPlaces.lua` merkt sich, wo ein Ziel einer Dungeon-Quest
+weiterzählt: die Zone der offenen Welt oder die Instanzkarte, mit dem Text des Ziels ohne Zähler (so wie der Client ihn
+zeigt, auf einem deutschen Client also deutsch). Nur eigene Daten, nichts wird gesendet; der Datensatz der Quests im
+Austausch (`collect.q`) bleibt unverändert. `AmisiaDB.questPlaces` hält höchstens 4 Orte je Quest und 400 Quests;
+`build_dungeonquests.py` sammelt sie dauerhaft in `tools/quest_obs.json` (`places`) und hängt sie nach QuestieDBs Zielen an
+Feld 25: eine Zone, die noch kein Ziel draußen nennt, eine andere Instanz mit deren Dungeon-Schlüssel; die eigene Instanz
+heißt "etwas liegt drinnen". "nur draußen" bleibt QuestieDBs Wort vorbehalten: eine nur beobachtete Quest heißt "auch
+draußen", weil ihre Ziele drinnen noch nicht gesehen sein können. Durchgesetzt durch `tests/test_quest_places.lua` und
+`tools/tests/test_build_dungeonquests.py` (test_observed_objective_places).

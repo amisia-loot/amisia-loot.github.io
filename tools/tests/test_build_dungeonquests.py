@@ -509,3 +509,37 @@ def test_objectives_outside_the_instance():
     assert dq.Q[1][25][1][1] == 1428 and dq.Q[1][25][1][2] == 'Thaurissan Relic' and dq.Q[1][26] is True
     assert dq.Q[2][25][2][3] == 12753 and dq.Q[2][25][2][4] == 'scholo' and dq.Q[2][26] is None
     assert dq.Q[3][25] is None
+
+
+def test_observed_objective_places(tmp_path):
+    """F-246 step 2 (D-178): AmisiaDB.questPlaces (where an objective of a dungeon quest moved on) into the archive and
+    into the objectives outside: a zone adds one, another dungeon's instance one with its key, the own instance means
+    something lies inside; an observed quest is "outside only" only where QuestieDB said nothing lies inside."""
+    import build_scan
+    sv = tmp_path / 'qp.lua'
+    sv.write_text('AmisiaDB = { ["questPlaces"] = { '
+                  '[3701] = { ["d"] = 330, ["p"] = { ["m1428"] = "Thaurissan-Relikt", ["i230"] = "Gegner getötet" } }, '
+                  '[4022] = { ["d"] = 331, ["p"] = { ["m1427"] = "Mauser", ["i289"] = "Haut der Schatten", ["x1"] = "bad" } }, '
+                  '[5000] = { ["d"] = 331, ["p"] = { ["m1"] = "a|b" } }, '
+                  '[6000] = { ["d"] = 331, ["p"] = { ["m1428"] = "Ziel" } } } }\n', encoding='utf-8')
+    base = {3701: {'day': 300, 'giver': 1, 'places': {'m1440': 'Alt'}}}
+    obs = bdq.read_observed([build_scan.load_sv(str(sv))], base)
+    assert obs[3701]['places'] == {'i230': 'Gegner getötet', 'm1428': 'Thaurissan-Relikt', 'm1440': 'Alt'}
+    assert obs[3701]['giver'] == 1 and obs[3701]['day'] == 330, 'the other fields stay'
+    assert obs[4022]['places'] == {'i289': 'Haut der Schatten', 'm1427': 'Mauser'} and 5000 not in obs
+    assert bdq.join_places({'m1': 'a', 'm2': 'b', 'm3': 'c'}, {'m4': 'd', 'm5': 'e'}) == {'m1': 'a', 'm2': 'b', 'm3': 'c', 'm4': 'd'}
+    arch = tmp_path / 'obs.json'
+    assert bdq.save_obs_archive(obs, str(arch))
+    assert bdq.load_obs_archive(str(arch)) == obs, 'the places survive in the archive'
+
+    facts = [{'key': 'brd', 'name': 'Blackrock Depths', 'inst': 230}, {'key': 'scholo', 'name': 'Scholomance', 'inst': 289}]
+    data = {'dungeons': {'brd': [3701, 4022, 6000]}, 'quests': {
+        3701: {'dungeon': 'brd', 'outside': [(1428, 'Thaurissan Relic', None, None)], 'outsideOnly': True},
+        4022: {'dungeon': 'brd'}, 6000: {'dungeon': None}}}
+    assert bdq.apply_places(data, obs, facts) == 2
+    Q = data['quests']
+    assert Q[3701]['outside'] == [(1428, 'Thaurissan Relic', None, None), (1440, 'Alt', None, None)], 'no second entry for 1428'
+    assert Q[3701]['outsideOnly'] is False, 'a kill inside was seen'
+    assert Q[4022]['outside'] == [(0, 'Haut der Schatten', None, 'scholo'), (1427, 'Mauser', None, None)]
+    assert Q[4022]['outsideOnly'] is False, 'without QuestieDB never "outside only"'
+    assert 'outside' not in Q[6000], 'not a dungeon quest'

@@ -1735,7 +1735,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du auf der Seite Dungeons bei den Blackrockschründen "Quests" öffnest, dann steht bei "Die schwelenden Ruinen von Thaurissan" (oder wie sie im Spiel heißt) vorne in der Startspalte orange "nur draußen", und der Tooltip nennt "Draußen: Thaurissan-Relikt (Brennende Steppe)".
 - Prüfung: Wenn du beim Kral von Razorfen "Quests" öffnest, dann steht bei "Blaublattknollen" "auch draußen", und der Tooltip nennt die Kiste mit Löchern im Brachland.
 - Prüfung: Wenn eine Dungeon-Quest Ziele außerhalb hat, dann steht in der Kopfzeile "Quests  N brauchen etwas außerhalb"; nach dem Erledigen einer davon zählt sie eine weniger.
-- Notiz: DECISIONS D-178; Daten aus QuestieDBs Questzielen (etwa die Hälfte der Dungeon-Quests hat dort Ziele, Uldaman fast keine).
+- Prüfung: Wenn du eine Dungeon-Quest im Log hast und draußen ein Ziel davon erledigst (etwas aufhebst, einen Gegner tötest), dann steht nach dem Ausloggen in `AmisiaDB.questPlaces` die Zone mit dem Text des Ziels; nach dem nächsten Datenbau und Release zeigt die Quest "auch draußen" mit diesem Ziel im Tooltip.
+- Notiz: DECISIONS D-178; Daten aus QuestieDBs Questzielen (etwa die Hälfte der Dungeon-Quests hat dort Ziele, Uldaman fast keine), dazu die eigenen Beobachtungen (`Collect/QuestPlaces.lua`, zweiter Schritt).
 
 ### F-245 Anprobe: Ausziehen
 - Version: 2.116.0

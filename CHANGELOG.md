@@ -9,8 +9,9 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
     The quest list of a dungeon now marks quests that still need something outside the instance with "outside
     only" or "also outside", the tooltip names each such objective with its zone (or the other dungeon it lies
-    in), and the header counts them. The objectives come from QuestieDB; quests it has no objectives for show
-    nothing yet.
+    in), and the header counts them. The objectives come from QuestieDB and from what Amisia sees while you play:
+    when an objective of a dungeon quest moves on outside the instance, the zone is kept (on this computer only)
+    and reaches the quest list with a later data build.
 
 ## [v2.116.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.116.1) (2026-11-28)
 

@@ -357,10 +357,49 @@ def _join(have, rec):
     return out
 
 
+PLACE_KEY = re.compile(r'^[mi]\d{1,6}$')
+MAX_PLACES = 4
+MAX_PLACE_TEXT = 80
+
+
+def _places(v):
+    """A places table ({"m<zone>"/"i<instance map>": objective text}) with valid entries only, or {}."""
+    out = {}
+    if not isinstance(v, dict):
+        return out
+    for k, t in v.items():
+        if isinstance(k, str) and PLACE_KEY.match(k) and isinstance(t, str) and t.strip() and len(t.encode()) <= MAX_PLACE_TEXT \
+                and not re.search(r'[\x00-\x1f|]', t):
+            out[k] = t
+    return out
+
+
+def join_places(have, new):
+    """The places of a quest joined: the ones known first stay, at most MAX_PLACES (new ones in key order)."""
+    out = dict(have or {})
+    for k in sorted(new or {}):
+        if k not in out and len(out) < MAX_PLACES:
+            out[k] = new[k]
+    return dict(sorted(out.items()))
+
+
 def read_observed(dbs, base=None):
     """{quest id: own fields} of the SavedVariables' collector records (dbs: load_sv results), joined
-    over base (the archive) and over each other."""
+    over base (the archive) and over each other; with 'places' from AmisiaDB.questPlaces (F-246 step 2:
+    where an objective of a dungeon quest moved on, Collect/QuestPlaces.lua), joined by join_places."""
     out = {int(k): dict(v) for k, v in (base or {}).items()}
+    for db in dbs:
+        qp = db.get('questPlaces') if isinstance(db, dict) else None
+        for k, v in (qp.items() if isinstance(qp, dict) else ()):
+            if not isinstance(k, int) or isinstance(k, bool) or not 1 <= k <= _MAX_ID or not isinstance(v, dict):
+                continue
+            places = _places(v.get('p'))
+            day = v.get('d')
+            if not places or not isinstance(day, int) or isinstance(day, bool) or not 0 <= day <= 99999:
+                continue
+            rec = out.setdefault(k, {'day': day})
+            rec['places'] = join_places(rec.get('places'), places)
+            rec['day'] = max(rec.get('day') or 0, day)
     for db in dbs:
         c = db.get('collect') if isinstance(db, dict) else None
         if not isinstance(c, dict):
@@ -376,7 +415,10 @@ def read_observed(dbs, base=None):
                 continue
             r = parse_quest_record(v, ver)
             if r is not None and len(r) > 1:
+                places = (out.get(k) or {}).get('places')
                 out[k] = _join(out.get(k), r)
+                if places:
+                    out[k]['places'] = places
     return out
 
 
@@ -392,6 +434,8 @@ def load_obs_archive(path=OBS_ARCHIVE):
         for p in ('gpos', 'epos'):
             if p in rec:
                 rec[p] = _pos(rec[p])
+        if 'places' in rec:
+            rec['places'] = _places(rec['places']) or None
         out[int(k)] = {f: x for f, x in rec.items() if x is not None}
     return out
 
@@ -948,6 +992,48 @@ def apply_outside(data, objectives, facts, area_inst, zones, area_names):
     return marked
 
 
+def apply_places(data, obs, facts):
+    """Joins the own observations of where an objective moved on (obs 'places', F-246 step 2) into the objectives
+    outside (in place, after apply_outside): a zone of the open world ("m<uiMapID>") that no objective outside
+    names yet adds one with the observed text; another instance ("i<map>" of another dungeon) adds one with that
+    dungeon's key; the quest's own instance means something lies inside. Without QuestieDB's word that nothing lies
+    inside, an observed quest is never "outside only" (its inside objectives may not have been seen yet). Returns
+    the number of quests that took something."""
+    by_inst = {}
+    for f in sorted(facts or (), key=lambda e: e['key']):
+        if f.get('inst'):
+            by_inst.setdefault(f['inst'], f['key'])
+    fact = {e['key']: e for e in facts or ()}
+    took = 0
+    for qid, o in obs.items():
+        places = o.get('places')
+        q = data['quests'].get(qid)
+        f = fact.get(q.get('dungeon')) if q else None
+        if not places or not f:
+            continue
+        out = list(q.get('outside') or [])
+        inside = any(k == f'i{f.get("inst")}' for k in places)
+        added = False
+        for k in sorted(places):
+            n = int(k[1:])
+            if k[0] == 'm':
+                if not any(e[0] == n for e in out):
+                    out.append((n, places[k], None, None))
+                    added = True
+            elif n != f.get('inst') and by_inst.get(n) and not any(len(e) > 3 and e[3] == by_inst[n] for e in out):
+                out.append((0, places[k], None, by_inst[n]))
+                added = True
+        if added:
+            known = bool(q.get('outside'))
+            q['outside'] = out[:MAX_OUTSIDE]
+            q['outsideOnly'] = bool(known and q.get('outsideOnly') and not inside)
+            took += 1
+        elif inside and q.get('outside') and q.get('outsideOnly'):
+            q['outsideOnly'] = False
+            took += 1
+    return took
+
+
 def _outside(v):
     lua_str = build_gear.lua_str
     if not v:
@@ -1217,6 +1303,11 @@ def main(argv=None):
                 commit = (questie_data.commit_of(args.questie) or '')[:10]
                 data['outsideSource'] = (questie_data.QUESTIE_SOURCE + (f' at {commit}' if commit else '')) if n else None
                 log(f'QuestieDB: {len(objectives)} of {len(ids)} dungeon quests with objectives; {n} need something outside')
+        # the own observations of where objectives moved on (F-246 step 2), after QuestieDB's
+        took = apply_places(data, obs, facts)
+        if took:
+            data['outsideSource'] = '; '.join(x for x in (data.get('outsideSource'), 'the Amisia collector') if x)
+        log(f'collector: {sum(1 for o in obs.values() if o.get("places"))} quests with observed objective places; {took} taken')
         log(f'quest scan: {xp} quest XP values taken')
         log(f'quest scan: {lv} quest levels taken; '
             f'{sum(1 for q in data["quests"].values() if not q.get("level"))} of {len(data["quests"])} quests still without a level')
