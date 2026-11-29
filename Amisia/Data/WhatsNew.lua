@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.116.1",
+version="2.117.0",
 versions={
+{"2.117.0",{
+{"F-246","Dungeon-Quests: Ziele außerhalb der Instanz","Mark dungeon quests whose objectives lie outside the instance","dungeons"},
+}},
 {"2.116.0",{
 {"F-242","Gebundene Materialien der Gilde","See who in the guild holds materials that bind when picked up","forever"},
 {"F-243","Berufsroute: Verkaufswert je Schritt","The levelling route shows what the products fetch at a vendor","forever"},
@@ -26,9 +29,6 @@ versions={
 {"F-239","Vorlagen im Ausrüstungsplaner","Templates in the gear planner fill every slot at once","gear"},
 {"F-185","Layer erkennen und in der Gilde wechseln","Layer helping and the layer bar are off by default","forever"},
 {"F-149","Ausrüstungsplaner: Modell mit Plätzen, Vorschläge je Platz, Sets in der Leiste","The planner's model can wear your wishlist","gear"},
-}},
-{"2.112.0",{
-{"F-238","Gildenbank-Protokoll und Zählung mit der Gilde abgleichen","The guild bank log and the last count reach everyone in the guild","all"},
 }},
 },
 }
