@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.117.3",
+version="2.117.4",
 versions={
+{"2.117.4",{
+{"F-161","Raid-Aufstellung: Vorlagen, aus dem Raid, Spielerliste, Leeren, Export","Clear the whole list of a night","all"},
+}},
 {"2.117.0",{
 {"F-246","Dungeon-Quests: Ziele außerhalb der Instanz","Mark dungeon quests whose objectives lie outside the instance","dungeons"},
 }},
@@ -23,12 +26,6 @@ versions={
 }},
 {"2.114.0",{
 {"F-095","Suchfeld oben links im Hauptfenster","The search box finds bosses, dungeon quests and professions, ignores umlauts, and Enter opens the first hit","all"},
-}},
-{"2.113.0",{
-{"F-240","Rezepte der Gilde schneller und vollständiger","New Amisia users see the guild's professions within minutes","forever"},
-{"F-239","Vorlagen im Ausrüstungsplaner","Templates in the gear planner fill every slot at once","gear"},
-{"F-185","Layer erkennen und in der Gilde wechseln","Layer helping and the layer bar are off by default","forever"},
-{"F-149","Ausrüstungsplaner: Modell mit Plätzen, Vorschläge je Platz, Sets in der Leiste","The planner's model can wear your wishlist","gear"},
 }},
 },
 }
