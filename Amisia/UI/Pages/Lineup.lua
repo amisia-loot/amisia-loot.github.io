@@ -1296,6 +1296,14 @@ local function buildTools(f)
                     ns.Refresh()
                 end)
             end or nil },
+            { L["Liste leeren"], (#(f.list or {}) > 0) and function()
+                W.Confirm(L["Liste leeren"], L["Alle Namen dieser Nacht aus der Liste nehmen? Anmeldungen aus dem Kalender und aus Amisia kommen beim nächsten Abgleich wieder."], L["Leeren"], function()
+                    ns.msg(L["Liste geleert: %d Namen entfernt."]:format(ns.LineupEmpty(curNight())))
+                    selName, pending = nil, nil
+                    ns.Refresh()
+                end)
+            end or nil,
+              tip = L["Nimmt alle Namen dieser Nacht aus der Liste, zum Beispiel nach einer Liste, die falsch eingefügt wurde."] },
             { L["Als Text exportieren"], (#(f.list or {}) > 0) and function()
                 ns.ShowLineup("export")
                 if view ~= "export" then return end

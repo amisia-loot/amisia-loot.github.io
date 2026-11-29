@@ -1445,6 +1445,17 @@ function ns.LineupClear(night)
     return moved
 end
 
+-- Empties the night's list: every name goes, the remembered removals too (a pasted list that went wrong
+-- starts again; the calendar's and Amisia's sign-ups come back with the next match). Returns how many went.
+function ns.LineupEmpty(night)
+    local n = ns.LineupNight(night, false)
+    local count = n and #n.list or 0
+    if count == 0 then return 0 end
+    n.list, n.gone = {}, nil
+    changed()
+    return count
+end
+
 -- The night as the block "Einfügen" reads (#AMISIA-RAID, with the groups), or nil when it is empty.
 -- The absent are left out; a guessed role is "-".
 function ns.LineupExport(night)

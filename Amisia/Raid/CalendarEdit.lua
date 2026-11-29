@@ -621,7 +621,7 @@ function CE.Check(form)
     if s.what ~= "edit" then return "closed" end
     if not ns.Int(form.type, 0, 4) then return "type" end
     -- an instance is needed for a new type; an event whose instance the game does not name keeps it
-    if (form.type == 0 or form.type == 1) and not ns.Int(form.tex, 1) and (form.type ~= s.info.type or form.tex ~= nil) then return "instance" end
+    if CC().NeedsInstance(form.type) and not ns.Int(form.tex, 1) and (form.type ~= s.info.type or form.tex ~= nil) then return "instance" end
     if not ns.Int(form.time, 0, 23 * 60 + 59) then return "time" end
     local d = date("*t", s.item.at)
     local at = time({ year = d.year, month = d.month, day = d.day, hour = math.floor(form.time / 60), min = form.time % 60 })

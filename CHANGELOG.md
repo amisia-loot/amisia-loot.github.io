@@ -5,6 +5,17 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(calendar): make raid and dungeon events without an instance where the game lists none (F-217)
+
+    WoW Forever names no instances for calendar events, so "Termin anlegen ..." showed an empty instance list
+    and refused every raid. The instance field is now left out there, and the event is made without one.
+
+- feat(lineup): clear the whole list of a night (F-161)
+
+    "Mehr" > "Liste leeren" in the lineup takes every name of the night off the list after a confirmation, for
+    example after a list that was pasted wrong. Sign-ups from the calendar and from Amisia come back with the
+    next match.
+
 ## [v2.117.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.117.3) (2026-11-29)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.117.2...v2.117.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

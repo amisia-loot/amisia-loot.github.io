@@ -134,6 +134,13 @@ assert(NS.LineupExport("2026-01-01") == nil, "an empty night has no block")
 assert(NS.LineupClear(tonight) == 3, "two placed and one on the bench")
 for _, e in ipairs(n.list) do assert(not e.g and not e.b and not e.k) end
 assert(NS.LineupClear(tonight) == 0)
+-- empty the list: every name and the remembered removals go
+local saved = {}
+for i, e in ipairs(n.list) do saved[i] = e end
+NS.LineupRemove(tonight, #n.list)
+assert(n.gone and next(n.gone))
+assert(NS.LineupEmpty(tonight) == #saved - 1 and #n.list == 0 and n.gone == nil and NS.LineupEmpty(tonight) == 0)
+n.list = saved
 -- the block back in: the groups again (the date of the block is the night)
 n.list = {}
 local key, line = NS.SetLineupText(text)

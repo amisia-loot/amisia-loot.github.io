@@ -2259,6 +2259,9 @@ Questgeber, Wegpunkt, Filter).
 - **Laden und "Aus dem Raid"** gehen denselben Weg: Wer genannt ist, bekommt den Platz; wer in der Liste fehlt, kommt dazu; wer in der Nacht steht, aber nicht genannt ist, verliert seine Gruppe (Ersatz bleibt Ersatz). Anmeldestatus, Quellen und Notizen der Nacht bleiben. Ein Abgemeldeter bleibt beim Laden einer Vorlage draußen, außer die Vorlage hält ihn fest. "Aus dem Raid" setzt jeden Raider in seine Gruppe, auch Gäste und Abgemeldete (die sind ja da; sie werden festgehalten), und die Raidgröße wächst bis zur höchsten Gruppe. Hat die Nacht schon Gruppen, fragt Amisia vorher.
 - **Spielerliste:** Im Planer schaltet "Spieler" die beiden Listen unter den Gruppen gegen ein Raster der Spieler aus Raid oder Gilde um (nur online, Klasse, Suche). Ein Klick wählt einen Namen, der nächste Klick auf einen Platz setzt ihn; erst dann kommt er in die Liste. Der Planer geht auch in einer Nacht ohne Liste auf, dann mit der Spielerliste. Von Hand geht ein Gast weiter nur mit "Gäste einladen" in eine Gruppe.
 - **Leeren:** "Mehr" > "Gruppen leeren" nimmt alle aus Gruppen und Ersatz, mit Nachfrage; die Liste bleibt.
+  Nachtrag 2026-11-29 (Nutzer nach einer falsch eingefügten Liste: "können wir hier alle markieren und dann entfernen"):
+  "Mehr" > "Liste leeren" nimmt mit Nachfrage alle Namen der Nacht und die gemerkten Entfernten (`gone`) weg;
+  Anmeldungen aus Kalender und Amisia kommen beim nächsten Abgleich wieder (`ns.LineupEmpty`).
 - **Export:** "Mehr" > "Als Text exportieren" zeigt die Nacht als Block `#AMISIA-RAID`; die Zeile `S` hat ein fünftes Feld, die Gruppe. "Einfügen" liest die Gruppen wieder; mehr als fünf in einer Gruppe oder eine Gruppe über der Raidgröße werden nicht eingeteilt. Blöcke ohne das Feld gelten weiter.
 - Nichts davon lädt ein oder verschiebt jemanden im Spiel: das tun weiter nur "Alle einladen" und "Gruppen sortieren" (D-47).
 
@@ -4005,8 +4008,11 @@ Prüfungen, Fehler, Sperre bis /reload, keine Antwort, Discord-Text, `calForm` b
 (nach `CreatePlayerEvent`, Blizzard_Calendar.lua); Amisia fragte vorher. Seitdem öffnet `CC.Textures` bei einer leeren
 Antwort einen eigenen Entwurf (`CreatePlayerEvent`), fragt noch einmal und schließt ihn (`CloseEvent`); nur wenn
 nichts anderes einen Termin offen hat (kein Anlegen, keine Kalenderlesung oder Bearbeitung, `Cal.Hold` dabei,
-Spielfenster zu) und höchstens alle 30 Sekunden je Typ. Ob Forever dann wirklich Instanzen nennt, prüft der Nutzer
-im Spiel. Durchgesetzt in `tests/test_calendar_create.lua` (Stub `texturesOpen`).
+Spielfenster zu) und einmal je Typ und Sitzung. **Ergebnis im Spiel (2.117.3, `/run` des Nutzers):** Forever gibt
+auch mit offenem Entwurf `{}` zurück ("1 table 0 table 0 nil"), es kennt für Termine keine Instanzen. Seitdem
+verlangt Amisia eine Instanz nur, wo das Spiel welche nennt (`CC.NeedsInstance`, auch beim Bearbeiten): sonst fehlt das
+Feld, und Schlachtzug oder Dungeon wird ohne `EventSetTextureID` angelegt (vorher ließ sich in Forever kein
+Schlachtzug anlegen). Durchgesetzt in `tests/test_calendar_create.lua` (Stub `texturesOpen`, Schlachtzug ohne Instanz).
 
 ## D-143 Aufrufe mit Uhrzeit auf Amisias Kalenderblatt, nicht im Spielkalender
 

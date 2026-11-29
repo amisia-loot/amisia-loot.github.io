@@ -254,7 +254,14 @@ assert(CC.TextureAt(0, 2) == "Black Temple")
 cal = STUB.calendar({ month = {}, create = true, texturesOpen = true, textures = {} })
 CC._reset()
 local n1 = #CC.Textures(1); local c1 = cal.closes; local n2 = #CC.Textures(1)
-assert(n1 == 0 and c1 == 1 and n2 == 0 and cal.closes == 1, "an empty list: one draft per half minute: " .. c1 .. "/" .. cal.closes)
+assert(n1 == 0 and c1 == 1 and n2 == 0 and cal.closes == 1, "an empty list: one draft per session: " .. c1 .. "/" .. cal.closes)
+-- no instance named (Forever): a raid is made without one, no EventSetTextureID
+assert(not CC.NeedsInstance(0) and not CC.NeedsInstance(1))
+local made
+assert(CC.Create({ kind = "signup", type = 0, day = today + DAY, time = 20 * 60, title = "Hyjal Summit (20)" }, function(ok) made = ok end))
+STUB.tick(1)
+local mr = cal.made[#cal.made]
+assert(mr and mr.eventType == 0 and mr.textureIndex == nil and mr.title == "Hyjal Summit (20)", "a raid without an instance")
 
 -- the saved form is checked on load
 local DB = { calForm = { kind = "signup", type = 9, h = 20, m = 0 } }

@@ -1079,7 +1079,8 @@ local function fillForm(f, day)
     f.typePick:SetValues(types)
     f.typePick:SetValue(form.type)
     local texs = CC().Textures(form.type)
-    local withTex = form.type == 0 or form.type == 1
+    -- no instance field where the game names none (Forever, D-142 Nachtrag 2026-11-29)
+    local withTex = (form.type == 0 or form.type == 1) and #texs > 0
     f.texLabel:SetShown(withTex)
     f.texPick:SetShown(withTex)
     if withTex then
@@ -1087,7 +1088,7 @@ local function fillForm(f, day)
         for _, x in ipairs(texs) do vals[#vals + 1] = { value = x.index, text = x.title } end
         f.texPick:SetValues(vals)
         f.texPick:SetValue(form.texShown or form.tex)
-        if not form.tex then f.texPick.label:SetText(T.GREY .. (#vals > 0 and L["Instanz wählen"] or L["Das Spiel nennt keine Instanzen."]) .. "|r") end
+        if not form.tex then f.texPick.label:SetText(T.GREY .. L["Instanz wählen"] .. "|r") end
     end
     local y = withTex and f.restY or f.texY
     local function at(w, dy, x) w:ClearAllPoints() w:SetPoint("TOPLEFT", x or C.INNER, -(y + (dy or 0))) end

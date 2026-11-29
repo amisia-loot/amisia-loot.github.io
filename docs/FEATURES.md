@@ -597,6 +597,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du "Vorlagen" klickst, oben links "Stamm" eintippst und "Speichern" klickst, dann steht "Stamm" mit Größe und Spielerzahl in der Liste, auch nach /reload; wählst du eine andere Nacht, die Zeile "Stamm" und "Laden", dann zeigt der Planer dieselben Gruppen.
 - Prüfung: Wenn du "Mehr" > "Als Text exportieren" klickst, dann steht ein Block, der mit "#AMISIA-RAID 1 forever" beginnt; kopierst du ihn, wählst eine leere Nacht (oder leerst die Gruppen) und fügst ihn unter "Einfügen" ein, dann stehen alle wieder in ihren Gruppen.
 - Prüfung: Wenn du "Mehr" > "Gruppen leeren" klickst und "Leeren" bestätigst, dann sind alle Gruppen frei, und im Planer (ohne "Spieler") stehen alle unter "Nicht eingeteilt".
+- Prüfung: Wenn du "Mehr" > "Liste leeren" klickst und "Leeren" bestätigst, dann ist die Liste der Nacht leer, und im Chat steht "Liste geleert: ... Namen entfernt.".
 - Prüfung: Wenn du allein bist und "Mehr" klickst, dann ist "Aus dem Raid übernehmen" grau; im Planer mit "Spieler" und der Quelle "Raid" steht "Du bist in keinem Raid.".
 - Notiz: Braucht: Raid: Wenn du in einem Raid "Mehr" > "Aus dem Raid übernehmen" klickst, dann steht jeder Raider im Planer in seiner Raidgruppe, und der Chat sagt "Aus dem Raid: N eingeteilt, ...".
 - Notiz: Spec docs/specs/2026-11-10-aufstellung-vorlagen.md; DECISIONS D-91. Höchstens 12 Vorlagen. Nichts davon lädt ein oder verschiebt im Spiel; das tun weiter "Alle einladen" und "Gruppen sortieren" (F-084).
@@ -1603,7 +1604,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Version: 2.95.0
 - Status: gebaut
 - Braucht: Gilde
-- Prüfung: Wenn du unter Gilde > Kalender auf einen Tag klickst, "Termin anlegen ..." wählst, Gildenereignis, Schlachtzug, eine Instanz und eine Zeit einstellst und "Anlegen" klickst, dann steht der Termin im Spielkalender und auf Amisias Blatt, und im Chat steht "Termin im Spielkalender angelegt: ...".
+- Prüfung: Wenn du unter Gilde > Kalender auf einen Tag klickst, "Termin anlegen ..." wählst, Gildenereignis, Schlachtzug (eine Instanz, falls das Spiel welche nennt; Forever nennt keine) und eine Zeit einstellst und "Anlegen" klickst, dann steht der Termin im Spielkalender und auf Amisias Blatt, und im Chat steht "Termin im Spielkalender angelegt: ...".
 - Prüfung: Wenn ein anderes Gildenmitglied den Spielkalender öffnet, dann sieht es deinen Termin und kann sich anmelden.
 - Prüfung: Wenn du im Spielkalender einen eigenen Termin oder eine Gildenankündigung in 3 Wochen anlegst, dann steht er nach dem Blättern auf Amisias Blatt am richtigen Tag.
 - Prüfung: Wenn das Kalenderfenster des Spiels offen ist, dann ist "Anlegen" grau ("Erst den Spielkalender schließen."), und Amisia blättert keinen anderen Monat.

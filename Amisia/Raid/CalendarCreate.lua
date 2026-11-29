@@ -64,19 +64,19 @@ end
 -- title } } in the client's order, one per name (the first difficulty, as the client's picker
 -- starts with); {} for the other types or without the function.
 local texCache, texAsked, texRaw = {}, {}, {}
-CC.TEX_RETRY = 30       -- seconds before a draft is opened again for an empty list
--- The client's list of a type. The client names the instances only while an event is open (its own picker
--- asks after CreatePlayerEvent; Forever 2026-11-29 answered {} before): an empty answer opens a draft of
--- the player's own, asks again and closes it, when nothing else has an event open (no entry running, no
--- calendar read, the client's calendar window closed) and not again for CC.TEX_RETRY seconds.
+-- The client's list of a type. Blizzard's own picker asks only while an event is open (after
+-- CreatePlayerEvent): an empty answer opens a draft of the player's own, asks again and closes it, when
+-- nothing else has an event open (no entry running, no calendar read, the client's calendar window closed),
+-- once per type and session. Forever answers {} either way (the user's /run 2026-11-29: "1 table 0 table 0"):
+-- it names no instances, and an event of type raid or dungeon is made without one (CC.NeedsInstance).
 local function askTextures(typ)
     local list = call("EventGetTextures", typ)
     if type(list) == "table" and #list > 0 then texRaw[typ] = list return list end
     -- the list the draft got last time (it does not change within a session)
     if texRaw[typ] then return texRaw[typ] end
     if CC.Busy() or ns.Cal.Busy() or ns.Cal.WindowShown() or not api("CreatePlayerEvent") or not api("CloseEvent") then return list end
-    if texAsked[typ] and GetTime() - texAsked[typ] < CC.TEX_RETRY then return list end
-    texAsked[typ] = GetTime()
+    if texAsked[typ] then return list end
+    texAsked[typ] = true
     ns.Cal.Hold(true)
     if pcall(C_Calendar.CreatePlayerEvent) then list = call("EventGetTextures", typ) end
     pcall(C_Calendar.CloseEvent)
@@ -99,6 +99,11 @@ function CC.Textures(typ)
     -- an empty answer (the calendar not loaded yet) is asked again next time
     if #out > 0 then texCache[typ] = out end
     return out
+end
+
+-- Whether an event of type typ needs an instance: raid or dungeon, and the client names instances for it.
+function CC.NeedsInstance(typ)
+    return (typ == 0 or typ == 1) and #CC.Textures(typ) > 0
 end
 
 -- The instance at index of a type's list (EventGetTextures, what GetEventInfo's textureIndex counts in):
@@ -302,7 +307,7 @@ function CC.Check(form)
     if form.kind ~= "signup" and form.kind ~= "announce" then return "type" end
     if form.kind == "announce" and not CC.CanAnnounce() then return "announce" end
     if not ns.Int(form.type, 0, 4) then return "type" end
-    if (form.type == 0 or form.type == 1) and not ns.Int(form.tex, 1) then return "instance" end
+    if CC.NeedsInstance(form.type) and not ns.Int(form.tex, 1) then return "instance" end
     if not ns.Int(form.time, 0, 23 * 60 + 59) then return "time" end
     if type(form.day) ~= "number" then return "past" end
     local today = CC.Today()
@@ -331,7 +336,7 @@ local function calls(form)
         { "EventSetTime", math.floor(form.time / 60), form.time % 60 },
         { "EventSetType", form.type },
     }
-    if form.type == 0 or form.type == 1 then list[#list + 1] = { "EventSetTextureID", form.tex } end
+    if (form.type == 0 or form.type == 1) and form.tex then list[#list + 1] = { "EventSetTextureID", form.tex } end
     return list
 end
 
