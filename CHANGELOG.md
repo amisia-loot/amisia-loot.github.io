@@ -5,6 +5,16 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-11-29 14:43
+
+    The afternoon's save data is built in: more quest givers and enders, quest items and item sources.
+
+- revert(dungeons): remove the marks for dungeon quests with objectives outside the instance (F-246)
+
+    The marks "outside only" and "also outside", their tooltip lines and the header count of the dungeon quest list
+    are gone again, and Amisia no longer keeps where an objective of a dungeon quest moved on; what 2.117.0 kept of
+    it is deleted from the saved data.
+
 ## [v2.117.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.117.0) (2026-11-29)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.116.1...v2.117.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

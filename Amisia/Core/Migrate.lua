@@ -197,6 +197,9 @@ ns.MIGRATIONS = {
             end
         end
     end,
+    -- 10 (F-246 withdrawn): 2.117.0 kept where an objective of a dungeon quest moved on
+    -- (AmisiaDB.questPlaces); the feature went again (D-178), and so do its observations
+    function(db) db.questPlaces = nil end,
 }
 
 local newer   -- the schema of a file a newer Amisia saved, for the one chat line

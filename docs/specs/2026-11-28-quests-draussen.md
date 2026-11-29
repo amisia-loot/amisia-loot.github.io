@@ -1,6 +1,6 @@
 # Spec: Dungeon-Quests mit Zielen außerhalb der Instanz
 
-Stand: 2026-11-28 · Status: freigegeben (2026-11-28) ·
+Stand: 2026-11-29 · Status: zurückgenommen (gebaut in 2.117.0, auf Wunsch des Nutzers wieder entfernt, D-178) ·
 Feature: F-246
 
 ## Ziel

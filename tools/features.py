@@ -51,6 +51,11 @@ class Feature:
     status_line: int = None         # 0-based index of the "- Status:" line
 
     @property
+    def removed(self):
+        """The feature went again (a note "entfernt ..."): it stays in the file, never in a test list."""
+        return any(n.lower().startswith('entfernt') for n in self.notes)
+
+    @property
     def alone(self):
         """The user can check it on his own (no group, guild or raid needed)."""
         return not self.needs
@@ -167,7 +172,7 @@ def entry_lines(f, with_needs=False):
 def testlist(features, all_=False, version=None):
     """The German check list for the user: the built features he can check alone, newest version first;
     with all_ also the ones that need a group, guild or raid, in their own section."""
-    todo = [f for f in features if f.status == BUILT and released(f)]
+    todo = [f for f in features if f.status == BUILT and released(f) and not f.removed]
     alone = [f for f in todo if f.alone]
     out = ['# Testliste Amisia' + (f' (Stand {version})' if version else ''), '',
            'Gebaute Features, die noch niemand im Spiel geprüft hat. Was klappt: '

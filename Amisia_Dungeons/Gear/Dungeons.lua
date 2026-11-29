@@ -1294,8 +1294,7 @@ local function numOr(v) return type(v) == "number" and v or 0 end
 -- faction, classes, races, skill, breadcrumb, items (start items { { item id, NPC name, uiMapID,
 -- dungeon key } }), object (start object), ender, enderPoints (the turn-in NPC and its points),
 -- objective, dungeon, scanXP (the XP the quest scan saw), scanned (placed by the quest scan's text
--- alone, D-109), outside (objectives outside the instance, F-246), outsideOnly (none inside) }; the item data's
--- map points and giver stand in where the quest data has none.
+-- alone, D-109) }; the item data's map points and giver stand in where the quest data has none.
 -- Fields an older data file lacks stay nil (or 0).
 -- The spots of field 22 (hand-kept hints, D-65) in Amisia's language: { text, ... } or nil.
 local function spotsOf(v)
@@ -1304,20 +1303,6 @@ local function spotsOf(v)
     for _, pair in ipairs(v) do
         local t = type(pair) == "table" and textOr(pair[ns.GERMAN and 1 or 2]) or nil
         if t then out[#out + 1] = t end
-    end
-    return #out > 0 and out or nil
-end
-
--- The objectives outside the instance of field 25 (F-246, D-178): { { map = uiMapID or nil, name = English
--- name, item = item id or nil, dungeon = key of another instance or nil }, ... } or nil.
-local function outsideOf(v)
-    if type(v) ~= "table" then return nil end
-    local out = {}
-    for _, e in ipairs(v) do
-        if type(e) == "table" and textOr(e[2]) then
-            out[#out + 1] = { map = type(e[1]) == "number" and e[1] > 0 and e[1] or nil, name = e[2],
-                item = type(e[3]) == "number" and e[3] > 0 and e[3] or nil, dungeon = textOr(e[4]) }
-        end
     end
     return #out > 0 and out or nil
 end
@@ -1343,9 +1328,6 @@ local function questNode(qid, r, rec)
         -- placed the quest in its dungeon (D-109: no source knows its giver or place)
         n.scanXP = type(r[23]) == "number" and r[23] > 0 and r[23] or nil
         n.scanned = r[24] == true or nil
-        -- what lies outside the instance (F-246): the objectives, and whether nothing lies inside
-        n.outside = outsideOf(r[25])
-        n.outsideOnly = n.outside ~= nil and r[26] == true or nil
     else
         n.title = titleOf(qid, rec and rec[2])
         n.minLevel, n.level = rec and rec[4] or 0, rec and rec[3] or 0
@@ -1556,30 +1538,6 @@ function D.QuestStartText(n)
         return ("%s, %s %s"):format(n.giver or "?", Gear.ZoneName(p.map) or ("Zone " .. p.map), Map.Coords(p))
     end
     return n.giver and L["%s (Ort unbekannt)"]:format(n.giver) or ""
-end
-
--- The objectives of a quest that lie outside its instance (F-246, D-178), as text: { "<objective> (<zone>)",
--- ... } with the item's name in the client's language where it knows it (else the data's English name), the
--- zone of the map or the other instance's name ("anderswo" when neither is known); nil without any.
-function D.QuestOutside(n)
-    if type(n) ~= "table" or not n.outside then return nil end
-    local out = {}
-    for _, o in ipairs(n.outside) do
-        local name = o.item and C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(o.item) or o.name
-        local where = o.map and Gear.ZoneName(o.map) or nil
-        if not where and o.dungeon then
-            local e = factOf(o.dungeon)
-            where = e and D.Name(e) or nil
-        end
-        out[#out + 1] = ("%s (%s)"):format(name, where or L["anderswo"])
-    end
-    return out
-end
-
--- The short mark of such a quest for its row: "nur draußen" (no objective inside) or "auch draußen"; "" without.
-function D.QuestOutsideMark(n)
-    if type(n) ~= "table" or not n.outside then return "" end
-    return n.outsideOnly and L["nur draußen"] or L["auch draußen"]
 end
 
 -- The state of a quest node for its mark: "done", "gone" (no longer possible), "ready" (in the log,

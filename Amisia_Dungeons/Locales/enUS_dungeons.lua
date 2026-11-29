@@ -863,10 +863,4 @@ L["Zielfenster mit Kompass zeigen oder ausblenden"] = "Show or hide the target w
 L["Lauf abbrechen"] = "Cancel the run"
 L["Die Uhr anhalten? Der Lauf zählt als nicht beendet und wird keine Bestzeit."] = "Stop the clock? The run counts as not ended and does not become a best time."
 L["Hält die Uhr dieses Laufs an, ohne Bestzeit. Auch: /amisia zeiten stop"] = "Stops this run's clock, without a best time. Also: /amisia times stop"
--- Gear/Dungeons.lua, UI/Pages/Dungeons.lua: objectives outside the instance (F-246)
-L["anderswo"] = "elsewhere"
-L["nur draußen"] = "outside only"
-L["auch draußen"] = "also outside"
-L["Draußen: %s"] = "Outside: %s"
-L["%d brauchen etwas außerhalb"] = "%d need something outside"
 end)

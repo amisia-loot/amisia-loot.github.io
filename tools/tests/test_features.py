@@ -195,3 +195,11 @@ def test_the_release_warns_when_no_feature_carries_its_version(tmp_path):
     assert build.release_test_list(str(tmp_path), '1.1.0')[0].startswith('WARNING:')
     os.remove(tmp_path / 'docs' / 'FEATURES.md')
     assert build.release_test_list(str(tmp_path), '1.1.0')[0].startswith('WARNING: no docs/FEATURES.md')
+
+
+def test_a_removed_feature_leaves_the_test_list():
+    text = TINY.replace('- Prüfung: Wenn du D tust, dann passiert D.',
+                        '- Prüfung: Wenn du D tust, dann passiert D.\n- Notiz: entfernt nach 1.0.0')
+    feats = fe.parse(text)
+    assert [f.id for f in feats if f.removed] == ['F-004']
+    assert 'F-004' not in fe.testlist(feats, all_=True)

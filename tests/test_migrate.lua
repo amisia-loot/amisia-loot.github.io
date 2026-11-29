@@ -88,3 +88,8 @@ q9(db)
 assert(db.settings.quests.startPopup == false and db.settings.questsPage.startPopup == nil)
 q9({ settings = { quests = { hideDone = true } } })
 q9({})
+
+-- step 10 (F-246 withdrawn, D-178): the observations 2.117.0 kept go, nothing else
+db = { questPlaces = { [3701] = { d = 3, p = { m1428 = "Relikt" } } }, questxp = { v = 1 } }
+NS.MIGRATIONS[10](db)
+assert(db.questPlaces == nil and db.questxp.v == 1, "questPlaces dropped")

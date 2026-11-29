@@ -18,7 +18,7 @@ local W, T = ns.W, ns.Theme
 -- the item rows' helpers (the core's, UI/ItemKit.lua); the gear page's menu and spec picker only with the
 -- module Ausrüstung (ns.GearPageKit, F-228, D-158)
 local K = ns.ItemKit
-local GREY, GREEN, ORANGE = T.GREY, "|cff4fd06a", T.ORANGE
+local GREY, GREEN = T.GREY, "|cff4fd06a"
 local ICON = "Interface\\Icons\\INV_Misc_Book_11"
 -- the quest log's plus and minus before a boss that folds (F-144), as in the main window's side bar
 local ROW_H = 24
@@ -479,9 +479,6 @@ local function fillDetailRow(r, e)
         r.way:SetText(way ~= "" and L["Weg %s"]:format(way) or "")
         r.gain:SetText(q.best and ((over and GREY or GREEN) .. signed(q.best.gain) .. "|r") or "")
         local where = startText(q)
-        -- objectives outside the instance (F-246): the mark first, while the quest is still to do
-        local out = not over and ns.Dungeons.QuestOutsideMark(q) or ""
-        if out ~= "" then where = ORANGE .. out .. "|r" .. (where ~= "" and " · " or "") .. where end
         r.rate:SetText((ROW_STATE[st] and (GREY .. STATE_TEXT[st] .. "|r" .. (where ~= "" and " · " or "")) or "") .. where)
         local xp = ns.Dungeons.XPText(ns.Dungeons.QuestXP(q))
         r.xp:SetText(over and xp ~= "" and (GREY .. xp .. "|r") or xp)
@@ -509,10 +506,6 @@ local function questTip(self)
     if where ~= "" then GameTooltip:AddLine(L["Start: %s"]:format(where), 0.85, 0.85, 0.85, true) end
     -- a quest only the quest scan's text placed here (D-109): no giver, no place yet
     if q.scanned then GameTooltip:AddLine(DTEXT.scanned, 0.6, 0.6, 0.6, true) end
-    -- the objectives outside the instance (F-246)
-    for _, line in ipairs(ns.Dungeons.QuestOutside(q) or {}) do
-        GameTooltip:AddLine(L["Draußen: %s"]:format(line), 1, 0.6, 0.2, true)
-    end
     local value, how, seen = ns.Dungeons.QuestXP(q)
     if value then
         local from = xpSource(how, seen)
@@ -2777,12 +2770,7 @@ local function refresh(B)
         -- the party's state of these quests: asked for while a member's is missing (F-178)
         if ns.GroupQuests then ns.GroupQuests.Look(e.key) end
         rows, status = questItems(e.key)
-        -- how many quests still to do need something outside the instance (F-246)
-        local outside = 0
-        for _, row in ipairs(rows) do
-            if not row.q.done and not row.q.gone and row.q.outside then outside = outside + 1 end
-        end
-        B.header:SetHeaderText(outside > 0 and ("Quests  " .. ORANGE .. L["%d brauchen etwas außerhalb"]:format(outside) .. "|r") or "Quests")
+        B.header:SetHeaderText("Quests")
         B.detail:SetItems(shownQuests(rows))
         allHidden = #rows > 0 and #B.detail.items == 0
         if allHidden then B.doneEmpty:Set(L["Alle Quests erledigt (ausgeblendet)."], "") end

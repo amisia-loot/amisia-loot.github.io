@@ -1737,6 +1737,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn eine Dungeon-Quest Ziele außerhalb hat, dann steht in der Kopfzeile "Quests  N brauchen etwas außerhalb"; nach dem Erledigen einer davon zählt sie eine weniger.
 - Prüfung: Wenn du eine Dungeon-Quest im Log hast und draußen ein Ziel davon erledigst (etwas aufhebst, einen Gegner tötest), dann steht nach dem Ausloggen in `AmisiaDB.questPlaces` die Zone mit dem Text des Ziels; nach dem nächsten Datenbau und Release zeigt die Quest "auch draußen" mit diesem Ziel im Tooltip.
 - Notiz: DECISIONS D-178; Daten aus QuestieDBs Questzielen (etwa die Hälfte der Dungeon-Quests hat dort Ziele, Uldaman fast keine), dazu die eigenen Beobachtungen (`Collect/QuestPlaces.lua`, zweiter Schritt).
+- Notiz: entfernt nach 2.117.0 (2026-11-29, Nutzer: "wieder rückgängig machen"); D-178 zurückgenommen, `Core/Migrate.lua` Schritt 10 löscht `AmisiaDB.questPlaces`.
 
 ### F-245 Anprobe: Ausziehen
 - Version: 2.116.0

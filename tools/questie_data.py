@@ -15,8 +15,6 @@ a table, keyed by id, with numbered fields whose meaning the file's own key list
 sandbox (lupa without its python bridge, an empty environment, no string methods, an instruction budget, a
 precompiled chunk refused) and keeps for every item: the NPCs that drop it, the objects that hold it, the
 vendors that sell it, the quests that give it; and the names, zones and levels of those NPCs, objects and quests.
-quest_objectives() gives tools/build_dungeonquests.py the objectives of the quests with the areas they lie in
-(F-246: the dungeon quests whose objectives lie outside the instance).
 """
 import json
 import os
@@ -218,101 +216,6 @@ def empty_db():
     return {'commit': None, 'items': {}, 'npcs': {}, 'objects': {}, 'quests': {}}
 
 
-def _load_dbs(base):
-    """The four data files run in the sandbox: {kind: the QuestieDB table or None for a missing file}, or None
-    when the cache has no item file. A file that fails to run stops with its error."""
-    folder = os.path.join(base, *QUESTIE_PATH.split('/'))
-    paths = {k: os.path.join(folder, f) for k, f in FILES.items()}
-    if not os.path.exists(paths['item']):
-        return None
-    dbs = {}
-    for kind, path in paths.items():
-        if not os.path.exists(path):
-            dbs[kind] = None
-            continue
-        with open(path, encoding='utf-8', errors='replace') as fh:
-            db, err = run(fh.read(), os.path.basename(path))
-        if db is None:
-            raise SystemExit(f'{path}: {err}')
-        dbs[kind] = db
-    return dbs
-
-
-def _spawn_areas(v):
-    """The areas of a spawns table ({[area id] = {{x, y}, ...}}) as a set of ints."""
-    if v is None or not hasattr(v, 'keys'):
-        return set()
-    return {int(a) for a in v.keys() if isinstance(a, (int, float)) and not isinstance(a, bool) and a > 0}
-
-
-def quest_objectives(base=QUESTIE_CACHE, quest_ids=None):
-    """The objectives of QuestieDB's quests with the areas they lie in (F-246), or None without a download:
-    {quest id: [(kind, id, English name, sorted area ids), ...]} with kind 'npc' (a creature to kill or talk
-    to: its spawns), 'object' (its spawns), 'item' (to collect: the spawns of the NPCs and objects that drop
-    it; an item a vendor sells, or one nothing drops, has no areas) or 'area' (a place to reach, id 0: the
-    trigger's areas). quest_ids limits the quests read. Objectives without a record are left out."""
-    dbs = _load_dbs(base)
-    if dbs is None or dbs['quest'] is None:
-        return None
-    qkeys, qdata = _rows(dbs['quest'], 'quest')
-    rows = {kind: _rows(dbs[kind], kind) if dbs[kind] is not None else ({}, None) for kind in ('npc', 'object', 'item')}
-
-    def rec(kind, i):
-        keys, data = rows[kind]
-        if data is None or not isinstance(i, int) or i <= 0:
-            return None
-        r = data[i]
-        if r is None or not hasattr(r, 'keys'):
-            return None
-        return lambda n: r[keys[n]] if n in keys else None
-
-    def ids_of(lst):
-        """The first field of each entry of an objective list ({{id, text}, ...})."""
-        if lst is None or not hasattr(lst, 'values'):
-            return []
-        out = []
-        for e in lst.values():
-            v = e[1] if e is not None and hasattr(e, 'keys') else None
-            if isinstance(v, (int, float)) and not isinstance(v, bool):
-                out.append(int(v))
-        return out
-
-    out = {}
-    for qid in sorted(quest_ids) if quest_ids is not None else sorted(k for k in qdata.keys() if isinstance(k, int)):
-        r = qdata[qid] if isinstance(qid, int) else None
-        if r is None or not hasattr(r, 'keys'):
-            continue
-        g = lambda n: r[qkeys[n]] if n in qkeys else None   # noqa: E731
-        parts = []
-        obj = g('objectives')
-        if obj is not None and hasattr(obj, 'keys'):
-            for kind, idx in (('npc', 1), ('object', 2)):
-                for i in ids_of(obj[idx]):
-                    x = rec(kind, i)
-                    if x:
-                        parts.append((kind, i, _str(x('name')), sorted(_spawn_areas(x('spawns')))))
-            for iid in ids_of(obj[3]):
-                x = rec('item', iid)
-                if not x:
-                    continue
-                areas = set()
-                if not _ids(x('vendors')):
-                    for kind, field in (('npc', 'npcDrops'), ('object', 'objectDrops')):
-                        for i in _ids(x(field)):
-                            y = rec(kind, i)
-                            if y:
-                                areas |= _spawn_areas(y('spawns'))
-                parts.append(('item', iid, _str(x('name')), sorted(areas)))
-        te = g('triggerEnd')
-        if te is not None and hasattr(te, 'keys'):
-            areas = _spawn_areas(te[2])
-            if areas:
-                parts.append(('area', 0, _str(te[1]), sorted(areas)))
-        if parts:
-            out[qid] = parts
-    return out
-
-
 def load(base=QUESTIE_CACHE):
     """QuestieDB's Forever data in a neutral form, or None when the cache has no data (a note is printed):
 
@@ -327,10 +230,21 @@ def load(base=QUESTIE_CACHE):
                             when > 0)}}}
 
     Only the NPCs, objects and quests an item names are kept. A file that fails to run stops with its error."""
-    dbs = _load_dbs(base)
-    if dbs is None:
+    folder = os.path.join(base, *QUESTIE_PATH.split('/'))
+    paths = {k: os.path.join(folder, f) for k, f in FILES.items()}
+    if not os.path.exists(paths['item']):
         log(f'QuestieDB: no download in {base} (python3 tools/build.py questie); no QuestieDB sources')
         return None
+    dbs = {}
+    for kind, path in paths.items():
+        if not os.path.exists(path):
+            dbs[kind] = None
+            continue
+        with open(path, encoding='utf-8', errors='replace') as fh:
+            db, err = run(fh.read(), os.path.basename(path))
+        if db is None:
+            raise SystemExit(f'{path}: {err}')
+        dbs[kind] = db
     out = empty_db()
     out['commit'] = commit_of(base)
     keys, data = _rows(dbs['item'], 'item')
