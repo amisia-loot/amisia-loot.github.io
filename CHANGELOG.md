@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.117.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.117.1) (2026-11-29)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.117.0...v2.117.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - perf(core): less work in the background, in raids and during timed runs (F-184)
 
     The hover driver of row buttons no longer ticks 20 times a second while no such row is shown; addon
