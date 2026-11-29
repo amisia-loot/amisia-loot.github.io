@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-11-29 17:47
+
+    The latest save data is built in: new item sources, quests, quest items and boss kills, which also reach
+    the drop list on the website.
+
 - fix(lineup): sign-ups of the Discord bot's Forever template get their class from the spec (F-223)
 
     Checked on a real event: the template lists the roles (Tank, Melee, Ranged, Healer) where a class would
