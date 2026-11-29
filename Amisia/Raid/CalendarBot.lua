@@ -7,7 +7,8 @@
 --                   time in the game calendar's clock, title (31 characters), description (255), and
 --                   the instance of the game's list the title names. Nothing is made by the paste:
 --                   the player sees the form and clicks "Anlegen" himself.
---   CB.Read(text)   the JSON as a table for ns.ParseLineup (Raid/Lineup.lua reads the sign-ups).
+--   CB.Read(text)   the JSON as a table for ns.ParseLineup (Raid/Lineup.lua reads the sign-ups); the
+--                   copy of a browser's tree view of the JSON is read too (Firefox's default view).
 -- Pasted text is untrusted (D-12, D-26): the size and the nesting are capped before the client's reader
 -- sees it, every field is checked and cut, codes, links, mentions and Discord's decorations go. No
 -- connection to the bot, no key, nothing sent back (D-148).
@@ -31,11 +32,65 @@ function CB.Available()
     return type(E) == "table" and type(E.DeserializeJSON) == "function"
 end
 
--- Whether text looks like the bot's event: a JSON object that names a start.
+-- Where the JSON object of the bot's event starts: a "{" near the start (a line a browser copies along
+-- may stand before it) and a start named after it; nil when there is none.
+local function jsonAt(text)
+    local at = text:sub(1, 200):find("{", 1, true)
+    if at and text:find('"startTime"', at, true) then return at end
+    return nil
+end
+
+-- The same event copied from a browser's tree view of the JSON (Firefox shows a JSON address as a tree;
+-- select all and copy gives one row per field: the key, a tab, the value, strings in quotes; an object or
+-- list is its key alone, the items of a list are 0, 1, 2 ...; seen 2026-11-29). Whether text is that copy:
+-- rows for signUps, startTime and className, and no "{" to start a JSON object.
+local function row(text, key)
+    return ("\n" .. text .. "\n"):find("\n[ \t]*\"?" .. key .. "\"?[ \t:\r\n]") ~= nil
+end
+local function treeLooks(text)
+    return not jsonAt(text) and row(text, "signUps") and row(text, "startTime") and row(text, "className")
+end
+
+-- Whether text looks like the bot's event: its JSON object that names a start, or the tree copy of it.
 function CB.Looks(text)
     if type(text) ~= "string" then return false end
-    local head = text:sub(1, 64):gsub("^\239\187\191", "")
-    return head:find("^%s*{") ~= nil and text:find('"startTime"', 1, true) ~= nil
+    return jsonAt(text) ~= nil or treeLooks(text)
+end
+
+-- The fields CB.Read hands on, out of the tree copy: title, description, startTime (the first row of each)
+-- and the sign-ups. A sign-up is a group of rows (from a list's item number, or from the next name) with a
+-- name and an entryTime or a userId; the template's classes and specs have neither and are left out.
+local TREE_FIELD = { name = true, className = true, specName = true, roleName = true, status = true, entryTime = true, userId = true }
+local TREE_TOP = { title = true, description = true, startTime = true }
+local function fromTree(text)
+    local data, signUps, cur = {}, {}, nil
+    local function close()
+        if cur and type(cur.name) == "string" and (cur.entryTime or cur.userId) then signUps[#signUps + 1] = cur end
+        cur = nil
+    end
+    for line in text:gmatch("[^\r\n]+") do
+        line = line:sub(1, 400)
+        if line:find("^%s*%d+%s*:?%s*$") or line:find("^%s*%d+%s*:?%s*[{%[]") then
+            close()
+            cur = {}
+        else
+            local key, value = line:match('^%s*"?([%a_][%w_]*)"?%s*:?%s*(.-)%s*,?%s*$')
+            if key then
+                local v = value:match('^"(.*)"$')
+                if v then
+                    v = v:gsub("\\(.)", "%1")
+                elseif value ~= "" and not value:find("^[{%[]") and value ~= "null" then
+                    v = tonumber(value) or value
+                end
+                if key == "name" and (not cur or cur.name ~= nil) then close(); cur = {} end
+                if cur and TREE_FIELD[key] and v ~= nil and cur[key] == nil then cur[key] = v end
+                if TREE_TOP[key] and v ~= nil and data[key] == nil then data[key] = v end
+            end
+        end
+    end
+    close()
+    data.signUps = signUps
+    return data
 end
 
 -- The nesting of a JSON text is deeper than max (strings left out), counted before the client reads it.
@@ -71,11 +126,20 @@ function CB.Read(text)
     if type(text) ~= "string" then return nil, "not" end
     if #text > CB.MAX_JSON then return nil, "big" end
     if not CB.Looks(text) then return nil, "not" end
-    if not CB.Available() then return nil, "api" end
-    text = text:gsub("^\239\187\191", "")
-    if tooDeep(text, CB.MAX_DEPTH) then return nil, "big" end
-    local ok, data = pcall(C_EncodingUtil.DeserializeJSON, text)
-    if not ok or type(data) ~= "table" then return nil, "not" end
+    local data
+    local at = jsonAt(text)
+    if at then
+        if not CB.Available() then return nil, "api" end
+        -- from the "{" to the last "}": what a browser copies around the object stays out
+        local last = #text - (text:reverse():find("}", 1, true) or 1) + 1
+        text = text:sub(at, last)
+        if tooDeep(text, CB.MAX_DEPTH) then return nil, "big" end
+        local ok, read = pcall(C_EncodingUtil.DeserializeJSON, text)
+        if not ok or type(read) ~= "table" then return nil, "not" end
+        data = read
+    else
+        data = fromTree(text)
+    end
     if not CB.Start(data) then return nil, "not" end
     return data
 end

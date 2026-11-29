@@ -4000,6 +4000,13 @@ Einladung mit Art und Ersteller, fremder Monat mit `SetAbsMonth` und zurück, ni
 Formular, Aufrufe im Klick mit Datum, Zeit, Typ und Instanz, Codes entfernt, Chatzeile, gemerktes Formular, Pfeile,
 Prüfungen, Fehler, Sperre bis /reload, keine Antwort, Discord-Text, `calForm` beim Laden),
 `tests/test_calendar_page.lua`, `tools/tests/test_contracts.py` (Schlüssel, Dateien).
+**Nachtrag 2026-11-29 (Instanzliste):** Im Spiel stand unter "Instanz" nur "Das Spiel nennt keine Instanzen."
+(Screenshot des Nutzers). `C_Calendar.EventGetTextures` fragt Blizzards eigenes Fenster erst, wenn ein Termin offen ist
+(nach `CreatePlayerEvent`, Blizzard_Calendar.lua); Amisia fragte vorher. Seitdem öffnet `CC.Textures` bei einer leeren
+Antwort einen eigenen Entwurf (`CreatePlayerEvent`), fragt noch einmal und schließt ihn (`CloseEvent`); nur wenn
+nichts anderes einen Termin offen hat (kein Anlegen, keine Kalenderlesung oder Bearbeitung, `Cal.Hold` dabei,
+Spielfenster zu) und höchstens alle 30 Sekunden je Typ. Ob Forever dann wirklich Instanzen nennt, prüft der Nutzer
+im Spiel. Durchgesetzt in `tests/test_calendar_create.lua` (Stub `texturesOpen`).
 
 ## D-143 Aufrufe mit Uhrzeit auf Amisias Kalenderblatt, nicht im Spielkalender
 
@@ -4277,6 +4284,13 @@ Marksmanship, Survival Jäger; Elemental, Enhancement Schamane; Arcane, Fire, Fr
 Destruction Hexenmeister). Protection, Holy und Restoration gibt es bei zwei Klassen (der Bot nummeriert die zweite:
 "Holy1"): nur die Rolle. Ein Name "Main/Twink" gibt den ersten. Der Termin steht mit erfundenen Namen und IDs in
 `tests/test_calendar_bot.lua`.
+
+**Nachtrag 2026-11-29 (Kopie aus der Baumansicht):** Firefox zeigt die Adresse als Baum; "alles markieren, kopieren"
+gibt eine Zeile je Feld (Schlüssel, Tab, Wert), kein JSON. Die Aufstellung las daraus jede Zeile als Namen
+("className", "name Shenly"; Screenshot des Nutzers). Seitdem liest `CB.Read` auch diese Kopie: Titel, Beschreibung,
+startTime aus der jeweils ersten Zeile, eine Anmeldung ist eine Gruppe mit name und entryTime oder userId (Klassen und
+Specs der Vorlage haben beides nicht); braucht den JSON-Leser des Clients nicht. Eine Zeile vor dem "{" (was ein
+Browser mitkopiert) stört nicht mehr. Lieber bleibt "Rohdaten" > "Kopieren".
 
 ## D-149 Buffs der Aufstellung: was die Klassen der Gruppen bringen können, aus den Tabellen von Forever
 

@@ -63,11 +63,31 @@ end
 -- The instances of a type (0 raid, 1 dungeon) the client offers: { { index (EventSetTextureID),
 -- title } } in the client's order, one per name (the first difficulty, as the client's picker
 -- starts with); {} for the other types or without the function.
-local texCache = {}
+local texCache, texAsked, texRaw = {}, {}, {}
+CC.TEX_RETRY = 30       -- seconds before a draft is opened again for an empty list
+-- The client's list of a type. The client names the instances only while an event is open (its own picker
+-- asks after CreatePlayerEvent; Forever 2026-11-29 answered {} before): an empty answer opens a draft of
+-- the player's own, asks again and closes it, when nothing else has an event open (no entry running, no
+-- calendar read, the client's calendar window closed) and not again for CC.TEX_RETRY seconds.
+local function askTextures(typ)
+    local list = call("EventGetTextures", typ)
+    if type(list) == "table" and #list > 0 then texRaw[typ] = list return list end
+    -- the list the draft got last time (it does not change within a session)
+    if texRaw[typ] then return texRaw[typ] end
+    if CC.Busy() or ns.Cal.Busy() or ns.Cal.WindowShown() or not api("CreatePlayerEvent") or not api("CloseEvent") then return list end
+    if texAsked[typ] and GetTime() - texAsked[typ] < CC.TEX_RETRY then return list end
+    texAsked[typ] = GetTime()
+    ns.Cal.Hold(true)
+    if pcall(C_Calendar.CreatePlayerEvent) then list = call("EventGetTextures", typ) end
+    pcall(C_Calendar.CloseEvent)
+    ns.Cal.Hold(false)
+    if type(list) == "table" and #list > 0 then texRaw[typ] = list end
+    return list
+end
 function CC.Textures(typ)
     if typ ~= 0 and typ ~= 1 then return {} end
     if texCache[typ] then return texCache[typ] end
-    local list = call("EventGetTextures", typ)
+    local list = askTextures(typ)
     local out, seen = {}, {}
     for i, t in ipairs(type(list) == "table" and list or {}) do
         local title = type(t) == "table" and ns.Cal.Clean(t.title, 60)
@@ -85,7 +105,7 @@ end
 -- its title and the index CC.Textures lists that title under (the picker's value); nil when unknown.
 function CC.TextureAt(typ, index)
     if (typ ~= 0 and typ ~= 1) or type(index) ~= "number" then return nil end
-    local list = call("EventGetTextures", typ)
+    local list = askTextures(typ)
     local t = type(list) == "table" and list[index]
     local title = type(t) == "table" and ns.Cal.Clean(t.title, 60)
     if not title then return nil end
@@ -400,7 +420,7 @@ end
 -- for the tests
 CC._reset = function()
     job, refused = nil, nil
-    texCache = {}
+    texCache, texAsked, texRaw = {}, {}, {}
     if watcher then listen(false) end
 end
 end)

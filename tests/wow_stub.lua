@@ -2365,7 +2365,13 @@ function STUB.calendar(opts)
         set("EventSetTime", function(d, h, mi) d.hour, d.minute = h, mi end)
         set("EventSetType", function(d, t) d.eventType = t end)
         set("EventSetTextureID", function(d, i) d.textureIndex = i end)
-        C.EventGetTextures = function(t) return (opts.textures or {})[t] or {} end
+        C.CreatePlayerEvent = new("PLAYER")
+        -- opts.texturesOpen: the list only while an event is being made (the client's own picker asks
+        -- after CreatePlayerEvent; seen on Forever 2026-11-29: "Das Spiel nennt keine Instanzen.")
+        C.EventGetTextures = function(t)
+            if opts.texturesOpen and not cal.draft then return {} end
+            return (opts.textures or {})[t] or {}
+        end
         C.CanAddEvent = function() return cal.draft ~= nil and cal.draft.title ~= nil and cal.draft.title ~= "" end
         C.IsActionPending = function() return cal.pending == true end
         C.GetMaxCreateDate = function()

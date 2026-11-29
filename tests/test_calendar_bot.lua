@@ -193,6 +193,33 @@ assert(rb.Chorf.r == "M" and rb.Chorf.c == "ROGUE", "Melee, Combat: a rogue")
 assert(rb.Kael and rb.Kael.r == "M" and rb.Kael.c == "ROGUE", "main/alt: the first name")
 assert(rb.Brann.r == "T" and rb.Brann.c == nil and rb.Ilsa.r == "T" and rb.Ilsa.c == nil, "Protection: two classes, the role only")
 
+-- the same event copied from Firefox's tree view of the JSON (its default view, seen 2026-11-29): one row
+-- per field, key, tab, value (strings in quotes), objects and lists as their key alone, list items as 0, 1 ...
+local function treeCopy(t, out)
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    for _, k in ipairs(keys) do
+        local v, label = t[k], type(k) == "number" and tostring(k - 1) or k
+        if type(v) == "table" then out[#out + 1] = label .. "\t"; treeCopy(v, out)
+        elseif type(v) == "string" then out[#out + 1] = label .. '\t"' .. v .. '"'
+        else out[#out + 1] = label .. "\t" .. tostring(v) end
+    end
+    return out
+end
+local TREE = "JSON\tRohdaten\tKopfzeilen\nSpeichern\tKopieren\n" .. table.concat(treeCopy(C_EncodingUtil.DeserializeJSON(REAL), {}), "\n")
+assert(CB.Looks(TREE) and CB.Read(TREE), "the tree copy is read")
+local treeForm = assert(CB.Form(TREE))
+assert(treeForm.title == "Hyjal Summit (20)" and treeForm.at == start and treeForm.signups == 6, tostring(treeForm.signups))
+local tree = assert(NS.ParseLineup(TREE))
+local tb = {}
+for _, e in ipairs(tree.list) do tb[e.n] = e end
+assert(#tree.list == 6 and tree.skipped == 0, "the template's classes and specs are no sign-ups: " .. #tree.list)
+assert(tb.Vulo.c == "PRIEST" and tb.Firez.c == "DRUID" and tb.Chorf.c == "ROGUE" and tb.Kael.r == "M" and tb.Brann.r == "T")
+-- a line a browser copies before the JSON stays out
+assert(NS.ParseLineup("Pretty-print\n" .. REAL .. "\n"), "a line before the object")
+assert(not CB.Looks("signUps\nclassName\tTank"), "no start, no event")
+
 -- an event without sign-ups, and a broken paste
 assert(select(2, NS.ParseLineup(json(start):gsub('"signUps":%b[]', '"signUps":[]'))) ~= nil)
 assert(NS.ParseLineup('{"startTime":"x","signUps":[]}') == nil)

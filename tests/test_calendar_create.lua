@@ -240,6 +240,22 @@ assert(P.discordBox:IsShown() and has(P.discordBox.box:GetText(), "**Molten Core
 P.discordClose:Click()
 assert(not P.discordBox:IsShown() and P.terms[1]:IsShown())
 
+-- a client that names the instances only while an event is open (Forever 2026-11-29): a draft of the
+-- player's own is opened for the question and closed again; not while the calendar is held, not twice at once
+cal = STUB.calendar({ month = {}, create = true, texturesOpen = true, textures = { [0] = { { title = "Hyjal Summit" }, { title = "Black Temple" } } } })
+CC._reset()
+Cal.Hold(true)
+assert(#CC.Textures(0) == 0 and cal.closes == 0, "no draft while the calendar is held: " .. #CC.Textures(0) .. "/" .. tostring(cal.closes))
+Cal.Hold(false)
+local tx = CC.Textures(0)
+assert(#tx == 2 and tx[1].title == "Hyjal Summit" and cal.draft == nil and cal.closes == 1, "the draft is closed again: " .. #tx .. "/" .. tostring(cal.closes))
+assert(not Cal.Busy(), "the hold ends")
+assert(CC.TextureAt(0, 2) == "Black Temple")
+cal = STUB.calendar({ month = {}, create = true, texturesOpen = true, textures = {} })
+CC._reset()
+local n1 = #CC.Textures(1); local c1 = cal.closes; local n2 = #CC.Textures(1)
+assert(n1 == 0 and c1 == 1 and n2 == 0 and cal.closes == 1, "an empty list: one draft per half minute: " .. c1 .. "/" .. cal.closes)
+
 -- the saved form is checked on load
 local DB = { calForm = { kind = "signup", type = 9, h = 20, m = 0 } }
 CC.Loaded(DB)

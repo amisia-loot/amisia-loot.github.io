@@ -5,6 +5,17 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(calendar): list the raids and dungeons when making an event (F-217)
+
+    The instance list of "Termin anlegen ..." said "Das Spiel nennt keine Instanzen.": the game names them
+    only while an event is open. Amisia now opens a short draft of its own, reads the list and closes it.
+
+- fix(lineup): read a Discord event copied from the browser's tree view (F-223)
+
+    Pasting an event that Firefox showed as a tree (select all, copy) filled the lineup with its field names.
+    The lineup and "Aus Discord ..." in the calendar now read that copy too, and a line copied before the JSON
+    no longer stops it.
+
 ## [v2.117.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.117.2) (2026-11-29)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.117.1...v2.117.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
