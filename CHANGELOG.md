@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-11-29 23:53
+
+    The latest save data is built in: new item sources, quests, quest items, recipes and boss kills, which also
+    reach the drop list on the website.
+
 - fix(calendar): make raid and dungeon events without an instance where the game lists none (F-217)
 
     WoW Forever names no instances for calendar events, so "Termin anlegen ..." showed an empty instance list
