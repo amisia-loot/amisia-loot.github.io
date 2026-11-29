@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-11-29 19:55
+
+    The latest save data is built in: new item sources, quests, quest items and boss kills, which also reach
+    the drop list on the website.
+
 - fix(calendar): list the raids and dungeons when making an event (F-217)
 
     The instance list of "Termin anlegen ..." said "Das Spiel nennt keine Instanzen.": the game names them
