@@ -13,6 +13,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
     when an objective of a dungeon quest moves on outside the instance, the zone is kept (on this computer only)
     and reaches the quest list with a later data build.
 
+- data(data): add the save file of 2026-11-29 10:36
+
+    The morning's save data is built in: 8 new item sources (38 changed), 3 quest items, 1 trainer and 11 boss
+    kills, which also reach the drop list on the website.
+
 ## [v2.116.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.116.1) (2026-11-28)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.116.0...v2.116.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
