@@ -204,6 +204,8 @@ function E.ForSlot(slotKey, opts)
     local curId = E.OfLink(link)
     local cur = curId and E.Stats(curId, speed) or {}
     local level = playerLevel()
+    -- the options once for every candidate (ns.BisStatsChange would build them again for each)
+    opts = opts or (ns.BisOpts and ns.BisOpts()) or nil
     local out = { slotKey = slotKey, link = link, list = {}, better = false }
     if curId then out.current = { id = curId, name = E.Name(curId), text = E.Text(curId) } end
     local any = false

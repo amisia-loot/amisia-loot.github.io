@@ -423,6 +423,7 @@ end
 -- the shown rows a few times a second; rows need no mouse scripts of their own.
 local actionRows = setmetatable({}, { __mode = "k" })
 local actionDriver
+local shownActionRows = {}   -- rows with actions that are shown now (OnShow/OnHide also follow a parent)
 local function syncActions(row)
     local on = row.actionsPinned or (row.IsMouseOver ~= nil and row:IsMouseOver()) or false
     if row.actionsOn == on then return end
@@ -433,6 +434,13 @@ function W.RowAction(row, btn)
     if not row.rowActions then
         row.rowActions = {}
         actionRows[row] = true
+        -- the driver ticks only while one of them is shown (before, every 0.05 s for the whole session)
+        row:HookScript("OnShow", function(self)
+            shownActionRows[self] = true
+            if actionDriver then actionDriver:Show() end
+        end)
+        row:HookScript("OnHide", function(self) shownActionRows[self] = nil end)
+        if row:IsVisible() then shownActionRows[row] = true end
     end
     row.rowActions[#row.rowActions + 1] = btn
     btn:SetAlpha(row.actionsPinned and 1 or 0)
@@ -440,13 +448,20 @@ function W.RowAction(row, btn)
     if not actionDriver then
         actionDriver = CreateFrame("Frame")
         local wait = 0
-        actionDriver:SetScript("OnUpdate", ns.Perf.Wrap("OnUpdate RowActions", function(_, elapsed)
+        actionDriver:SetScript("OnUpdate", ns.Perf.Wrap("OnUpdate RowActions", function(self, elapsed)
+            if next(shownActionRows) == nil then
+                self:Hide()
+                return
+            end
             wait = wait - (elapsed or 0)
             if wait > 0 then return end
             wait = T.ROW_ACTION_TICK
-            W.SyncRowActions()
+            for r in pairs(shownActionRows) do
+                if r:IsVisible() then syncActions(r) end
+            end
         end))
     end
+    actionDriver:Show()
     return btn
 end
 -- One pass of the driver: every visible row with actions follows the mouse (tests call it directly).
@@ -792,8 +807,9 @@ end
 -- the answers are in, once for a burst of them.
 function W.RefreshOnItemNames(missing, shown)
     local due = false
-    ns.OnEvent("GET_ITEM_INFO_RECEIVED", function()
-        if not missing() or due or not shown() then return end
+    ns.OnEvent("GET_ITEM_INFO_RECEIVED", function(_, success)
+        -- success false: that name never comes, and a refresh would only ask again
+        if ns.Plain(success) == false or not missing() or due or not shown() then return end
         due = true
         C_Timer.After(0.3, function()
             due = false

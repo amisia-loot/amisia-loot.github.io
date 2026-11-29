@@ -64,6 +64,7 @@ end
 
 -- Returns true when the link's suffix needs nothing more (none, or kept), so noting it again would
 -- change nothing; nil when it may still be stored (caps, stats not there yet).
+local suffixItems = { t = nil, n = 0 }   -- how many items the suffix store holds (counted once per store)
 local function noteSuffix(id, link)
     local suffix = ns.LinkSuffix(link)
     if not suffix or not (C_Item and C_Item.GetItemStats) then return true end
@@ -72,9 +73,13 @@ local function noteSuffix(id, link)
     local seen = s.suffix[id]
     if seen and seen[suffix] then return true end
     if not seen then
-        local n = 0
-        for _ in pairs(s.suffix) do n = n + 1 end
-        if n >= MAX_SUFFIX_ITEMS then return end
+        -- counted once per store, not on every bag update (up to MAX_SUFFIX_ITEMS entries)
+        if suffixItems.t ~= s.suffix then
+            local n = 0
+            for _ in pairs(s.suffix) do n = n + 1 end
+            suffixItems.t, suffixItems.n = s.suffix, n
+        end
+        if suffixItems.n >= MAX_SUFFIX_ITEMS then return end
     else
         local n = 0
         for _ in pairs(seen) do n = n + 1 end
@@ -89,8 +94,10 @@ local function noteSuffix(id, link)
             parts[#parts + 1] = (k:gsub("^ITEM_MOD_", ""):gsub("_SHORT$", "")) .. "=" .. tostring(v)
         end
     end
-    if #parts == 0 then return end
+    -- stats there, none Amisia keeps (a resistance suffix): nothing to store, now or later; no stats yet: later
+    if #parts == 0 then return next(raw) ~= nil or nil end
     table.sort(parts)
+    if not seen and suffixItems.t == s.suffix then suffixItems.n = suffixItems.n + 1 end
     seen = seen or {}
     s.suffix[id] = seen
     seen[suffix] = table.concat(parts, ";")

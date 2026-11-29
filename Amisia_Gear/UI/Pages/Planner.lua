@@ -810,8 +810,9 @@ local function enchAll()
     local k = table.concat(links, "|")
     if k == enchKey and enchBy then return enchBy end
     enchKey, enchBy = k, {}
+    local o = ns.BisOpts and ns.BisOpts() or nil   -- once for all 17 slots
     for _, sl in ipairs(Gear.SLOTS) do
-        local ok, v = pcall(E and E.ForSlot or function() end, sl.key)
+        local ok, v = pcall(E and E.ForSlot or function() end, sl.key, o)
         enchBy[sl.key] = ok and v or false
     end
     return enchBy

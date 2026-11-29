@@ -499,9 +499,9 @@ local function placeBar()
     if type(l) ~= "number" or type(b) ~= "number" or not es or not us or us <= 0 then
         l, b, es, us = nil, nil, nil, nil
     end
-    local key = tostring(l) .. ":" .. tostring(b) .. ":" .. tostring(es)
-    if key == seen.barAt then return end
-    seen.barAt = key
+    -- every frame while the map shows: compared as numbers (no string made per frame)
+    if seen.barPlaced and l == seen.barL and b == seen.barB and es == seen.barES then return end
+    seen.barPlaced, seen.barL, seen.barB, seen.barES = true, l, b, es
     bar:ClearAllPoints()
     if l then
         bar:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l * es / us + P.BAR_X, b * es / us + P.BAR_Y)

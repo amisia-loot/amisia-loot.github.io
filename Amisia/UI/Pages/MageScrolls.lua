@@ -402,5 +402,7 @@ ns.OnEvent("BAG_UPDATE_DELAYED", schedule)
 ns.OnEvent("SKILL_LINES_CHANGED", schedule)
 ns.OnEvent("QUEST_TURNED_IN", schedule)
 ns.Listen("PROF_SPELL_LOADED", schedule)
-ns.OnEvent("GET_ITEM_INFO_RECEIVED", function() if nameMissing then schedule() end end)
+ns.OnEvent("GET_ITEM_INFO_RECEIVED", function(_, success)
+    if nameMissing and ns.Plain(success) ~= false then schedule() end   -- false: that name never comes
+end)
 end)

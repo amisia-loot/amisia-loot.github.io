@@ -1447,6 +1447,8 @@ ns.OnEvent("CHAT_MSG_SYSTEM", function(text)
 end)
 -- a message from the name: it is back
 ns.OnEvent("CHAT_MSG_ADDON", function(_, _, _, sender)
+    -- every addon's messages come here: nothing to do while nobody is marked gone
+    if next(goneAt) == nil then return end
     local k = nameKey(sender)
     if k then goneAt[k] = nil end
 end)

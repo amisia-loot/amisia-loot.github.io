@@ -368,12 +368,17 @@ end
 -- Names
 ---------------------------------------------------------------------------
 -- The own realm as the client writes it behind a sender ("Name-Realm"), or nil.
+-- (read for every message: no table or closure made per call)
 local function ownRealm()
-    for _, read in ipairs({
-        function() return _G.GetNormalizedRealmName and GetNormalizedRealmName() end,
-        function() return _G.UnitFullName and select(2, UnitFullName("player")) end,
-    }) do
-        local ok, realm = pcall(read)
+    local f = _G.GetNormalizedRealmName
+    if type(f) == "function" then
+        local ok, realm = pcall(f)
+        realm = ok and ns.Plain(realm) or nil
+        if type(realm) == "string" and realm ~= "" then return realm end
+    end
+    f = _G.UnitFullName
+    if type(f) == "function" then
+        local ok, _, realm = pcall(f, "player")
         realm = ok and ns.Plain(realm) or nil
         if type(realm) == "string" and realm ~= "" then return realm end
     end
@@ -381,6 +386,11 @@ local function ownRealm()
 end
 
 local function realmKey(r) return (r:gsub("[%s%-']", "")):lower() end
+local lastOwn, lastOwnKey   -- the own realm's key, made again only when the realm reads otherwise
+local function ownRealmKey(own)
+    if own ~= lastOwn then lastOwn, lastOwnKey = own, realmKey(own) end
+    return lastOwnKey
+end
 
 -- A raw sender without the realm ending, but only when that ending is the own realm (a player of
 -- another realm is never taken for a guild member of the same name); nil otherwise.
@@ -389,7 +399,7 @@ function ns.StripOwnRealm(raw)
     local base, realm = raw:match("^(.+)%-([^%-]+)$")
     if not base then return nil end
     local own = ownRealm()
-    if not own or realmKey(realm) ~= realmKey(own) then return nil end
+    if not own or (realm ~= own and realmKey(realm) ~= ownRealmKey(own)) then return nil end
     return base
 end
 

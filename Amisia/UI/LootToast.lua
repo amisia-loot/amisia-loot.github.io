@@ -154,27 +154,27 @@ end
 function step()
     local t = now()
     local show = showTime()
-    local keep = {}
-    for _, l in ipairs(lines) do
+    -- the lines gone are taken out in place (this runs every frame: no new tables)
+    local kept = 0
+    for i = 1, #lines do
+        local l = lines[i]
         if not unlocked and t - l.born >= show then
             l.busy = false
             l:Hide()
         else
-            keep[#keep + 1] = l
+            kept = kept + 1
+            lines[kept] = l
         end
     end
-    lines = keep
+    for i = #lines, kept + 1, -1 do lines[i] = nil end
     local motion = ns.Get("toast.motion") or "up"
     local dir = motion == "up" and 1 or motion == "down" and -1 or 0
     local opacity = num("toast.alpha", LT.ALPHA_MIN, 100, 100) / 100
-    local order = {}
-    if ns.Get("toast.order") == "up" then
-        for i = #lines, 1, -1 do order[#order + 1] = lines[i] end
-    else
-        order = lines
-    end
+    local first, last, by = 1, #lines, 1
+    if ns.Get("toast.order") == "up" then first, last, by = #lines, 1, -1 end
     local y = 0
-    for _, l in ipairs(order) do
+    for i = first, last, by do
+        local l = lines[i]
         local age = unlocked and 0 or t - l.born
         local a = 1
         if not unlocked then

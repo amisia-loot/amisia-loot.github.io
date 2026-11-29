@@ -553,8 +553,11 @@ local function build()
         elseif bar.seg.time:IsShown() then
             local secs = DBar.Clock(key)
             if secs then
-                bar.seg.time:SetText(L["Zeit %s"]:format(ns.RunTimes.Fmt(secs)))
-                layout()
+                -- the bar is laid out again only when the clock's text changed its width
+                local fs = bar.seg.time
+                local w0 = fs.GetStringWidth and fs:GetStringWidth()
+                fs:SetText(L["Zeit %s"]:format(ns.RunTimes.Fmt(secs)))
+                if not w0 or fs:GetStringWidth() ~= w0 then layout() end
             else
                 DBar.Refresh()
             end
@@ -716,7 +719,11 @@ local function soon() dirty = true end
 ns.OnEvent("PLAYER_ENTERING_WORLD", function() other = nil; DBar.Update() end)
 ns.OnEvent("ZONE_CHANGED_NEW_AREA", function() DBar.Update() end)
 ns.Listen("RUN", function() if bar then DBar.Update() end end)
-ns.Listen("RUNTIMES", function() if key then DBar.Refresh() end end)
+-- a gain (XP, gold, loot: several per kill in a timed run) waits for the next tick; the rest at once
+ns.Listen("RUNTIMES", function(what)
+    if not key then return end
+    if what == "gain" then dirty = true else DBar.Refresh() end
+end)
 ns.Listen("ROUTES", function(what) if key and what == "follow" then DBar.Refresh() end end)
 ns.Listen("GROUP_QUESTS", function() if key then dirty = true end end)
 ns.Listen("DUNGEON_NOTES", function() if key then dirty = true end end)

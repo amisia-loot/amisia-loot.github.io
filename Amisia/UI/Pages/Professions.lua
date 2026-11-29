@@ -3019,7 +3019,8 @@ ns.OnEvent("BAG_UPDATE_DELAYED", schedule)
 -- the route waits in combat and the lockdown (ProfRoute.lua): computed again after them
 ns.OnEvent("PLAYER_REGEN_ENABLED", schedule)
 ns.OnEvent("ADDON_RESTRICTION_STATE_CHANGED", schedule)
-ns.OnEvent("GET_ITEM_INFO_RECEIVED", function()
-    if nameMissing then schedule() end
+-- success false: the server cannot describe it, its name never comes (a refresh would ask again, in a loop)
+ns.OnEvent("GET_ITEM_INFO_RECEIVED", function(_, success)
+    if nameMissing and ns.Plain(success) ~= false then schedule() end
 end)
 end)

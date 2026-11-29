@@ -5,6 +5,15 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- perf(core): less work in the background, in raids and during timed runs (F-184)
+
+    The hover driver of row buttons no longer ticks 20 times a second while no such row is shown; addon
+    messages of other addons no longer cost a name lookup, and the own realm is read without new tables;
+    the loot toast and the route bar on the world map make no garbage per frame; an XP, gold or loot gain
+    in a timed run updates only the run window's values; the planner's enchant squares build their options
+    once; the search keeps folded texts; an item the server cannot describe no longer refreshes a page in a
+    loop; a suffix without kept stats is not looked at on every bag update.
+
 - fix(sync): a broken whisper no longer raises a Lua error in the message check (F-012)
 
     A version or call answer missing its number field was refused with a Lua error instead of being dropped.

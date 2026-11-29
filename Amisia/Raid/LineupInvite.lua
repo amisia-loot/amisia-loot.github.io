@@ -140,10 +140,15 @@ local function groupSet()
     return out
 end
 
+local setLists = setmetatable({}, { __mode = "k" })   -- set -> its names as a list (made once per set)
 local function inSet(set, name)
     if set[name:lower()] then return true end
-    local list = {}
-    for _, n in pairs(set) do list[#list + 1] = n end
+    local list = setLists[set]
+    if not list then
+        list = {}
+        for _, n in pairs(set) do list[#list + 1] = n end
+        setLists[set] = list
+    end
     for _, n in ipairs(list) do
         if ns.SameNameIn(name, n, list) then return true end
     end

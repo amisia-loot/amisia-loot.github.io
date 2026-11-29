@@ -242,9 +242,11 @@ ns.CommOn("KV", function(sender, f, chan)
         if own ~= key then return end
         local p = store()
         local sh = p and type(p.shared) == "table" and p.shared or nil
-        if (sh and sh.key == key and (sh.hash == h or sh.lv == h)) or ownHash() == h then return end
+        if sh and sh.key == key and (sh.hash == h or sh.lv == h) then return end
+        local mine = ownHash()   -- a walk over every saved raid: once
+        if mine == h then return end
         wanted[key] = h
-        ns.CommSend("KQ", { key, ownHash() }, "WHISPER", sender, { jitter = 2.75, ttl = 60, key = "KQ:" .. key })
+        ns.CommSend("KQ", { key, mine }, "WHISPER", sender, { jitter = 2.75, ttl = 60, key = "KQ:" .. key })
     end)
 end)
 

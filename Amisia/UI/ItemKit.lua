@@ -155,8 +155,9 @@ local watched = {}
 function K.WatchNames(page) watched[page] = true end
 
 local namesDue = false
-ns.OnEvent("GET_ITEM_INFO_RECEIVED", function()
-    if not nameMissing or namesDue then return end
+ns.OnEvent("GET_ITEM_INFO_RECEIVED", function(_, success)
+    -- success false: the server cannot describe it, its name never comes (a refresh would ask again, in a loop)
+    if not nameMissing or namesDue or ns.Plain(success) == false then return end
     namesDue = true
     C_Timer.After(0.3, function()
         namesDue = false

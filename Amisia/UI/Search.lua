@@ -24,9 +24,17 @@ Search.ITEM_MIN = 3        -- characters before the gear data may be built for t
 Search.KEEP = 60           -- seconds an index is kept before it is built again
 
 -- Matching ignores case and umlauts (ä a, ö o, ü u, ß ss): "rustung" and "rüstung" both find "Rüstung".
+-- Every search folds the same labels, tips and names again (each key stroke, each refresh while a query is in
+-- the box): kept per text, at most NORM_MAX of them, then anew.
+local normCache, normN, NORM_MAX = {}, 0, 6000
 local function norm(text)
     if type(text) ~= "string" then return "" end
-    return (ns.Fold(text):gsub("\195\164", "a"):gsub("\195\182", "o"):gsub("\195\188", "u"):gsub("\195\159", "ss"))
+    local n = normCache[text]
+    if n then return n end
+    n = (ns.Fold(text):gsub("\195\164", "a"):gsub("\195\182", "o"):gsub("\195\188", "u"):gsub("\195\159", "ss"))
+    if normN >= NORM_MAX then normCache, normN = {}, 0 end
+    normCache[text], normN = n, normN + 1
+    return n
 end
 Search.Norm = norm
 

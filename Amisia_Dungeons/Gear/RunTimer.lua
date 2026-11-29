@@ -340,14 +340,8 @@ local function resultText(mode, done)
     return RED .. L["%s zur Bestzeit"]:format(RT.Diff(done.run.t - done.prev)) .. "|r"
 end
 
-local function refresh()
-    if not F or not shownKey then return end
-    local key = shownKey
-    local mode, rec, secs, done = stateOf(key)
-    local times = RT.Of(key)
-    local best = times and times.best
-    F:SetTitle((rec and rec.nm) or (done and done.nm) or RT.Name(key))
-    -- the three values
+-- The three values (time, XP or reputation, loot): also alone, for a gain.
+local function fillValues(rec, secs)
     F.total:SetText(RT.Fmt(secs))
     local f = rec and math.max(0, math.floor(tonumber(rec.f) or 0)) or 0
     if TW.ShowsRep(rec) then
@@ -365,6 +359,16 @@ local function refresh()
     F.gold:SetText(TW.Money(shown))
     F.values[3].tip = { withItems and TEXT.loot or TEXT.gold, TEXT.lootGold:format(TW.Money(g)),
         TEXT.lootItems:format(TW.Money(v)), GREY .. TEXT.lootHint .. "|r" }
+end
+
+local function refresh()
+    if not F or not shownKey then return end
+    local key = shownKey
+    local mode, rec, secs, done = stateOf(key)
+    local times = RT.Of(key)
+    local best = times and times.best
+    F:SetTitle((rec and rec.nm) or (done and done.nm) or RT.Name(key))
+    fillValues(rec, secs)
     if mode == "wait" then
         F.sub:SetText(L["Die Uhr läuft ab dem ersten Kampf."])
     elseif done and done.best and done.prev then
@@ -456,6 +460,12 @@ ns.Listen("RUNTIMES", function(what)
     -- a clock that ended unfinished closes the window; a finished one shows its result
     if what == "end" and TW.mode == "live" then
         F:Hide()
+        return
+    end
+    -- a gain (XP, gold, loot: several per kill) changes only the values: not the bosses' and rares' portraits
+    if what == "gain" and shownKey then
+        local _, rec, secs = stateOf(shownKey)
+        fillValues(rec, secs)
         return
     end
     refresh()
