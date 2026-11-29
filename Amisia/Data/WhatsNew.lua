@@ -7,7 +7,7 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.117.2",
+version="2.117.3",
 versions={
 {"2.117.0",{
 {"F-246","Dungeon-Quests: Ziele außerhalb der Instanz","Mark dungeon quests whose objectives lie outside the instance","dungeons"},
