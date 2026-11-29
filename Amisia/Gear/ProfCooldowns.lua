@@ -65,8 +65,7 @@ local function cleanText(v, max)
     return type(v) == "string" and v ~= "" and #v <= max and not v:find("[%c|]") and v or nil
 end
 
-local rev = 0
-function PC.Rev() return rev end
+local rev = 0   -- counts the changes; the tooltip cache follows it
 local function changed()
     rev = rev + 1
     ns.FireSoon("PROF_COOLDOWNS")

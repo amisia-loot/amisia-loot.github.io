@@ -39,8 +39,7 @@ local function validName(v) return ns.GuildCharName and ns.GuildCharName(v) or f
 local function whole(v) return type(v) == "number" and v >= 0 and v == math.floor(v) and v < 1e10 end
 local function list() return type(ns.PROF_BOP) == "table" and ns.PROF_BOP or nil end
 
-local rev = 0
-function B.Rev() return rev end
+local rev = 0   -- counts the changes; the tooltip cache follows it
 local function changed()
     rev = rev + 1
     ns.FireSoon("PROF_BOUND")
@@ -264,10 +263,12 @@ end
 local canTalk = function() return B.CanTalk() end
 
 local dueAt, sentAt, sentText = nil, nil, nil
--- An own change: PB goes again once the first one went, at most every 5 minutes, only when it says something new.
+local quietAt   -- the first slot passed with nothing to say: a later change still has to go out
+-- An own change: PB goes again once the first slot passed, at most every 5 minutes, only when it says something new.
 function B.Changed()
-    if not sentAt then return end
-    local at = math.max(GetTime(), sentAt + LIM.changeGap)
+    local base = sentAt or quietAt
+    if not base then return end
+    local at = math.max(GetTime(), base + LIM.changeGap)
     if not dueAt or dueAt > at then dueAt = at end
 end
 
@@ -278,12 +279,17 @@ local function trySend()
     local text = table.concat(fields, "\t")
     local p = profRoot(false)
     -- nothing to say and nothing said last time: silent; the same as last time: silent
-    if #fields < 2 and not (p and p.bopSent) then return false end
-    if text == sentText then return false end
+    if #fields < 2 and not (p and p.bopSent) then quietAt = GetTime() return false end
+    if text == sentText then quietAt = GetTime() return false end
+    if not ns.CommSend("PB", fields, "GUILD", nil, { low = true, when = canTalk, key = "PB:GUILD" }) then
+        dueAt = GetTime() + LIM.changeGap   -- the queue refused it: try again later
+        return false
+    end
+    -- counted as said only once the queue took it
     sentAt, sentText = GetTime(), text
     local pr = profRoot(true)
     if pr then pr.bopSent = #fields >= 2 or nil end
-    return ns.CommSend("PB", fields, "GUILD", nil, { low = true, when = canTalk, key = "PB:GUILD" }) and true or false
+    return true
 end
 B._trySend = trySend
 
@@ -299,7 +305,7 @@ end)
 -- the first PB: 60 to 180 s after the login, the spread from the own drop key (no random draw at the login)
 ns.OnEvent("PLAYER_ENTERING_WORLD", function()
     away()
-    if dueAt or sentAt then return end
+    if dueAt or sentAt or quietAt then return end
     local key = AmisiaDB and type(AmisiaDB.drops) == "table" and type(AmisiaDB.drops.me) == "string" and AmisiaDB.drops.me or ""
     local spread = (tonumber(key:sub(1, 4), 16) or 0) % (LIM.firstSpread + 1)
     dueAt = GetTime() + LIM.firstMin + spread

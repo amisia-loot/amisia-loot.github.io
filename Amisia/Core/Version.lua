@@ -505,7 +505,8 @@ ns.RegisterSlash("version", { aliases = { "versionen" }, desc = L["Amisia-Versio
         return
     end
     ns.msg(where == "raid" and L["Frage den Raid nach Amisia-Versionen. Die Liste folgt in 10 Sekunden."]
-        or L["Frage die Gilde nach Amisia-Versionen. Die Liste folgt in 10 Sekunden."])
-    C_Timer.After(NO_ANSWER_AFTER + 0.1, printList)
+        or L["Frage die Gilde nach Amisia-Versionen. Die Liste folgt in 16 Sekunden."])
+    -- the guild answers by whisper within GUILD_ANSWERS_IN seconds, the raid within NO_ANSWER_AFTER
+    C_Timer.After((where == "raid" and NO_ANSWER_AFTER or GUILD_ANSWERS_IN) + 0.1, printList)
 end })
 end)

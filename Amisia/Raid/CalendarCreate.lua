@@ -22,8 +22,6 @@ ns.CalCreate = CC
 CC.WAIT = 10            -- seconds for the client's answer
 CC.TITLE_CHARS = 31     -- the client's title box (letters="31")
 CC.DESC_CHARS = 255     -- the client's description box (maxLetters 255)
-CC.KINDS = { "signup", "announce" }
-CC.TYPES = { 0, 1, 2, 3, 4 }   -- Enum.CalendarEventType without HeroicDeprecated
 CC.STEP = 15            -- the time arrows step this many minutes
 CC.DEFAULT_TIME = 20 * 60
 

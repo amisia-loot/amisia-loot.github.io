@@ -229,6 +229,9 @@ end
 -- Follows the client's pin when the light wants it and nothing else holds it back; true when it did.
 function B.Follow()
     if not ns.Get("map.beacon") or reached then return false end
+    -- D-62: super tracking only where the client allows it safely (not in an instance, a fight or the lockdown);
+    -- after the fight PLAYER_REGEN_ENABLED, after the instance PLAYER_ENTERING_WORLD follow again
+    if ns.Map and ns.Map.ClientSafe and not ns.Map.ClientSafe() then return false end
     local S = _G.C_SuperTrack
     if not (S and type(S.SetSuperTrackedUserWaypoint) == "function") then return false end
     if not hasPin() or tracking() then return false end
@@ -270,6 +273,7 @@ ns.OnEvent("PLAYER_ENTERING_WORLD", function()
     B.Update()
     followSoon()
 end)
+ns.OnEvent("PLAYER_REGEN_ENABLED", followSoon)
 ns.OnEvent("NAVIGATION_DESTINATION_REACHED", function() reached = true end)
 if _G.C_SuperTrack and type(_G.C_SuperTrack.ClearAllSuperTracked) == "function" and hooksecurefunc then
     hooksecurefunc(_G.C_SuperTrack, "ClearAllSuperTracked", function() followSoon() end)

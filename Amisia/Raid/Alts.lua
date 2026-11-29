@@ -289,6 +289,8 @@ function ns.ImportSiteText(text)
         if night then ok = true end
         parts[#parts + 1] = line
     end
+    -- only blocks whose part is not loaded here (the gear module's wishes on TBC, say): not an empty line
+    if #parts == 0 then return L["Kein Block der Website erkannt."], false end
     return table.concat(parts, " "), ok
 end
 

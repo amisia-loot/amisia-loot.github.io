@@ -501,7 +501,7 @@ local function setIcon(r, id, link)
 end
 
 -- "Deine Wahl: <item>" with its source, or the line without a pick; the red X, "Übernehmen".
-local function fillPickRow(r, e, o)
+local function fillPickRow(r, e)
     hideItemParts(r)
     if e.stored then
         setIcon(r, e.stored)
@@ -565,7 +565,7 @@ local function fillRow(r, e)
         textRight(r, r.textR)
     end
     local o = r:GetParent().opts
-    if e.pickRow then return fillPickRow(r, e, o) end
+    if e.pickRow then return fillPickRow(r, e) end
     if e.header then
         hideItemParts(r)
         r.name:SetText(T.GOLD_TEXT .. e.header.label .. "|r")

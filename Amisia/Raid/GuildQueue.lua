@@ -67,7 +67,6 @@ end
 local function inBattleground()
     return ns.InPvPInstance() or ns.InBattlefield()
 end
-GQ.InBattleground = inBattleground
 
 ---------------------------------------------------------------------------
 -- The client's battlegrounds: name <-> number
@@ -698,7 +697,6 @@ local function showHide()
         hiding = nil
     end
 end
-GQ.ShowHide = showHide
 
 function GQ.Shown() return F ~= nil and F:IsShown() end
 

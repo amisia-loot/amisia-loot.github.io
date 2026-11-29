@@ -152,7 +152,6 @@ local FIELDS = {
     s = { "pos", "items", "name" },
     w = { "class", "pos", "inst", "items", "name" },
 }
-ns.COLLECT_FIELDS = FIELDS
 local function bitOf(i) return 2 ^ (i - 1) end
 local function hasBit(mask, i) return math.floor(mask / bitOf(i)) % 2 == 1 end
 local function empty(v) return v == "" or v == 0 or (type(v) == "table" and next(v) == nil) end

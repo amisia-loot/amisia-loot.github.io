@@ -175,8 +175,11 @@ assert(Dn.QuestXP(second) == nil, "not seen yet")
 local sum = Dn.XPSum(qs)
 assert(sum.total == 2050 and sum.outside == 1150 and sum.inside == 900 and sum.missing == 1 and not sum.est, "the open quests' XP")
 assert(Dn.XPSumText(sum) == "Quest-EP offen: 2050 (draußen 1150, im Dungeon 900), 1 Quest ohne Wert", Dn.XPSumText(sum))
-STUB.questsDone[99005] = true
+-- the client's completed flag lags behind the turn-in: a list built in between is built again once it is set
 STUB.fire("QUEST_TURNED_IN", 99005, 900, 0)
+Dn.XPSum(NS.DungeonQuests("thanes"))
+STUB.questsDone[99005] = true
+STUB.tick(1.1)
 sum = Dn.XPSum(NS.DungeonQuests("thanes"))
 assert(sum.total == 1150 and sum.inside == 0, "a done quest no longer counts")
 STUB.questsDone[99005] = nil

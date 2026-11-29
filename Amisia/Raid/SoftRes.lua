@@ -668,11 +668,14 @@ function ns.RenameReserve(from, to, remember)
     end
     if n == 0 then return 0 end
     sr.renamed = sr.renamed or {}
-    for k, v in pairs(sr.renamed) do
-        if k:lower() == lowFrom and k ~= to then
-            sr.renamed[to] = sr.renamed[to] or v
-            sr.renamed[k] = nil
-        end
+    -- the keys first: a new key during pairs is undefined in Lua
+    local renamedFrom = {}
+    for k in pairs(sr.renamed) do
+        if k:lower() == lowFrom and k ~= to then renamedFrom[#renamedFrom + 1] = k end
+    end
+    for _, k in ipairs(renamedFrom) do
+        sr.renamed[to] = sr.renamed[to] or sr.renamed[k]
+        sr.renamed[k] = nil
     end
     if listName ~= to then sr.renamed[to] = sr.renamed[to] or listName end
     -- the code's note, class and softres +1 of the name go with it (what the new name has stays)

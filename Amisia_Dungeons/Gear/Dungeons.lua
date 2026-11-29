@@ -2655,7 +2655,13 @@ local function questChanged() questGen = questGen + 1 end
 ns.Listen("COLLECT_CHANGED", function(kind)
     if kind == nil or kind == "q" then questChanged() end
 end)
-ns.OnEvent("QUEST_TURNED_IN", questChanged)
+-- the client's completed flag can lag behind QUEST_TURNED_IN: the results go again once it is set (a list
+-- built in between would keep the quest open until the next quest event)
+ns.OnEvent("QUEST_TURNED_IN", function()
+    questChanged()
+    C_Timer.After(1, questChanged)
+    C_Timer.After(3, questChanged)
+end)
 ns.OnEvent("QUEST_ACCEPTED", questChanged)
 ns.OnEvent("QUEST_REMOVED", questChanged)
 

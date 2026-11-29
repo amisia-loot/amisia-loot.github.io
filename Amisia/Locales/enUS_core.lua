@@ -234,7 +234,7 @@ L["Meldet die eigene Version einmal nach dem Login an die Gilde und beim Betrete
 L["Hinweis auf eine neuere Amisia-Version"] = "Notice of a newer Amisia version"
 L["Amisia-Versionen in Raid oder Gilde abfragen"] = "ask the raid or guild for Amisia versions"
 L["Frage den Raid nach Amisia-Versionen. Die Liste folgt in 10 Sekunden."] = "Asking the raid for Amisia versions. The list follows in 10 seconds."
-L["Frage die Gilde nach Amisia-Versionen. Die Liste folgt in 10 Sekunden."] = "Asking the guild for Amisia versions. The list follows in 10 seconds."
+L["Frage die Gilde nach Amisia-Versionen. Die Liste folgt in 16 Sekunden."] = "Asking the guild for Amisia versions. The list follows in 16 seconds."
 
 -- UI/Widgets.lua
 L["Öffnet den Abschnitt \"%s\" der Einstellungen."] = "Opens the section \"%s\" of the settings."

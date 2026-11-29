@@ -5,6 +5,46 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(sync): a broken whisper no longer raises a Lua error in the message check (F-012)
+
+    A version or call answer missing its number field was refused with a Lua error instead of being dropped.
+    A blob set pushed out by a fourth one is now reported as lost, so its asker asks again, and one timer
+    watches all open sets.
+
+- fix(sync): /amisia version waits for the whole guild before it lists (F-012)
+
+    Outside a raid the guild answers within 16 seconds; the list came after 10 and missed the later half.
+
+- fix(professions): bound reagents looted after a quiet login reach the guild (F-242)
+
+    When the first message after login had nothing to say, later changes were never sent until the next
+    loading screen; a message the queue refuses is tried again later instead of counting as said.
+
+- fix(weights): typing a weight no longer moves the rows under the box (F-230)
+
+    A weight going from 0 to a value moved the rows, so the next keys went to another stat; the rows now
+    keep their place while you type and follow when you leave the box.
+
+- fix(gear): the planner search stops waiting for names the server cannot give (F-123)
+
+- fix(map): the light no longer follows the map pin inside instances or in a fight (F-206)
+
+    Following the client's pin is a client call D-62 allows only outside instances, fights and the chat
+    lockdown; it follows again after the fight or once you are outside.
+
+- fix(dungeons): a just turned-in dungeon quest no longer shows as open again (F-134)
+
+    The client's completed flag can lag behind the turn-in, and the list, bar and map took it as open.
+
+- fix(raidnote): a note pasted from a spreadsheet is sent, and a cut keeps the last whole letter (F-196)
+
+    Tabs become spaces instead of the note being refused as "too long", and a note cut at its limit no
+    longer drops a complete last letter.
+
+- fix(points): a pasted block whose part is not loaded says so instead of an empty line (F-202)
+
+- fix(calendar): a burst of calendar changes refreshes the page once (F-096)
+
 - data(data): add the save file of 2026-11-29 14:43
 
     The afternoon's save data is built in: more quest givers and enders, quest items and item sources.

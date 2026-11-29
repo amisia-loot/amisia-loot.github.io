@@ -170,6 +170,22 @@ STUB.tick(0.01)
 assert(not wp.superTracked, "not again at once")
 STUB.tick(T.BEACON.REFOLLOW)
 assert(wp.superTracked, "again after the pause")
+-- D-62: never in a fight or an instance; after the fight it follows again
+STUB.tick(T.BEACON.REFOLLOW)
+STUB.combat = true
+C_SuperTrack.ClearAllSuperTracked()
+STUB.tick(T.BEACON.REFOLLOW + 1)
+assert(not wp.superTracked, "not in a fight")
+STUB.combat = false
+STUB.fire("PLAYER_REGEN_ENABLED")
+STUB.tick(0.01)
+assert(wp.superTracked, "after the fight")
+STUB.tick(T.BEACON.REFOLLOW)
+STUB.instance = { type = "party", name = "Deadmines", id = 36 }
+C_SuperTrack.ClearAllSuperTracked()
+STUB.tick(T.BEACON.REFOLLOW + 1)
+assert(not wp.superTracked, "not in an instance")
+STUB.instance = { type = "none" }
 -- the player clicks the pin to stop following it: it stays unfollowed
 C_SuperTrack.SetSuperTrackedUserWaypoint(false)
 STUB.fire("SUPER_TRACKING_CHANGED")

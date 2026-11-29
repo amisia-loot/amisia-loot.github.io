@@ -53,12 +53,23 @@ local function clip(s, max)
     s = s:gsub("\r\n?", "\n"):gsub("[%z\1-\9\11-\31\127]", "")
     if #s > max then
         s = s:sub(1, max)
-        -- not in the middle of a UTF-8 letter
-        s = s:gsub("[\192-\255][\128-\191]*$", "")
+        -- not in the middle of a UTF-8 letter: a last letter only goes when bytes of it are missing
+        local i = #s
+        while i > 0 and s:byte(i) >= 0x80 and s:byte(i) < 0xC0 do i = i - 1 end
+        local lead = i > 0 and s:byte(i) or 0
+        local need = lead >= 0xF0 and 4 or lead >= 0xE0 and 3 or lead >= 0xC0 and 2 or 1
+        if i > 0 and #s - i + 1 < need then s = s:sub(1, i - 1) end
     end
     return s
 end
 RN.Clip = clip
+
+-- A text from the edit box as it goes out: tabs (a pasted spreadsheet) as spaces, \r and other control
+-- characters out; the length is checked after this.
+local function normal(s)
+    if type(s) ~= "string" then return s end
+    return clip((s:gsub("\t", " ")), math.huge)
+end
 
 local function lineCount(s)
     if s == "" then return 0 end
@@ -204,7 +215,6 @@ local function raidRank(name)
     end
     return nil
 end
-RN.RaidRank = raidRank
 
 local function me() return ns.UnitFullName("player") end
 
@@ -383,6 +393,7 @@ function RN.Send(text)
     local held = RN.SendHeld()
     if held then return nil, held end
     if type(text) ~= "string" or text:match("^%s*$") then return nil, L["Die Notiz ist leer."] end
+    text = normal(text)
     if RN.Mode() == "party" then return RN.SendParty(text) end
     if RN.CleanText(text) ~= text then
         return nil, L["Zu lang: höchstens %d Zeichen und %d Zeilen."]:format(RN.MAX_CHARS, RN.MAX_LINES)
@@ -467,6 +478,7 @@ end
 
 -- Sends text to the party as the group note. true, or nil and the reason.
 function RN.SendParty(text)
+    text = normal(text)
     if RN.CleanParty(text) ~= text then
         return nil, L["Zu lang: höchstens %d Zeichen und %d Zeilen."]:format(RN.PARTY_CHARS, RN.PARTY_LINES)
     end

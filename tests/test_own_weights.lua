@@ -275,6 +275,38 @@ for _, r in ipairs(F.list.rows) do if r.item and r.item.more then more = r end e
 assert(more and has(more.label:GetText(), "Weitere Werte") and row("BLOCKVAL") == nil)
 more:Click()
 assert(F.list.items[#F.list.items].key ~= nil, "unfolded")
+-- typing into a folded weight: the rows stay in place while the box has the focus, so the next key goes to the
+-- same stat; the order follows on leaving the box
+local foldAt
+for i, it in ipairs(F.list.items) do if it.more then foldAt = i end end
+local bv, K
+for _, r in ipairs(F.list.rows) do
+    if not bv and r:IsShown() and r.item and r.item.key then
+        for i = foldAt + 1, #F.list.items do if F.list.items[i] == r.item then bv, K = r, r.item.key end end
+    end
+end
+assert(bv, "a shown row of the folded part")
+local bvBox = bv.box
+bvBox:SetFocus()
+bvBox:SetText("1")
+bvBox:GetScript("OnTextChanged")(bvBox, true)
+STUB.tick(0.4)
+assert(OW.Get("PRIEST", "shadow", "Schatten (Sim)")[K] == 1, "taken")
+assert(bvBox.key == K and bv.item.key == K, "the row under the box did not move")
+bvBox:SetText("15")
+bvBox:GetScript("OnTextChanged")(bvBox, true)
+STUB.tick(0.4)
+assert(OW.Get("PRIEST", "shadow", "Schatten (Sim)")[K] == 15, "the next key goes to the same stat")
+bvBox:ClearFocus()
+local above
+for i, it in ipairs(F.list.items) do
+    if it.more then break end
+    if it.key == K then above = i end
+end
+assert(above, "after the box: the weight stands with the set's other weights")
+OW.SetValue("PRIEST", "shadow", "Schatten (Sim)", K, 0)
+more = nil
+for _, r in ipairs(F.list.rows) do if r.item and r.item.more then more = r end end
 more:Click()
 -- paste: the preview, then "Übernehmen"
 local P = NS.WeightsOpenPaste("paste")

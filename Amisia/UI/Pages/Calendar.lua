@@ -333,10 +333,15 @@ local function askMonth()
 end
 
 -- A change in the calendar: every month read is read again when shown.
+-- A burst of changes refreshes once.
+local dirtyPending = false
 ns.Listen("CALENDAR_CHANGED", function()
     for _, mo in pairs(months) do mo.dirty = true end
+    if dirtyPending then return end
     if page and page:IsVisible() and ns.CurrentPage() == "calendar" then
+        dirtyPending = true
         C_Timer.After(MONTH_DIRTY, function()
+            dirtyPending = false
             if page and page:IsVisible() and ns.CurrentPage() == "calendar" then ns.Refresh() end
         end)
     end

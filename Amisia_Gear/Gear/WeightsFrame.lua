@@ -92,6 +92,7 @@ local function shownSet(class, spec)
 end
 
 local refresh
+local typing, shownItems, shownFor   -- a box has the focus; the rows shown and for which set
 
 ---------------------------------------------------------------------------
 -- The list of the weights
@@ -125,6 +126,13 @@ local function buildRow(r)
         C_Timer.After(0.3, function()
             if self:GetText() == text and self.key == key and self:HasFocus() then take(self, text, false) end
         end)
+    end)
+    -- while a box is typed in, the rows keep their order (a weight leaving or reaching 0 would move the
+    -- rows under the box, and the next keys would go to another stat); the order follows on leaving it
+    r.box:HookScript("OnEditFocusGained", function() typing = true end)
+    r.box:HookScript("OnEditFocusLost", function()
+        typing = false
+        refresh()
     end)
     r:SetScript("OnClick", function(self)
         if self.item and self.item.more then
@@ -425,7 +433,9 @@ refresh = function()
     F.kindLink:SetText(L["Gewichtung: %s"]:format(Gear.KindText(class, spec, o.kind)))
     W.FitChip(F.kindLink)
     if set then
-        F.list:SetItems(rowItems(class, spec, set))
+        local key = class .. ":" .. tostring(spec) .. ":" .. name .. ":" .. tostring(showMore)
+        if not (typing and shownItems and shownFor == key) then shownItems, shownFor = rowItems(class, spec, set), key end
+        F.list:SetItems(shownItems)
         F.list:Show()
         F.empty:Hide()
     else

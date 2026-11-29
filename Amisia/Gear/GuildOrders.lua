@@ -67,10 +67,7 @@ local function validName(v) return type(v) == "string" and v ~= "" and #v <= 48 
 local function validNote(v) return type(v) == "string" and v ~= "" and #v <= LIM.noteBytes and not v:find("[%c|]") end
 local function validId(v) return type(v) == "string" and #v == 4 and v:match("^%x+$") ~= nil end
 
-local rev = 0
-function GO.Rev() return rev end
 local function changed()
-    rev = rev + 1
     ns.FireSoon("GUILD_ORDERS")
 end
 
@@ -952,7 +949,6 @@ function ns.GuildOrdersLoaded(root)
         end
     end
     root.orders = { v = 1, own = own, heard = heard }
-    rev = rev + 1
 end
 
 ns.OnEvent("ADDON_LOADED", function(name)

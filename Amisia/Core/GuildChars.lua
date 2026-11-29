@@ -76,7 +76,6 @@ local function ownGuild()
     local g = ns.Plain((GetGuildInfo("player")))
     return type(g) == "string" and g ~= "" and #g <= 64 and not g:find("[%c|]") and g or nil
 end
-ns.GuildCharsOwnGuild = ownGuild
 
 -- The own item level: the client's equipped average, else the player tooltip's reading.
 local function ownIl()

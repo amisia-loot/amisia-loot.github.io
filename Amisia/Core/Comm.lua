@@ -204,7 +204,7 @@ end
 ---------------------------------------------------------------------------
 local function isKey(v) return type(v) == "string" and v:match("^%d%d%d%d%-%d%d%-%d%d:%d+$") ~= nil end
 local function isNum(v, lo, hi)
-    local n = type(v) == "string" and v:match("^%d+$") and tonumber(v)
+    local n = type(v) == "string" and v:match("^%d+$") and tonumber(v) or nil
     return n ~= nil and n >= lo and n <= hi
 end
 local function isHex(v, len) return type(v) == "string" and #v == len and v:match("^%x+$") ~= nil end
@@ -1231,6 +1231,26 @@ local function sweep()
     end
 end
 
+-- One timer for all open sets: it fires when the oldest of them would be lost and arms itself again
+-- for the next (one timer per part would stack up to 60 of them per blob).
+local sweepArmed = false
+local function armSweep()
+    if sweepArmed then return end
+    local first
+    for _, s in pairs(senders) do
+        for _, set in ipairs(s.sets) do
+            if not first or set.last < first then first = set.last end
+        end
+    end
+    if not first then return end
+    sweepArmed = true
+    C_Timer.After(math.max(0.5, first + SET_TTL + 0.5 - now()), function()
+        sweepArmed = false
+        sweep()
+        armSweep()
+    end)
+end
+
 local function dropSet(s, set)
     for j, x in ipairs(s.sets) do if x == set then table.remove(s.sets, j) break end end
 end
@@ -1282,13 +1302,15 @@ local function onPart(s, sender, name, f, chan)
         if #s.sets >= SETS_PER_SENDER then
             local oldest = 1
             for j, x in ipairs(s.sets) do if x.last < s.sets[oldest].last then oldest = j end end
-            table.remove(s.sets, oldest)
+            local lost = table.remove(s.sets, oldest)
+            -- a listener that asks again on a loss must hear of this one too
+            ns.Fire("COMM_BLOB_LOST", lost.sender, lost.art, lost.key)
         end
         set = { id = id, art = art, key = key, n = n, parts = {}, got = 0, bytes = 0, sender = sender, chan = chan }
         s.sets[#s.sets + 1] = set
     end
     set.last = now()
-    C_Timer.After(SET_TTL + 0.5, sweep)
+    armSweep()
     if not set.parts[i] then
         -- the open parts and bytes of one sender are bounded before anything is unpacked
         local parts, bytes = 0, 0
@@ -1375,8 +1397,7 @@ local function onMessage(prefix, text, chan, sender)
         -- one on, unread, for a minute
         if s.outsider and now() < s.outsider then return end
         local name = ns.TrustName(sender) or sender
-        local member = name and ns.IsVerifiedMember(name)
-        if not name or member == false then
+        if ns.IsVerifiedMember(name) == false then
             s.outsider, s.sets = now() + OUTSIDER_FOR, {}
             return bad("Absender")
         end

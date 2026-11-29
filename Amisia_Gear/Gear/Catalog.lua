@@ -228,7 +228,7 @@ end
 -- GET_ITEM_INFO_RECEIVED comes. Before (2.102.2) every key stroke read and folded all ~25000 names again and
 -- asked 150 more, whose answers started the next full search: the game nearly stood still.
 local names, folded = {}, {}   -- item id -> name / folded name
-local missing = {}             -- item id -> "wait" (asked, answer pending) or "ask" (still to ask)
+local missing = {}             -- item id -> "wait" (asked, answer pending), "ask" (still to ask) or "failed"
 local namesVersion = 0         -- bumped by every name that arrives (a kept result is stale then)
 -- dataN: the gear data's names (N: as the German client showed them to the scan), used on a German client
 -- for an item the client does not hold yet, so the search finds it at once (before, only names the client
@@ -246,13 +246,16 @@ local function nameOf(id, dataN)
     missing[id] = "ask"
     return nil
 end
-ns.OnEvent("GET_ITEM_INFO_RECEIVED", function(id)
+ns.OnEvent("GET_ITEM_INFO_RECEIVED", function(id, success)
     id = tonumber(ns.Plain(id))
     if not id or not missing[id] then return end
     local name = itemName(id)
     if name then
         missing[id], names[id], folded[id] = nil, name, ns.Fold(name)
         namesVersion = namesVersion + 1
+    elseif ns.Plain(success) == false then
+        -- the server cannot describe it: no longer waited for (asked again only next session)
+        missing[id] = "failed"
     end
 end)
 local function askName(id)
@@ -287,7 +290,7 @@ function C.Search(text, lo, hi, o)
             local f = nameOf(id, dataN)
             if f then
                 if f:find(q, 1, true) then found[#found + 1] = { id = id, name = names[id] } end
-            else
+            elseif missing[id] ~= "failed" then
                 nMissing = nMissing + 1
                 if missing[id] == "ask" and asked < ASK_MAX then
                     asked = asked + 1

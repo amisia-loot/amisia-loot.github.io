@@ -57,6 +57,16 @@ C(ANNA, "STUB.fire('BAG_UPDATE_DELAYED')")
 BUS.tick(400)
 assert(BUS.count({ kind = "PB", sender = ANNA, from = t0 }) == 0, "unchanged: silent")
 
+-- Vulo's first slot passed silent; a rune he loots later still reaches the guild within 5 minutes
+local tv = C(VULO, "STUB.clock")
+C(VULO, "STUB.bags[1] = { 12662 }; STUB.fire('BAG_UPDATE_DELAYED')")
+BUS.tick(320)
+assert(BUS.count({ kind = "PB", sender = VULO, from = tv }) == 1, "a later change after a silent first slot goes out")
+assert(C(ANNA, "NS.ProfBound.Holders(12662)[1].name") == VULO, "Anna sees Vulo's rune")
+C(VULO, "STUB.bags[1] = nil; STUB.fire('BAG_UPDATE_DELAYED')")
+BUS.tick(320)
+assert(#C(ANNA, "NS.ProfBound.Holders(12662)") == 0, "and its going")
+
 -- Anna uses her runes (the bank count holds until she sees her bank again): gone at Vulo's within 5 minutes
 C(ANNA, "STUB.bank[12662] = nil; STUB.fire('BANKFRAME_OPENED'); STUB.fire('BANKFRAME_CLOSED')")
 BUS.tick(320)

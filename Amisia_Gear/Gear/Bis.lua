@@ -647,7 +647,6 @@ end
 -- higher (Classic's 6 % for weapons and spells, to be confirmed in game).
 local HIT_CAP, SPELL_HIT_CAP = 6, 6
 local CR_HIT_MELEE, CR_HIT_SPELL = 6, 8
-ns.BIS_HIT_CAP = HIT_CAP
 
 -- The weighting after now in the switches' round: Speedrun, Hardcore, Raid, Eigene (only with an own set,
 -- withOwn), Speedrun again (F-225, F-230).
@@ -911,7 +910,7 @@ end
 -- is checked by ns.BisCanPick; the same ring or trinket twice only once (as ns.BisSetPick). Nothing changes when
 -- nothing fits (then no BIS_CHANGED). Returns the count set and { { slot, id, why } } of the refused, or nil and
 -- the reason.
-function ns.BisSetPicks(map, replace, level)
+function ns.BisSetPicks(map, replace)
     local c = ns.BisChar()
     if not c then return nil, L["Amisia ist noch nicht geladen."] end
     local spec = ns.BisSpec()

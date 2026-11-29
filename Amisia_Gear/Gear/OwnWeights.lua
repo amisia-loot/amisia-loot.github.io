@@ -400,9 +400,6 @@ alias("RDPS", { "RangedDps", "Ranged Dps", "Distanz-DPS", "Distanzwaffe: Schaden
 -- the names of the head of the weights line that are no weight
 local META = { [norm("Class")] = true, [norm("Spec")] = true, [norm("Klasse")] = true }   -- l10n-ok: paste names
 
--- The key of a pasted name, or nil.
-function OW.KeyOf(name) return ALIAS[norm(name or "")] end
-
 -- Reads a pasted text, untrusted (D-26): the first 4000 characters, two forms:
 --   1. Name=Zahl, separated by commas, semicolons or lines (Intelligenz=0,24, Spell Power=1, HitRating=1.14);
 --   2. that list in brackets with a head, as simulations and guides offer it for copying:
@@ -473,7 +470,6 @@ local LINE_NAME = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "I
     CRIT = "CritRating", HASTE = "HasteRating", EXP = "ExpertiseRating", DEF = "DefenseRating", DODGE = "DodgeRating",
     PARRY = "ParryRating", BLOCK = "BlockRating", BLOCKVAL = "BlockValue", ARMOR = "Armor", SPEN = "SpellPenetration",
     RES = "ResilienceRating", DPS = "MeleeDps", RDPS = "RangedDps" }
-OW.LINE_NAME = LINE_NAME
 
 -- A set as the bracketed line (form 2), to copy and share: ( Amisia: v1: "Name": Class=Priest, Intellect=0.24, ... ).
 function OW.Export(class, name, set)

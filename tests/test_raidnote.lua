@@ -46,6 +46,10 @@ assert(RN.LineCount(RN.CleanText(table.concat(many, "\n"))) == RN.MAX_LINES)
 assert(RN.CleanText("a\r\nb\0c\7") == "a\nbc", "control characters out")
 local cut = RN.Clip(("a"):rep(9) .. "ä", 10)
 assert(cut == ("a"):rep(9), "no half letter: " .. cut)
+cut = RN.Clip(("a"):rep(8) .. "äb", 10)
+assert(cut == ("a"):rep(8) .. "ä", "a whole last letter stays: " .. cut)
+cut = RN.Clip(("a"):rep(8) .. "€b", 10)
+assert(cut == ("a"):rep(8), "a three byte letter cut after two bytes goes: " .. cut)
 
 -- the templates
 assert(RN.SaveSet("Ragnaros", "{skull} Tank: Bob") == true)

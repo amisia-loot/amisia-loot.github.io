@@ -174,7 +174,6 @@ local function num36(s, lo, hi)
     if not v or v < lo or v > hi then return nil end
     return v
 end
-ns.BankShareB36 = b36
 
 function ns.BankShareLoaded(root) DB = root end
 ns.OnEvent("ADDON_LOADED", function(name)

@@ -110,4 +110,9 @@ C(ADA, "local c = NS.RaidNote.Current(); c.id = c.id - 13 * 3600; c.at = c.id")
 for _, name in ipairs(CLIENTS) do C(name, [[STUB.fire("GROUP_ROSTER_UPDATE")]]) end
 BUS.tick(250)
 assert(BUS.count({ kind = "NV", sender = ADA }) == nv, "an old note is not announced")
+-- a pasted spreadsheet: its tabs go out as spaces, not refused as "too long"
+BUS.tick(11)
+local okTab, whyTab = C(VULO, [[return NS.RaidNote.Send("Tank\tKim Eisherz\r\nHeiler\tAda Hall")]])
+assert(okTab == true, "tabs and CR taken: " .. tostring(whyTab))
+assert(C(VULO, [[return NS.RaidNote.Current().text == "Tank Kim Eisherz\nHeiler Ada Hall"]]), "sent as cleaned")
 print("raid note share ok")
