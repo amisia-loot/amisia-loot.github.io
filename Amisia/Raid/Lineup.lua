@@ -286,6 +286,17 @@ end
 -- (its role first, then the class, then the spec). The bot's "class" also names the state (absence,
 -- tentative, bench, late), "queued" is its waiting list. The night is the event's.
 local BOT_WORD = { absence = "absent", queued = "bench", tentative = "tentative", late = "late" }
+-- A template whose "classes" are the roles (Forever's "wowforever": Tank, Melee, Ranged, Healer; seen on a real
+-- event 2026-11-29) names the class only through the spec: a spec of one class gives it. Protection, Holy and
+-- Restoration belong to two classes each (the bot numbers the second: "Holy1") and give the role only.
+local BOT_SPEC_CLASS = {}
+for class, specs in pairs({
+    WARRIOR = "arms fury", PALADIN = "retribution", DRUID = "balance feral guardian", ROGUE = "assassination combat subtlety",
+    HUNTER = "beastmastery marksmanship survival", SHAMAN = "elemental enhancement", MAGE = "arcane fire frost",
+    WARLOCK = "affliction demonology destruction", PRIEST = "discipline shadow smite",
+}) do
+    for w in specs:gmatch("%S+") do BOT_SPEC_CLASS[w] = class end
+end
 local function parseBot(data)
     local res = { list = {}, skipped = 0, bot = true }
     local start = ns.CalBot.Start(data)
@@ -327,6 +338,8 @@ local function parseBot(data)
                     end
                 end
             end
+            local spec = type(su.specName) == "string" and #su.specName <= 40 and su.specName:lower():match("^(%a+)%d*$")
+            if not e.c and spec and BOT_SPEC_CLASS[spec] then e.c = BOT_SPEC_CLASS[spec] end
             res.list[#res.list + 1] = blankEntry(e, nil)
         else
             res.skipped = res.skipped + 1

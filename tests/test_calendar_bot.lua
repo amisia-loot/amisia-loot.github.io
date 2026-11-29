@@ -3,7 +3,7 @@
 -- event's day, time (the calendar's clock), title (31 characters, the whole one into the description)
 -- and description (Discord's decorations away) and picks the instance the title names; the player still
 -- clicks "Anlegen". The same JSON pasted into the lineup gives the sign-ups with role and class. The
--- JSON below is made up after the bot's documented fields (no real event was at hand).
+-- first JSON below is made up after the bot's documented fields; a real event (2026-11-29) follows.
 local function has(t, part) return type(t) == "string" and t:find(part, 1, true) ~= nil end
 
 STUB.player, STUB.class = "Vulo Pala", "PALADIN"
@@ -175,6 +175,24 @@ assert(ob["Anna vom"] and ob["Anna vom"].r == "M", "three words: the first two")
 assert(ob["Vulo Pala"] and ob["Vulo Pala"].r == "T", "a surname that is a class word")
 assert(odd.skipped == 2, "a table and a number are no sign-ups: " .. odd.skipped)
 for _, e in ipairs(odd.list) do assert(not e.n:find("|", 1, true), "no codes in a name") end
+-- a real event of the bot (api/v4, template "wowforever", 2026-11-29; names and ids made up, the fields as the
+-- bot sent them): its "classes" are the roles, the class comes from a spec of one class only
+local REAL = [==[{"date":"10-12-2026","time":"20:00","title":"Hyjal Summit (20)","displayTitle":"Hyjal Summit (20)","description":"","templateId":"wowforever","startTime":1796929200,"endTime":1796929200,"closingTime":1796929200,"id":"1000000000000000001","serverId":"1","channelId":"2","leaderId":"3","leaderName":"Raidleiter","channelName":"thursday-hyjal-summit-20","classes":[{"name":"Tank","type":"primary","limit":999,"specs":[{"name":"Protection","roleName":"Tanks"},{"name":"Protection1","roleName":"Tanks"},{"name":"Guardian","roleName":"Tanks"}]},{"name":"Melee","type":"primary","limit":999,"specs":[{"name":"Arms","roleName":"Dps"},{"name":"Fury","roleName":"Dps"},{"name":"Retribution","roleName":"Dps"},{"name":"Feral","roleName":"Dps"},{"name":"Assassination","roleName":"Dps"},{"name":"Combat","roleName":"Dps"},{"name":"Subtlety","roleName":"Dps"},{"name":"Survival","roleName":"Dps"},{"name":"Enhancement","roleName":"Dps"}]},{"name":"Ranged","type":"primary","limit":999,"specs":[{"name":"Arcane","roleName":"Dps"},{"name":"Fire","roleName":"Dps"},{"name":"Frost","roleName":"Dps"},{"name":"Affliction","roleName":"Dps"},{"name":"Demonology","roleName":"Dps"},{"name":"Destruction","roleName":"Dps"},{"name":"Beastmastery","roleName":"Dps"},{"name":"Marksmanship","roleName":"Dps"},{"name":"Balance","roleName":"Dps"},{"name":"Shadow","roleName":"Dps"},{"name":"Smite","roleName":"Dps"},{"name":"Elemental","roleName":"Dps"}]},{"name":"Healer","type":"primary","limit":999,"specs":[{"name":"Discipline","roleName":"Healers"},{"name":"Holy","roleName":"Healers"},{"name":"Holy1","roleName":"Healers"},{"name":"Restoration","roleName":"Healers"},{"name":"Restoration1","roleName":"Healers"}]},{"name":"Late","type":"default","limit":999,"specs":[]},{"name":"Bench","type":"default","limit":999,"specs":[]},{"name":"Tentative","type":"default","limit":999,"specs":[]},{"name":"Absence","type":"default","limit":999,"specs":[]}],"roles":[{"name":"Dps","cName":"Dps","limit":999}],"signUps":[{"name":"Brann","className":"Tank","specName":"Protection","roleName":"Tanks","status":"primary","cClassName":"Tank","cSpecName":"Protection","cRoleName":"Tanks","position":4,"entryTime":1795973310,"id":1,"userId":"100"},{"name":"Ilsa","className":"Tank","specName":"Protection1","roleName":"Tanks","status":"primary","cClassName":"Tank","cSpecName":"Protection1","cRoleName":"Tanks","position":5,"entryTime":1795973373,"id":2,"userId":"101"},{"name":"Kael/Torvan","className":"Melee","specName":"Combat","roleName":"Dps","status":"primary","cClassName":"Melee","cSpecName":"Combat","cRoleName":"Dps","position":6,"entryTime":1795973388,"id":3,"userId":"102"},{"name":"Vulo","className":"Ranged","specName":"Shadow","roleName":"Dps","status":"primary","cClassName":"Ranged","cSpecName":"Shadow","cRoleName":"Dps","position":3,"entryTime":1795973278,"id":4,"userId":"103"},{"name":"Firez","className":"Ranged","specName":"Balance","roleName":"Dps","status":"primary","cClassName":"Ranged","cSpecName":"Balance","cRoleName":"Dps","position":1,"entryTime":1795973202,"id":5,"userId":"104"},{"name":"Chorf","className":"Melee","specName":"Combat","roleName":"Dps","status":"primary","cClassName":"Melee","cSpecName":"Combat","cRoleName":"Dps","position":2,"entryTime":1795973237,"id":6,"userId":"105"}]}]==]
+-- its start moved into the test calendar's 60 days
+REAL = REAL:gsub('"startTime":%d+', '"startTime":' .. start)
+assert(CB.Looks(REAL) and CB.Read(REAL), "the real event is read")
+local realForm = assert(CB.Form(REAL))
+assert(realForm.title == "Hyjal Summit (20)" and realForm.at == start and realForm.signups == 6, tostring(realForm.title))
+local real = assert(NS.ParseLineup(REAL))
+local rb = {}
+for _, e in ipairs(real.list) do rb[e.n] = e end
+assert(#real.list == 6 and real.skipped == 0 and real.title == "Hyjal Summit (20)", #real.list .. "/" .. real.skipped)
+assert(rb.Vulo.r == "R" and rb.Vulo.c == "PRIEST", "Ranged, Shadow: a priest")
+assert(rb.Firez.r == "R" and rb.Firez.c == "DRUID", "Ranged, Balance: a druid")
+assert(rb.Chorf.r == "M" and rb.Chorf.c == "ROGUE", "Melee, Combat: a rogue")
+assert(rb.Kael and rb.Kael.r == "M" and rb.Kael.c == "ROGUE", "main/alt: the first name")
+assert(rb.Brann.r == "T" and rb.Brann.c == nil and rb.Ilsa.r == "T" and rb.Ilsa.c == nil, "Protection: two classes, the role only")
+
 -- an event without sign-ups, and a broken paste
 assert(select(2, NS.ParseLineup(json(start):gsub('"signUps":%b[]', '"signUps":[]'))) ~= nil)
 assert(NS.ParseLineup('{"startTime":"x","signUps":[]}') == nil)

@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(lineup): sign-ups of the Discord bot's Forever template get their class from the spec (F-223)
+
+    Checked on a real event: the template lists the roles (Tank, Melee, Ranged, Healer) where a class would
+    stand, so pasted sign-ups had a role but no class. A spec of one class only (Shadow, Balance, Combat, ...)
+    now gives the class; Protection, Holy and Restoration, shared by two classes, give the role only.
+
 ## [v2.117.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.117.1) (2026-11-29)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.117.0...v2.117.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

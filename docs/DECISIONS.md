@@ -4267,6 +4267,17 @@ Einfügefeld mit Grund, Formular auf dem Tag des Termins, schon ein Termin zur s
 die Aufrufe des Klicks, "Zurück", Anmeldungen mit Rolle, Klasse und Stand in der Nacht des Termins, Client ohne
 JSON-Leser), `tools/tests/test_contracts.py` (Dateien).
 
+**Nachtrag 2026-11-29 (echter Termin):** Geprüft an einem echten Termin der Gilde (Nutzer: "Ja, prüfen"; abgerufen
+unter `https://raid-helper.xyz/api/v4/events/<ID>`, die ID am Ende der Adresse von "Web View"; `api/v2` gibt es dort
+nicht). Formular und Anmeldungen kamen richtig an, nur ohne Klasse: Forevers Vorlage `wowforever` führt als "Klasse"
+die Rollen (Tank, Melee, Ranged, Healer; dazu Late, Bench, Tentative, Absence), die Klasse steckt nur in der Spec. Seitdem
+gibt eine Spec, die es nur bei einer Klasse gibt, die Klasse (Shadow, Smite, Discipline Priester; Balance, Feral,
+Guardian Druide; Combat, Assassination, Subtlety Schurke; Arms, Fury Krieger; Retribution Paladin; Beastmastery,
+Marksmanship, Survival Jäger; Elemental, Enhancement Schamane; Arcane, Fire, Frost Magier; Affliction, Demonology,
+Destruction Hexenmeister). Protection, Holy und Restoration gibt es bei zwei Klassen (der Bot nummeriert die zweite:
+"Holy1"): nur die Rolle. Ein Name "Main/Twink" gibt den ersten. Der Termin steht mit erfundenen Namen und IDs in
+`tests/test_calendar_bot.lua`.
+
 ## D-149 Buffs der Aufstellung: was die Klassen der Gruppen bringen können, aus den Tabellen von Forever
 
 **Datum:** 2026-11-17

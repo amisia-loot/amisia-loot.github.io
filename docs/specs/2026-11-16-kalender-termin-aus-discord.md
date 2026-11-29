@@ -12,8 +12,8 @@ wenn dafür ein Kopieren in Discord bzw. im Browser, ein Einfügen in Amisia und
 
 Ein Addon hat kein Netz: es kann den Bot nicht selbst fragen. Der Bot gibt aber jeden Termin unter einer öffentlichen
 Adresse ohne Schlüssel als JSON heraus (`.../api/v4/events/<ID>`, die ID ist die der Discord-Nachricht des Termins; im
-Dashboard des Bots der Knopf "JSON"). Geprüft am 2026-11-16 an der Dokumentation des Bots, noch nicht an einem echten
-Termin (siehe Frage 1).
+Dashboard des Bots der Knopf "JSON"). Geprüft am 2026-11-16 an der Dokumentation des Bots, am 2026-11-29 an einem echten
+Termin der Gilde (`https://raid-helper.xyz/api/v4/events/<ID>`; Klasse aus der Spec, DECISIONS D-148 Nachtrag).
 
 ## Was es tut
 
