@@ -54,6 +54,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 - fix(calendar): a burst of calendar changes refreshes the page once (F-096)
 
+- data(data): add the save file of 2026-11-29 16:42
+
+    The evening's save data is built in: new item sources, quest items, dungeon entrances and boss kills,
+    which also reach the drop list on the website.
+
 - data(data): add the save file of 2026-11-29 14:43
 
     The afternoon's save data is built in: more quest givers and enders, quest items and item sources.

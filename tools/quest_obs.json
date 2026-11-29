@@ -1239,6 +1239,7 @@
   "97265": {"day": 311, "ename": "Aka'rai", "ender": 268705, "epos": "1443:2535:6717", "giver": 268705, "gname": "Aka'rai", "gpos": "1443:2535:6716", "qlevel": 33},
   "97279": {"day": 327, "ename": "Kzan Thornslash", "ender": 3159, "epos": "1411:4054:6803", "giver": 3143, "gname": "Gornek", "gpos": "1411:4212:6835", "qlevel": 2},
   "97319": {"day": 323, "ename": "Thark Gorax", "ender": 266802, "epos": "2482:7998:7056", "giver": 10839, "gname": "Argentumoffizier Garush", "gpos": "1420:8315:6855", "qlevel": 55},
+  "97327": {"day": 332, "qlevel": 60},
   "97328": {"day": 313, "ename": "Werftmeister Lozgil", "ender": 4631, "epos": "1434:2637:7351", "giver": -661516, "gpos": "1434:3147:1282", "qlevel": 35},
   "97329": {"day": 312, "ename": "Zimmix Sputterspark", "ender": 268992, "epos": "1434:2341:1271", "qlevel": 35},
   "97331": {"day": 312, "ename": "Werftmeister Lozgil", "ender": 4631, "epos": "1434:2639:7354", "giver": 268992, "gname": "Zimmix Sputterspark", "gpos": "1434:2341:1271", "qlevel": 35},
