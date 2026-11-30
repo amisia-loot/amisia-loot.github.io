@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-11-30 00:02
+
+    The latest save data is built in; it brings one changed trainer entry and otherwise only the new stamp.
+
 - fix(layer): set the swap party's loot method only out of combat (F-221)
 
     When a player Amisia did not invite joined the swap party during a fight, the old loot method was meant to

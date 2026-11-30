@@ -22,7 +22,7 @@ local _, ns = ...
 -- the items the client's own item table lacks: the server alone describes those and may no longer do so.
 ns.LazyData("GEAR", [=[
 return {
-game="forever",cap=60,built="2026-11-29",
+game="forever",cap=60,built="2026-11-30",
 S={
 {"Q","Bounty on Garrick Padfoot",5,2,"A",1429,6,0},
 {"Q","The Killing Fields",15,8,"A",1436,9,0},
