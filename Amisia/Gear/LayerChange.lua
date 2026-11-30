@@ -198,6 +198,7 @@ local warning        -- { text, at, name }: the warning on an invite
 local offAt          -- host: the time Helfen went off
 local lastInviteAt   -- host: the time of the last invite
 local lootWas, lootBack   -- host: the loot method before free for all; set back once
+local lootLater      -- asked during a fight: the client refuses the loot method then, it waits for the fight's end
 local gone = {}      -- asker: [lower name] = time the server called the name offline
 local avoid = {}     -- asker: [lower name] = { at, uid } a host that invited from the own layer
 local notMoved = {}  -- asker: [lower name] = time the host did not move the player
@@ -1614,6 +1615,7 @@ local function setLoot()
     if not inGroup() then return end
     local api, get, set = lootApi()
     if type(set) ~= "function" or lootBlocked then return end
+    if inCombat() then lootLater = true return end
     if lootDone then
         -- a player Amisia did not invite joined: the method before, once
         if not lootBack and lootWas ~= nil and unitFlag("UnitIsGroupLeader", "player") and members() - 1 > #guestsInGroup() then
@@ -1636,9 +1638,13 @@ local function setLoot()
     pcall(set, ffa ~= nil and api and set == api.SetLootMethod and ffa or "freeforall")
 end
 
+ns.OnEvent("PLAYER_REGEN_ENABLED", function()
+    if lootLater then lootLater = nil setLoot() end
+end)
+
 ns.OnEvent("GROUP_ROSTER_UPDATE", function()
     local t = now()
-    if not inGroup() then lootDone, lootWas, lootBack = nil, nil, nil end
+    if not inGroup() then lootDone, lootWas, lootBack, lootLater = nil, nil, nil, nil end
     if swap and not inGroup() then
         local s = swap
         if lastCall and lastCall.kind == "leave" and t - lastCall.at <= SW.TRACE_WAIT + 3 then
@@ -2426,7 +2432,7 @@ function SW._reset(st)
     chatAll, othersAt, lastCall, trace = st.chatAll, nil, nil, newTrace()
     hosting, helped, auto, question = true, { asked = 0, invited = 0, joined = 0 }, nil, nil
     zone, whoBlocked, lootBlocked, lootDone, silentMem, zqAt, probe = nil, nil, nil, nil, {}, {}, nil
-    warning, offAt, lastInviteAt, lootWas, lootBack, afterGroup = nil, nil, nil, nil, nil, nil
+    warning, offAt, lastInviteAt, lootWas, lootBack, lootLater, afterGroup = nil, nil, nil, nil, nil, nil, nil
     gone, avoid, notMoved, whoRound, noMap = {}, {}, {}, 0, nil
     fighting, foughtAt, event = nil, nil, nil
     -- the hour's count stays (a login keeps it, F-229)

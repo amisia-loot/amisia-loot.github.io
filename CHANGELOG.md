@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(layer): set the swap party's loot method only out of combat (F-221)
+
+    When a player Amisia did not invite joined the swap party during a fight, the old loot method was meant to
+    come back, but the game refuses that change in combat and it was lost. It now waits for the fight's end.
+
 ## [v2.117.4](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.117.4) (2026-11-30)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.117.3...v2.117.4) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

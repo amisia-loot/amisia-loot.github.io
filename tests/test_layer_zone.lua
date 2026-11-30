@@ -88,10 +88,14 @@ for _, n in ipairs({ A, U }) do C(n, "STUB.party = true; STUB.fire('GROUP_ROSTER
 assert(C(U, "LOOT[1]") == 0 and C(U, "#LOOT") == 1, "the swap party set to free for all (Enum.LootMethod.Freeforall), once")
 for _, n in ipairs({ A, U }) do C(n, "STUB.fire('GROUP_ROSTER_UPDATE')") end
 assert(C(U, "#LOOT") == 1, "not twice")
--- F-221: a player Amisia did not invite joins: the loot as before, once
+-- F-221: a player Amisia did not invite joins: the loot as before, once; during a fight only after it
 BUS.setRaid({ U, A, K })
-C(U, "STUB.fire('GROUP_ROSTER_UPDATE')")
+C(U, "_G.InCombatLockdown = function() return true end; STUB.fire('GROUP_ROSTER_UPDATE')")
+assert(C(U, "#LOOT") == 1, "no loot method during a fight")
+C(U, "_G.InCombatLockdown = function() return false end; STUB.fire('PLAYER_REGEN_ENABLED')")
 assert(C(U, "LOOT[2]") == 3 and C(U, "#LOOT") == 2, "the loot back: " .. tostring(C(U, "LOOT[2]")))
+C(U, "STUB.fire('PLAYER_REGEN_ENABLED')")
+assert(C(U, "#LOOT") == 2, "the fight's end sets it once")
 BUS.setRaid({ U, A })
 C(U, "STUB.fire('GROUP_ROSTER_UPDATE')")
 assert(C(U, "#LOOT") == 2)
