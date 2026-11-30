@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.119.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.119.0) (2026-11-30)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.118.0...v2.119.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(professions): show profession cooldowns from one hour on (F-248)
 
     Berufe > Abklingzeiten, the ready alert and the login line now also count short cooldowns such as Iron to Gold

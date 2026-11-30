@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.118.0",
+version="2.119.0",
 versions={
+{"2.119.0",{
+{"F-248","Berufs-Abklingzeiten: auch kurze ab einer Stunde","Show profession cooldowns from one hour on","forever"},
+}},
 {"2.118.0",{
 {"F-247","Roll-Runde: Taschen voll","Tell the loot lead who has full bags when a round starts","all"},
 }},
@@ -23,9 +26,6 @@ versions={
 {"F-243","Berufsroute: Verkaufswert je Schritt","The levelling route shows what the products fetch at a vendor","forever"},
 {"F-244","Hersteller: abwesend","Crafters who are away or busy are marked","forever"},
 {"F-245","Anprobe: Ausziehen","An Undress button in the dressing room","gear"},
-}},
-{"2.115.0",{
-{"F-241","Hinweis, wenn eine Berufs-Abklingzeit bereit wird","An alert when a profession cooldown gets ready while you play","forever"},
 }},
 },
 }
