@@ -109,7 +109,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du "Layer wechseln" klickst, dann wird der Knopf zu "Suche stoppen"; in der Gruppe des Helfers zu "Gruppe verlassen".
 - Prüfung: Wenn du nach einem Wechsel 10 Minuten still stehst und ein Nutzer des anderen Layer-Addons fragt, dann lädt Amisia ihn ein (der Layer ist noch bekannt).
 - Prüfung: Wenn du "Im Gildenchat fragen" klickst, dann steht `inv layer <LS ...>` in der Chatzeile, und ein Helfer des anderen Layer-Addons aus der Gilde lädt ein.
-- Notiz: Spec docs/specs/2026-11-16-layer-genau-so.md; DECISIONS D-146. Nutzer 2026-11-16 mit dem eingefügten Quelltext jenes Addons: "mach das layer genau so", dann "Passt, bauen".
+- Notiz: Spec docs/specs/2026-11-16-layer-genau-so.md; DECISIONS D-146. Nutzer 2026-11-16 mit dem eingefügten Quelltext jenes Addons: "mach das layer genau so", dann "Passt, bauen". 2.117.5: die Plündermethode kommt bei einem Fremden im Kampf erst nach dem Kampf zurück (das Spiel lehnt sie im Kampf ab; `tests/test_layer_zone.lua`).
 
 ### F-220 Layer-Wechsel mit den Nutzern des verbreiteten Layer-Addons
 - Version: 2.98.0
