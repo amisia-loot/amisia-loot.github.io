@@ -1,6 +1,6 @@
 -- Profession cooldowns (F-232, D-163, Gear/ProfCooldowns.lua): the data's "category:hours" read without the
 -- profession data; a reading of the client becomes a ready-from epoch; recipes of one category are one line,
--- under 20 hours none; the own characters of this realm and faction; the login line; the message PC (its
+-- from one hour on (F-248), only from 20 hours on sent; the own characters of this realm and faction; the login line; the message PC (its
 -- fields, every bound on both sides, a bad field drops the whole message, names outside the roster dropped, a
 -- character's own report first); the load check (7 days, 300 names, only spells of the data); the item tooltip.
 local PC = NS.ProfCooldowns
@@ -15,8 +15,8 @@ _G.GetRealmName = function() return "Kargath" end
 STUB.instance = { name = "Durotar", type = "none", id = 0 }
 
 -- the fixture's recipes as cooldown recipes: 3321 and 1252229 share category 310 (47 and 23 hours), 2330 a
--- recipe of its own (95 hours), 2663 one hour (never shown)
-NS.PROF_COOLDOWNS = { [3321] = "310:47", [1252229] = "310:23", [2330] = "0:95", [2663] = "0:1", [9999] = "310:0" }
+-- recipe of its own (95 hours), 2663 one hour (shown, never sent, F-248), 2664 a two-hour transmute, 9999 none
+NS.PROF_COOLDOWNS = { [3321] = "310:47", [1252229] = "310:23", [2330] = "0:95", [2663] = "0:1", [2664] = "310:2", [9999] = "310:0" }
 local CD = {}          -- [spell] = { startTime, duration }
 local playerSpells = {}
 _G.C_Spell.GetSpellCooldown = function(id)
@@ -34,7 +34,7 @@ assert(c == 310 and h == 47)
 assert(PC.Info(4242) == nil, "no cooldown")
 assert(PC.Group(3321) == "c310" and PC.Group(1252229) == "c310", "the transmutes are one line")
 assert(PC.Group(2330) == "s2330", "a recipe without a category is a line of its own")
-assert(PC.Group(2663) == nil and PC.Group(9999) == nil, "one hour, ten minutes: under 20 hours")
+assert(PC.Group(2663) == "s2663" and PC.Group(9999) == nil, "one hour shown (F-248), no cooldown not")
 assert(PC.Label(3321) == "Transmutation", "category 310 from the locale")
 assert(PC.Label(2330) == "Schwacher Heiltrank", "else the recipe's name from the client")
 assert(not NS.DataLoaded("PROFESSIONS") or true)
@@ -54,7 +54,9 @@ local e = AmisiaDB.prof.cd["Vulo Sturmwind"]
 assert(e.realm == "Kargath" and e.faction == "A")
 assert(e[1252229] == nil and e[3321] == t0 + 46 * 3600, "the first known of the line, the epoch from the remaining time")
 assert(e[2330] == t0, "ready: now")
-assert(e[2663] == nil, "under 20 hours: not kept")
+assert(e[2663] == t0, "one hour: kept (F-248)")
+-- (the one-hour recipe unlearnt again: the sections below count without it)
+playerSpells[2663], e[2663] = nil, nil
 assert(PC.ReadOwn() == false, "the same again: no change")
 -- the craft of another transmute: that recipe becomes the line's recipe
 CD[3321] = { STUB.clock, 23 * 3600 }
@@ -137,6 +139,13 @@ local f = PC.Fields()
 assert(f[1] == "1" and #f == 3, table.concat(f or {}, " | "))
 assert(f[2]:match("^Vulo Sturmwind:2330=0,3321=%d+$"), f[2])
 assert(f[3] == "Vulo Zweit:2330=0", f[3])
+-- F-248: a line under 20 hours stays home; a short transmute goes as the transmute line (a recipe from 20 hours on)
+AmisiaDB.prof.cd["Vulo Zweit"][2663] = time() + 1800
+AmisiaDB.prof.cd["Vulo Zweit"][2664] = time() + 3600
+f = PC.Fields()
+assert(f[3] == "Vulo Zweit:2330=0,3321=3600", f[3])
+assert(PC._sendSpell("s2663", 2663) == nil and PC._sendSpell("c310", 2664) == 3321 and PC._sendSpell("c310", 3321) == 3321)
+AmisiaDB.prof.cd["Vulo Zweit"][2663], AmisiaDB.prof.cd["Vulo Zweit"][2664] = nil, nil
 -- the first PC 60 to 180 s after entering the world, once, low and to the guild
 STUB.addon = {}
 STUB.tick(PC.LIM.firstMin + PC.LIM.firstSpread + PC.LIM.tick + 1)
@@ -203,7 +212,6 @@ local function bad(...)
     assert(heard("Cleo Kessel") == was, table.concat({ ... }, " | "))
 end
 bad("Bob Hammer:4242=0")
-bad("Bob Hammer:2663=0")
 bad("Bob Hammer:2330=400001")
 bad("Bob Hammer:2330=1,3321=1,2330=2")
 bad("Bob Hammer:2330=1,2330=2,2330=3,2330=4,2330=5")
@@ -275,7 +283,7 @@ end
 local now = time()
 local db = { prof = {
     cd = { ["Vulo Sturmwind"] = { realm = "Kargath", faction = "A", [2330] = now, [2663] = now, [4242] = now, x = 1 },
-           ["Bad|Name"] = { [2330] = now }, ["Vulo Leer"] = { realm = "Kargath", [2663] = now },
+           ["Bad|Name"] = { [2330] = now }, ["Vulo Leer"] = { realm = "Kargath", [9999] = now },
            ["Vulo Komisch"] = { realm = "Ka\nrgath", faction = "X", [3321] = 1.5, [1252229] = now } },
     cdHeard = { ["Alt Name"] = { by = "Alt Name", at = now - 8 * 86400, [2330] = now },
                 ["Neu Name"] = { by = "Neu Name", at = now - 86400, [2330] = now, [4242] = now, junk = true },
@@ -285,8 +293,8 @@ local db = { prof = {
 for i = 1, 305 do db.prof.cdHeard["Viele Name" .. string.char(97 + i % 26) .. string.char(97 + math.floor(i / 26))] = { by = "Neu Name", at = now - 100000 - i, [2330] = now } end
 NS.ProfCooldownsLoaded(db)
 local cd, hd = db.prof.cd, db.prof.cdHeard
-assert(cd["Vulo Sturmwind"][2330] == now and cd["Vulo Sturmwind"][2663] == nil and cd["Vulo Sturmwind"][4242] == nil
-    and cd["Vulo Sturmwind"].x == nil, "only spells of the data from 20 hours on")
+assert(cd["Vulo Sturmwind"][2330] == now and cd["Vulo Sturmwind"][2663] == now and cd["Vulo Sturmwind"][4242] == nil
+    and cd["Vulo Sturmwind"].x == nil, "only spells of the data from one hour on")
 assert(cd["Bad|Name"] == nil and cd["Vulo Leer"] == nil, "a bad name, an entry without a line")
 assert(cd["Vulo Komisch"].realm == nil and cd["Vulo Komisch"].faction == nil and cd["Vulo Komisch"][3321] == nil
     and cd["Vulo Komisch"][1252229] == now, "bad realm, faction and epoch dropped")

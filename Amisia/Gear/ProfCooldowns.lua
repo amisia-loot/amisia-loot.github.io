@@ -2,8 +2,8 @@
 -- characters and which guild members can use a recipe with a long cooldown (transmutes, Mooncloth) right now.
 --
 -- The recipes with a cooldown come from the data (ns.PROF_COOLDOWNS, CD of ProfessionData outside its lazy table:
--- "category:hours", so nothing here builds the profession data, D-28). A cooldown is shown from 20 hours on;
--- recipes of one category (310: all transmutes) form one line. The remaining time is the client's
+-- "category:hours", so nothing here builds the profession data, D-28). A cooldown is shown from one hour on
+-- (F-248; before 20 hours); recipes of one category (310: all transmutes) form one line. The remaining time is the client's
 -- (C_Spell.GetSpellCooldown, else GetSpellCooldown, else with the profession window open
 -- C_TradeSkillUI.GetRecipeCooldown), read at the login, on opening the profession window and after crafting one;
 -- it is kept as an epoch "ready from" per character. After crafting without any answer of the client the data's
@@ -11,7 +11,9 @@
 --
 -- The message PC goes to the guild 60 to 180 s after the login and after an own change (at most once a minute):
 -- "1", then up to 10 entries "<character>:<spell>=<seconds>[,...]" of the own characters of this guild (as AC),
--- the seconds left, never a time of day (the receiver counts with its own clock). Never in the lockdown or a
+-- the seconds left, never a time of day (the receiver counts with its own clock). Only lines from 20 hours on go
+-- out (F-248): a receiver before 2.119.0 drops the whole message for a shorter one; a transmute line names a
+-- recipe of its category from 20 hours on (the line is the same). Never in the lockdown or a
 -- battleground, nothing inside an instance: it waits and goes 5 to 15 s after the way out (as the crafter
 -- exchange). A receiver keeps only members' messages, only characters of the roster, a character's own report
 -- over another sender's; a spell outside the data, a time out of 0-400000 s, more than 4 cooldowns of one
@@ -31,7 +33,8 @@ ns.ProfCooldowns = PC
 
 -- the caps and times; a table so a test can lower one
 local LIM = {
-    minHours = 20,                      -- shown (and sent) from this cooldown on
+    minHours = 1,                       -- shown from this cooldown on (F-248: before 20)
+    sendHours = 20,                     -- sent from this cooldown on: older receivers drop a message with a shorter one
     secMax = 400000,                    -- seconds a message may name
     charsMax = 10, perChar = 4,         -- characters of one PC, cooldowns of one character
     heardMax = 300, heardDays = 7,      -- names heard, days a name is kept without a new message
@@ -87,7 +90,7 @@ function PC.Info(spell)
 end
 
 -- The line a recipe belongs to ("c310" a category, "s18560" a recipe of its own), nil when its cooldown is
--- shorter than 20 hours or it has none.
+-- shorter than an hour or it has none.
 function PC.Group(spell)
     local c, h = PC.Info(spell)
     if not c or h < LIM.minHours then return nil end
@@ -612,6 +615,19 @@ ns.OnEvent("ADDON_LOADED", function(name)
     end)
 end)
 
+-- F-248: the recipe a line goes out with: itself from 20 hours on, else a recipe of its line from 20 hours on (a short
+-- transmute's line is the transmute line), nil for a line under 20 hours (an older receiver would drop the message).
+local function sendSpell(g, spell)
+    local _, h = PC.Info(spell)
+    if h and h >= LIM.sendHours then return spell end
+    for _, other in ipairs(groups()[g] or {}) do
+        local _, oh = PC.Info(other)
+        if oh and oh >= LIM.sendHours then return other end
+    end
+    return nil
+end
+PC._sendSpell = sendSpell
+
 ---------------------------------------------------------------------------
 -- The message PC
 ---------------------------------------------------------------------------
@@ -639,10 +655,13 @@ function PC.Fields()
         if type(e) == "table" and validName(name) then
             local parts = {}
             local lines = {}
-            for _, spell in pairs(entryGroups(e)) do lines[#lines + 1] = spell end
-            table.sort(lines)
+            for g, spell in pairs(entryGroups(e)) do
+                local send = sendSpell(g, spell)
+                if send then lines[#lines + 1] = { send = send, spell = spell } end
+            end
+            table.sort(lines, function(a, b) return a.send < b.send end)
             for i = 1, math.min(#lines, LIM.perChar) do
-                parts[#parts + 1] = ("%d=%d"):format(lines[i], math.min(leftOf(e[lines[i]]), LIM.secMax))
+                parts[#parts + 1] = ("%d=%d"):format(lines[i].send, math.min(leftOf(e[lines[i].spell]), LIM.secMax))
             end
             if #parts > 0 then
                 local s = name .. ":" .. table.concat(parts, ",")

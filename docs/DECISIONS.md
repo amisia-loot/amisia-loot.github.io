@@ -4844,7 +4844,7 @@ Treffer einmal, 10 je Stunde, eigener Charakter still, Deckel 50, Prüfung beim 
   `"<Kategorie>:<Stunden>"` (`SpellCategories.Category`, `max(RecoveryTime, CategoryRecoveryTime)` von
   `SpellCooldowns`; ohne die Tabelle `tools/prof_cooldowns.json` in derselben Form). Dieselbe Liste steht ein
   zweites Mal außerhalb der Lazy-Tabelle (`ns.PROF_COOLDOWNS`), damit Login, Nachricht und Prüfung beim Laden die
-  Berufsdaten nicht bauen (D-28). Angezeigt und gesendet wird ab 20 Stunden; Rezepte einer Kategorie (310: alle
+  Berufsdaten nicht bauen (D-28). Angezeigt und gesendet wird ab 20 Stunden (seit F-248 angezeigt ab einer Stunde, D-180); Rezepte einer Kategorie (310: alle
   Transmutationen) sind eine Zeile, die das zuletzt hergestellte Rezept nennt (sonst das erste bekannte). Die
   Restzeit liest Amisia beim Login, beim Öffnen des Berufsfensters und nach dem Herstellen (`C_Spell.GetSpellCooldown`,
   dann `GetSpellCooldown`, bei offenem Fenster `C_TradeSkillUI.GetRecipeCooldown`); antwortet nichts, bleibt der
@@ -5397,3 +5397,18 @@ laufende Runde und deren Stechen-Namen (wie `WA`), zeigt die Namen in der Zeile 
 "Taschen voll: ..." und schreibt in ihren Chat, wenn genau so jemand gewinnt. Kein Schalter und kein gespeicherter
 Schlüssel: es ist nur ein Hinweis. Nur der Stand bei Rundenbeginn: wer danach Platz schafft, bleibt in der Liste
 (eine zweite Nachricht pro Runde wäre mehr Verkehr für wenig).
+
+## D-180 Berufs-Abklingzeiten ab einer Stunde, gesendet weiter erst ab 20 Stunden
+
+**Datum:** 2026-11-30
+**Entscheidung:** F-248 ändert D-163: Berufe > Abklingzeiten, die Glocke, der Hinweis "bereit", die Login-Zeile und der
+Item-Tooltip zählen Rezepte ab einer Stunde (`LIM.minHours = 1`; in Forever Eisen zu Gold, Mithril zu Echtsilber und
+eine Transmutation von 2 Stunden), ein Rezept ohne Abklingzeit (0 Stunden) weiter nicht. Die Nachricht `PC` nennt
+weiter nur Zeilen ab 20 Stunden (`LIM.sendHours`): ein Empfänger vor 2.119.0 verwirft die ganze Nachricht, wenn ein
+Spell unter 20 Stunden darin steht, und sähe dann auch Mondstoff und Transmutationen nicht mehr. Eine kurze
+Transmutation liegt in der Zeile der Kategorie 310 und geht als deren erstes Rezept ab 20 Stunden (dieselbe Zeile
+"Transmutation"); eine eigene kurze Zeile (Kategorie 0) bleibt zu Hause. Neue Empfänger nehmen Zeilen ab einer
+Stunde an, damit ein späterer Sender sie schicken kann, wenn die alten Versionen weg sind.
+**Grund:** Nutzer 2026-11-30 auf die Frage nach allen Abklingzeiten: "Kurze CDs zeigen".
+**Durchgesetzt durch:** `tests/test_prof_cooldowns.lua` (eine Stunde gezeigt und gemerkt, nicht gesendet, die kurze
+Transmutation als 3321).

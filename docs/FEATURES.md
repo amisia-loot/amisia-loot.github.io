@@ -1522,6 +1522,13 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du mit der Maus auf einen Schritt gehst, dessen Materialien alle einen Händlerpreis haben, dann nennt der Tooltip "Verkauf beim Händler" mit der Stückzahl und "Gewinn" oder "Verlust".
 - Notiz: DECISIONS D-176. Nur Händlerpreise, kein Auktionshaus.
 
+### F-248 Berufs-Abklingzeiten: auch kurze ab einer Stunde
+- Version: 2.119.0
+- Status: gebaut
+- Prüfung: Wenn ein Alchemist Eisen zu Gold (oder Mithril zu Echtsilber) transmutiert, dann steht auf Berufe > Abklingzeiten bei ihm eine eigene Zeile mit dem Namen des Rezepts und der Restzeit von etwa einer Stunde, mit Glocke.
+- Prüfung: Wenn diese Abklingzeit während des Spiels abläuft, dann steht "<Rezept> ist bereit (<Name>)." im Chat wie bei Mondstoff.
+- Notiz: DECISIONS D-180 (ändert D-163). Kurze Zeilen gehen nicht an die Gilde (ältere Versionen würden die ganze Nachricht verwerfen); eine kurze Transmutation zählt als Zeile "Transmutation".
+
 ### F-241 Hinweis, wenn eine Berufs-Abklingzeit bereit wird
 - Version: 2.115.0
 - Status: gebaut
