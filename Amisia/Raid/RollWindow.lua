@@ -42,6 +42,7 @@ local END_TTL = 10
 local START_TTL = 5                       -- a held WS (lockdown, throttle) falls after this: its seconds would lie
 local ANSWER_TTL = 15
 local ANSWER_GAP = 2.2                    -- the lead takes one answer per round every 2 s (KEYED_GAP)
+local FULL_TTL = 10                       -- a held WF (bags full) falls after this
 local TICK = 0.1
 local TEST_ITEM = 6948                    -- the hearthstone: every client knows it
 local SINCE = "2.17.0"                    -- the first version with the window ("ohne Antwort")
@@ -70,6 +71,27 @@ local function locked()
 end
 
 local inPvP = ns.InPvPInstance
+
+-- F-247: whether the general bags (backpack and bags 1 to NUM_BAG_SLOTS; a profession bag holds only its own
+-- kind) have no free slot left: true when full, false with room, nil when the client says nothing.
+local function bagsFull()
+    local api = rawget(_G, "C_Container")
+    if type(api) ~= "table" or type(api.GetContainerNumSlots) ~= "function"
+        or type(api.GetContainerNumFreeSlots) ~= "function" then return nil end
+    local slots, free = 0, 0
+    for bag = 0, tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4 do
+        local ok, n = pcall(api.GetContainerNumSlots, bag)
+        n = ok and tonumber(n) or 0
+        if n > 0 then
+            local ok2, f, family = pcall(api.GetContainerNumFreeSlots, bag)
+            if ok2 and (tonumber(family) or 0) == 0 then
+                slots, free = slots + n, free + (tonumber(f) or 0)
+            end
+        end
+    end
+    if slots == 0 then return nil end
+    return free == 0
+end
 
 -- A name a field may carry: no digits, commas, colons or bars (Comm.lua checks the same).
 local function okName(n)
@@ -271,6 +293,7 @@ local function ownRound(r)
 end
 
 local takeAnswer   -- (the loot lead's side, below)
+local markFull     -- (the loot lead's side, below)
 
 -- An answer of this client: to the loot lead as a whisper (WA), the lead's own round straight into
 -- the round, a test round nowhere. The lead takes one answer per round every 2 s: a quicker second
@@ -560,6 +583,16 @@ local function startRound(f, lead, leadRaw, opts, arrived)
         refresh()
         return nil
     end
+    -- F-247: full bags are told to the loot lead at the start (a won item could not reach them), even when
+    -- the window then stays shut (rollwin.onlyMine): a roll typed in the chat counts as well
+    if not opts.test and not opts.foreign and bagsFull() then
+        if opts.own then
+            local cur = ownRound(r)
+            if cur and markFull then markFull(cur, me()) end
+        else
+            ns.CommSend("WF", { r.rid }, "WHISPER", leadRaw, { ttl = FULL_TTL, key = "WF:" .. r.rid })
+        end
+    end
     local ok, hints = pcall(hintsOf, r)
     if not ok then report(hints) hints = { text = "", mine = false } end
     r.hints = hints
@@ -692,6 +725,25 @@ takeAnswer = function(r, sender, name, what, value)
     changed(r)
 end
 
+-- F-247: name (its group spelling) said at the start of round r that its bags are full.
+markFull = function(r, name)
+    if not name or not tiedIn(r, name) then return end
+    r.full = r.full or {}
+    r.full[name] = true
+    changed(r)
+end
+
+-- The names of round r with full bags whose spelling matches name (the winner), or nil.
+local function fullOne(r, name)
+    if not r.full or not name then return nil end
+    if r.full[name] then return name end
+    local roster = r.roster or ns.GroupRoster()
+    for n in pairs(r.full) do
+        if ns.SameNameIn(n, name, roster) then return n end
+    end
+    return nil
+end
+
 -- Rolls.lua: a round started. The verified loot lead in its raid (the checks of "Wer braucht das?")
 -- sends it to the raid; the lead's own small window shows it too (rollwin.self).
 function ns.RollWindowStarted(r)
@@ -765,6 +817,9 @@ function ns.RollWindowEnded(r)
     local res = resultField(r)
     ns.CommSend("WE", { r.wid, "D", winner, res }, "RAID", nil, { ttl = END_TTL, key = "WE:" .. r.wid })
     endRound(r.wid, nil, winner, res, true, "D")
+    if winner ~= "-" and fullOne(r, winner) then
+        ns.msg(L["%s hatte bei Rundenbeginn volle Taschen: erst Platz schaffen lassen, dann das Item geben."]:format(winner))
+    end
 end
 
 -- "passt: 3 · ohne Antwort: 5" for the roll window of the loot lead while the raiders' windows have
@@ -810,7 +865,16 @@ function ns.RollWindowTally(r)
     for _, name in ipairs(ns.AmisiaInGroup and ns.AmisiaInGroup(SINCE) or {}) do
         if tiedIn(r, name) and not inSet(r.rolls, name) and not inSet(r.passed, name) then missing = missing + 1 end
     end
-    return L["passt: %d · ohne Antwort: %d"]:format(passed, missing)
+    local line = L["passt: %d · ohne Antwort: %d"]:format(passed, missing)
+    if r.full then
+        local names = {}
+        for n in pairs(r.full) do names[#names + 1] = n end
+        if #names > 0 then
+            table.sort(names)
+            line = line .. " · " .. L["Taschen voll: %s"]:format(table.concat(names, ", "))
+        end
+    end
+    return line
 end
 
 ---------------------------------------------------------------------------
@@ -845,6 +909,21 @@ ns.CommOn("WA", function(sender, f, chan)
         local cur = ns.CurrentRoll and ns.CurrentRoll()
         if cur ~= r or r.done then return end
         takeAnswer(r, sender, name, f[2], f[3])
+    end)
+end)
+
+-- F-247: a raider's bags were full at the start of the running round
+ns.CommOn("WF", function(sender, f, chan)
+    if chan ~= "WHISPER" then return end
+    local r = ns.CurrentRoll and ns.CurrentRoll()
+    if not r or r.done or not r.wsSent or r.wid ~= f[1] then return end
+    local name = ns.TrustName(sender)
+    if not name then return end
+    ns.TrustWait(name, "member", function(ok)
+        if not ok or not ns.InMyGroup(name) then return end
+        local cur = ns.CurrentRoll and ns.CurrentRoll()
+        if cur ~= r or r.done then return end
+        markFull(r, name)
     end)
 end)
 

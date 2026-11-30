@@ -39,11 +39,11 @@ local OUTSIDER_FOR = 60     -- seconds the data parts of a sender outside the gu
 -- and a guild bank pull by whisper (BQ L/C/LC: BQL, F-238) apart from the question to the guild (BQ ? / ?C)
 local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 60, LV = 8, LQ = 15, SV = 8, KV = 8, KQ = 15, PV = 60, PVW = 60, PQ = 60, PH = 300, GQ = 30, MQ = 30, WS = 1, AQ = 30, XQ = 10, XA = 10, IQ = 300, RO = 30, RX = 10, QR = 10, YQ = 10, YI = 10, ZQ = 30, NV = 8, AC = 300, PC = 60, PB = 300, OQ = 300, EA = 10, EQ = 300, TQ = 30, QW = 10, QWP = 1, BQ = 10, BQL = 10 }
 -- the same per first field: a drop question per week, a drop request per (first) bucket; a source
--- question per kind, a source request per kind and bucket; a roll window answer per round; a raid
+-- question per kind, a source request per kind and bucket; a roll window answer and a bags-full note per round; a raid
 -- sign-up per night; the raid IDs of a character; a soft-reserve question per list (its import epoch);
 -- a feedback answer per report id; the group quest state per dungeon; a raid note question per note; a guild
 -- order's state per order id and revision, a crafter's step per order id
-local KEYED_GAP = { DQ = 60, DR = 60, CQ = 60, CR = 60, WA = 2, AN = 10, IV = 60, SQ = 5, FA = 5, QS = 3, NQ = 5, EJ = 5, ZA = 5, OA = 2, OT = 3 }
+local KEYED_GAP = { DQ = 60, DR = 60, CQ = 60, CR = 60, WA = 2, WF = 10, AN = 10, IV = 60, SQ = 5, FA = 5, QS = 3, NQ = 5, EJ = 5, ZA = 5, OA = 2, OT = 3 }
 local KEYED_MAX = 64        -- keyed gaps remembered per sender before the old ones are cleared
 
 -- PARTY only in an own home party (D-97: the routes and points shared with a group of five; D-110: the
@@ -528,7 +528,7 @@ local VALID = {
     MQ = function(f) return #f >= 1 and isNum(f[1], 0, 4294967295) end,
     -- the roll window (RollWindow.lua): WS <round id> <item string> <seconds> <R|B|N> <flags T/S|->
     -- <reservers|-> [<min bid or price|->] [<price offspec|->] [<tie names|->]; WE <round id> <D|X>
-    -- <winner|-> [<result>]; WA <round id> <P|N|G|B> [<bid>]
+    -- <winner|-> [<result>]; WA <round id> <P|N|G|B> [<bid>]; WF <round id> (bags full, F-247)
     WS = function(f)
         if #f < 6 or not isHex(f[1], 4) or type(f[2]) ~= "string" or #f[2] > 120 or not f[2]:match("^item:%d+[%-%d:]*$") then return false end
         if not isNum(f[3], 5, 120) or not ROUND_ART[f[4]] or not isFlags(f[5], "TS") then return false end
@@ -538,6 +538,7 @@ local VALID = {
     WE = function(f) return #f >= 3 and isHex(f[1], 4) and (f[2] == "D" or f[2] == "X") and (f[3] == "-" or rollName(f[3]))
                          and (f[4] == nil or rollResult(f[4])) end,
     WA = function(f) return #f >= 2 and isHex(f[1], 4) and ANSWER[f[2]] == true and (f[2] ~= "B" or isNum(f[3], 1, 9999999)) end,
+    WF = function(f) return #f >= 1 and isHex(f[1], 4) end,
     -- the raid sign-up (Raid/Signup.lua): AN <night> <A|V|X> <T|H|M|R|-> <class|-> <epoch> <event id|->
     -- [<note|->] (the note is cleaned and cut to 40 by the receiver); AQ <O|-> <rev> (an officer asks)
     AN = function(f)

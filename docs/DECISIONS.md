@@ -5384,3 +5384,16 @@ draußen", weil ihre Ziele drinnen noch nicht gesehen sein können.
 machen". Felder 25 und 26, die Marken "nur draußen"/"auch draußen", der Tooltip, die Kopfzeile, `quest_objectives()`
 und `Collect/QuestPlaces.lua` sind wieder weg; `build_dungeonquests.py` liest QuestieDB nicht mehr. Schritt 10 von
 `Core/Migrate.lua` löscht `AmisiaDB.questPlaces`, was 2.117.0 schon gemerkt hat. Was oben steht, gilt nicht mehr.
+
+## D-179 Roll-Runde: volle Taschen sagt der Raider der Lootleitung bei Rundenbeginn
+
+**Datum:** 2026-11-30
+**Entscheidung:** F-247 (`Amisia/Raid/RollWindow.lua`). Kommt eine Runde (`WS`) an und haben Rucksack und Taschen 1-4
+keinen freien Platz (`C_Container.GetContainerNumFreeSlots`, nur Taschen der Art 0: eine Berufstasche nimmt nur ihre
+eigenen Items), flüstert der Client der Lootleitung `WF <Runden-ID>`, auch wenn sein Fenster wegen `rollwin.onlyMine`
+zu bleibt (ein getipptes `/roll` zählt ja auch). Nicht in Probe- und fremden Runden; die eigenen vollen Taschen der
+Lootleitung merkt sie ohne Nachricht. Die Lootleitung nimmt `WF` nur von Mitgliedern in der Gruppe, nur für die
+laufende Runde und deren Stechen-Namen (wie `WA`), zeigt die Namen in der Zeile "passt · ohne Antwort" als
+"Taschen voll: ..." und schreibt in ihren Chat, wenn genau so jemand gewinnt. Kein Schalter und kein gespeicherter
+Schlüssel: es ist nur ein Hinweis. Nur der Stand bei Rundenbeginn: wer danach Platz schafft, bleibt in der Liste
+(eine zweite Nachricht pro Runde wäre mehr Verkehr für wenig).

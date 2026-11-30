@@ -1207,6 +1207,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn in einem DKP-Raid der Raider im Fenster eine Zahl über seinem Stand eingibt und "Bieten" klickt, dann flüstert die Lootleitung "Amisia: Gebot abgelehnt: Mehr als der eigene Stand (...)." wie bei `!bid`; ein Spieler ohne Offiziersrang oder ein Offizier, der nicht die Lootleitung ist, öffnet mit einer Runde bei niemandem ein Fenster.
 - Notiz: Spec docs/specs/2026-10-08-loot-abend.md, Teil 3; DECISIONS D-38. Im Bosskampf (Kampfsperre) sind die Knöpfe aus ("Würfeln erst nach dem Kampf."); ob eine fremde Würfelzeile im Bosskampf lesbar ist, prüft Spec-Frage 13 erst mit Gruppe ab 2026-11-04.
 
+### F-247 Roll-Runde: Taschen voll
+- Version: 2.118.0
+- Status: gebaut
+- Braucht: Gruppe, Gilde
+- Prüfung: Wenn die Lootleitung eine Runde startet und ein Raider mit Amisia keinen freien Platz in Rucksack und Taschen hat, dann zeigt das Roll-Fenster der Lootleitung unten "passt: 0 · ohne Antwort: 1 · Taschen voll: <Name>"; ein Raider mit Platz steht dort nicht.
+- Prüfung: Wenn genau dieser Raider die Runde gewinnt, dann steht im Chat der Lootleitung "<Name> hatte bei Rundenbeginn volle Taschen: erst Platz schaffen lassen, dann das Item geben."
+- Notiz: DECISIONS D-179; Idee aus der Beobachtung anderer Loot-Addons (2026-11-30). Neue Nachricht `WF` (ARCHITECTURE); ältere Versionen der Lootleitung verwerfen sie still. Nur der Stand bei Rundenbeginn; Berufstaschen zählen nicht als Platz.
+
 ### F-079 Würfel-Fenster: Probe und Einstellungen
 - Version: 2.17.1
 - Status: gebaut

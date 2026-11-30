@@ -1786,6 +1786,9 @@ _G.C_Container = {
     GetContainerNumSlots = function(bag) return STUB.bags[bag] and #STUB.bags[bag] or 0 end,
     GetContainerItemID = function(bag, slot) return (bagEntry(bag, slot)) end,
     GetContainerItemLink = function(bag, slot) return select(2, bagEntry(bag, slot)) end,
+    -- free slots and the bag family (0 = any item): one free slot per bag unless STUB.freeSlots[bag] says
+    -- otherwise (the roll window's bags-full note, F-247)
+    GetContainerNumFreeSlots = function(bag) return (STUB.freeSlots and STUB.freeSlots[bag]) or 1, 0 end,
 }
 -- The trade helper's client (Handover.lua). Per bag slot STUB.bagInfo[bag][slot] = { guid, trade =
 -- the text of the tooltip line TradeTimeRemaining (type 36) or nil, bound = true/false/nil, count =
