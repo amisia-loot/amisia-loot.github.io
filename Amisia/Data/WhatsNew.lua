@@ -7,7 +7,7 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.117.4",
+version="2.117.5",
 versions={
 {"2.117.4",{
 {"F-161","Raid-Aufstellung: Vorlagen, aus dem Raid, Spielerliste, Leeren, Export","Clear the whole list of a night","all"},
