@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.118.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.118.0) (2026-11-30)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.117.5...v2.118.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(rolls): tell the loot lead who has full bags when a round starts (F-247)
 
     A raider with Amisia whose bags have no free slot tells the loot lead when a roll round starts. The lead's

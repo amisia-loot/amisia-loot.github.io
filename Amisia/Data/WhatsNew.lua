@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.117.5",
+version="2.118.0",
 versions={
+{"2.118.0",{
+{"F-247","Roll-Runde: Taschen voll","Tell the loot lead who has full bags when a round starts","all"},
+}},
 {"2.117.4",{
 {"F-161","Raid-Aufstellung: Vorlagen, aus dem Raid, Spielerliste, Leeren, Export","Clear the whole list of a night","all"},
 }},
@@ -23,9 +26,6 @@ versions={
 }},
 {"2.115.0",{
 {"F-241","Hinweis, wenn eine Berufs-Abklingzeit bereit wird","An alert when a profession cooldown gets ready while you play","forever"},
-}},
-{"2.114.0",{
-{"F-095","Suchfeld oben links im Hauptfenster","The search box finds bosses, dungeon quests and professions, ignores umlauts, and Enter opens the first hit","all"},
 }},
 },
 }
