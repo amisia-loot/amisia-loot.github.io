@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.119.0",
+version="2.120.0",
 versions={
+{"2.120.0",{
+{"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Hyjal Summit and the Barrow Deeps list their bosses","dungeons"},
+}},
 {"2.119.0",{
 {"F-248","Berufs-Abklingzeiten: auch kurze ab einer Stunde","Show profession cooldowns from one hour on","forever"},
 }},
@@ -20,12 +23,6 @@ versions={
 }},
 {"2.117.0",{
 {"F-246","Dungeon-Quests: Ziele außerhalb der Instanz","Mark dungeon quests whose objectives lie outside the instance","dungeons"},
-}},
-{"2.116.0",{
-{"F-242","Gebundene Materialien der Gilde","See who in the guild holds materials that bind when picked up","forever"},
-{"F-243","Berufsroute: Verkaufswert je Schritt","The levelling route shows what the products fetch at a vendor","forever"},
-{"F-244","Hersteller: abwesend","Crafters who are away or busy are marked","forever"},
-{"F-245","Anprobe: Ausziehen","An Undress button in the dressing room","gear"},
 }},
 },
 }
