@@ -977,6 +977,13 @@ python tools/build_dungeons.py [--wago [DIR ...]] [--no-att]
   objective names (`att_data` quests' `targets`), else the first wing. `build_dungeonquests.py` lists a quest
   in each of its wings (field 11 the first); `build_gear.py` names the first in the quest's source. The facts may give `order`/`enc` by hand (the Drowned City, from the user's screenshot
   where ATT confirms the boss); then the client's order does not replace it.
+- A raid the client has no `DungeonEncounter` rows of yet (Hyjal Summit, Barrow Deeps in 1.60.1.71139; F-249, D-181)
+  takes its bosses from its achievement (`achievement_bosses`: `Achievement` "Defeat the following encounters in
+  <raid>.", the children of its `CriteriaTree` by `OrderIndex`, each `Criteria` a kill of a creature, type 0, the NPC,
+  or of an encounter, type 165, the encounter id; the client's two achievements per raid joined by boss name):
+  `order`, `npcs` (0 unknown), `enc` only when every boss has one, `order_src: "achievement"`, and `inst` from the
+  statistics "<boss> kills (<raid>)" (`Instance_ID`). Once `DungeonEncounter` has the raid, its order wins and the
+  achievement's NPCs only fill bosses without one.
 - The hand facts win: the client's values fill only what `forever_dungeons.json` leaves open (`lvl`, and
   `inst` where the facts have none); differences are printed. The addon takes `lvl` as the low end of a
   dungeon without a fact range and the required levels of its items for the high end ("~16-20").

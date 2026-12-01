@@ -78,7 +78,11 @@ end
 assert(names[1] == "Onyxia" and names[2] == "520", table.concat(names, ","))
 assert(not has(P.hint:GetText(), "noch keine Beute"), P.hint:GetText())
 pick(P, "barrow")
-assert(#P.bossView.list.items == 0 and has(P.hint:GetText(), "Für diesen Raid kennt Amisia noch keine Beute."), P.hint:GetText())
+-- its bosses from the client's achievement (F-249), without loot: the hint stays
+assert(#P.bossView.list.items == 8 and P.bossView.list.items[1].text == "Chillhowl"
+    and P.bossView.list.items[8].text == "Sonya Darkhallow", tostring(#P.bossView.list.items))
+for _, h in ipairs(P.bossView.list.items) do assert(#(h.items or {}) == 0, h.text) end
+assert(has(P.hint:GetText(), "Für diesen Raid kennt Amisia noch keine Beute."), P.hint:GetText())
 assert(not P.way:IsEnabled(), "no entrance known for the Barrow Deeps")
 
 -- the page Dungeons holds no raid, even at 60

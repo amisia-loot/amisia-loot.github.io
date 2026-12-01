@@ -5412,3 +5412,23 @@ Stunde an, damit ein späterer Sender sie schicken kann, wenn die alten Versione
 **Grund:** Nutzer 2026-11-30 auf die Frage nach allen Abklingzeiten: "Kurze CDs zeigen".
 **Durchgesetzt durch:** `tests/test_prof_cooldowns.lua` (eine Stunde gezeigt und gemerkt, nicht gesendet, die kurze
 Transmutation als 3321).
+
+## D-181 Bosse eines Raids ohne Begegnungen im Client: aus dem Erfolg des Raids
+
+**Datum:** 2026-12-01
+**Entscheidung:** F-249: Hat der Client für einen Raid noch keine Zeilen in `DungeonEncounter` (Build 1.60.1.71139:
+Hyjal Summit und Barrow Deeps), nimmt `tools/build_dungeons.py` (`achievement_bosses`, mit `--wago`) die Bosse aus dem
+Erfolg des Raids: `Achievement` mit der Beschreibung "Defeat the following encounters in <Raid>." (Conqueror of the
+Wilds, Conqueror of the Deeps), die Kinder seines `CriteriaTree` nach `OrderIndex` sind die Bosse (Name des Knotens),
+das `Criteria` je Boss ein Kill einer Kreatur (Typ 0: NPC-Nummer) oder einer Begegnung (Typ 165: Kampfnummer). Der
+Client hat je Raid zwei solche Erfolge; sie werden nach Bossname zusammengelegt, der mit der kleineren Nummer zuerst.
+Die Instanz (`inst`: 2981 Hyjal Summit, 3052 Barrow Deeps) kommt aus den Statistiken "<Boss> kills (<Raid>)", deren
+`Instance_ID` und Kriterien einen Boss des Raids nennen. `order_src` ist `"achievement"`. Die Reihenfolge ist die des
+Erfolgs, nicht die Kampfreihenfolge (Hyjal hat mehrere Wege); sobald `DungeonEncounter` Zeilen hat, gilt deren
+Reihenfolge, und die NPCs des Erfolgs füllen nur noch Bosse ohne NPC. `enc` steht nur, wenn jeder Boss eine Kampfnummer
+hat (Barrow Deeps; Hyjal noch nicht): die Lauf-Liste zählt einen Kill über die Kampfnummer, eine 0 würde mehrere Bosse
+zusammenlegen. Die drei Tabellen stehen in der Tabellenliste (`tools/export_db2.ps1`, also auch `build.py tables`).
+**Grund:** Nutzer 2026-12-01: ein anderes Lootaddon zeigt die Bosse von Hyjal Summit schon. Blizzard nennt nur die
+Zahl (13), die Namen stehen im Client; fremde Addon-Daten und Wowhead kommen nicht in Frage (D-03, D-157).
+**Durchgesetzt durch:** `tools/tests/test_build_dungeons.py` (`test_a_raid_takes_its_bosses_from_its_achievement`,
+`test_the_raids_have_their_bosses_from_the_client`), `tools/tests/test_dungeon_keys.py` (enc nur ganz oder gar nicht).

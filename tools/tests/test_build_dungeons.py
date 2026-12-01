@@ -19,6 +19,7 @@ import modules  # noqa: E402  (where each Data/* file stands, F-228)
 FACTS = os.path.join(TOOLS, 'forever_dungeons.json')
 CLIENT = os.path.join(TOOLS, 'forever_dungeons_client.json')
 WAGO = os.path.join(HERE, 'fixtures', 'wago')
+WAGO_ACH = os.path.join(HERE, 'fixtures', 'wago_ach')   # a raid's achievement (F-249)
 OUT = modules.data_file('DungeonData.lua')
 
 # The public facts on Forever's new instances as the user gave them (2026-10-05); the boss lists are
@@ -297,12 +298,13 @@ def client():
 def test_the_client_levels_and_instance_ids():
     c = client()
     keys = {e['key'] for e in entries()}
-    assert set(c['tables']) == {'LFGDungeons', 'ContentTuning', 'AreaTable', 'DungeonEncounter', 'UiMapAssignment'}
+    assert set(c['tables']) == {'LFGDungeons', 'ContentTuning', 'AreaTable', 'DungeonEncounter', 'UiMapAssignment',
+                                'Achievement', 'CriteriaTree', 'Criteria'}
     assert set(c['dungeons']) <= keys
     by = {e['key']: e for e in entries()}
     for k, v in c['dungeons'].items():
         assert set(v) <= {'lvl', 'inst', 'lfg', 'order', 'enc', 'npcs', 'npcs_scan', 'order_src', 'maps', 'rares'}, v
-        assert v.get('order_src') in (None, 'att'), (k, v)
+        assert v.get('order_src') in (None, 'att', 'achievement'), (k, v)
         if 'npcs' in v:
             order = v.get('order') or by[k].get('order')
             assert len(v['npcs']) == len(order), (k, v)
@@ -412,9 +414,12 @@ def test_every_boss_of_the_order_has_its_npc():
     # Overseer Wrex (Alcaz Prison, 3403) and King Op (Shaper's Terrace, 3504) stand in the client's order since
     # build 1.60.1.70888 (D-101); AllTheThings has their encounters only as comments, without a creature. The NPC
     # scan (D-104) can fill them (npcs_scan names those it filled), so only these may stay without one
-    assert set(missing) <= {'alcaz: Overseer Wrex', 'scholo: Lady Illucia Barov', 'shaper: King Op'}, missing
+    # Time-Lost Battalion (Hyjal Summit, F-249): its achievement names only an encounter, no creature
+    assert set(missing) <= {'alcaz: Overseer Wrex', 'scholo: Lady Illucia Barov', 'shaper: King Op',
+                            'hyjal: Time-Lost Battalion'}, missing
     for k, v in c.items():
-        assert set(v.get('npcs_scan') or []) <= {'Overseer Wrex', 'Lady Illucia Barov', 'King Op'}, (k, v.get('npcs_scan'))
+        assert set(v.get('npcs_scan') or []) <= {'Overseer Wrex', 'Lady Illucia Barov', 'King Op', 'Time-Lost Battalion'}, \
+            (k, v.get('npcs_scan'))
     # the new Forever dungeons: the game's own order and encounters from the client table (DungeonEncounter of
     # build 1.60.1.70888, D-101), no hand order and no order of AllTheThings any more
     drowned = c['drowned']
@@ -428,6 +433,51 @@ def test_every_boss_of_the_order_has_its_npc():
         assert all(npc > 0 for name, npc in zip(c[k]['order'], c[k]['npcs']) if name not in ('Overseer Wrex', 'King Op')), k
     assert c['alcaz']['order'][0] == 'Overseer Wrex' and c['alcaz']['enc'][0] == 3403
     assert c['shaper']['order'][6] == 'King Op' and c['shaper']['enc'][6] == 3504
+
+
+# ---------------------------------------------------------------- a raid's bosses from its achievement (F-249)
+def test_a_raid_takes_its_bosses_from_its_achievement():
+    t, a = build_dungeons.achievement_bosses([WAGO_ACH])
+    assert t == {'Achievement': 'Achievement.1.60.1.10.csv', 'CriteriaTree': 'CriteriaTree.1.60.1.10.csv',
+                 'Criteria': 'Criteria.1.60.1.10.csv'}
+    assert a['testpeak'] == {'order': ['First Guard', 'The Pair', 'Peak King'], 'enc': [4100, 4101, 4102],
+                             'npcs': [9301, 0, 9300], 'inst': 5001}, \
+        'two achievements join by name, the lowest id first; a kill names the NPC, an encounter the id; ' \
+        'the instance of the statistic that names a boss'
+    assert a['testhalls'] == {'order': ['Second Boss'], 'enc': [0], 'npcs': [9400]}, 'no statistic: no instance'
+    assert build_dungeons.achievement_bosses([WAGO]) == ({}, {}), 'nothing without the three tables'
+    facts_ = {'dungeons': [
+        {'key': 'peak', 'name': 'Test Peak', 'kind': 'raid', 'size': 20},
+        {'key': 'halls', 'name': 'Test Halls', 'kind': 'party'},
+        {'key': 'own', 'name': 'Test Peak', 'kind': 'raid', 'aliases': [], 'inst': 77, 'order': ['Peak King']},
+    ]}
+    d = build_dungeons.client_facts(facts_, [WAGO, WAGO_ACH])['dungeons']
+    assert d['peak'] == {'inst': 5001, 'order': ['First Guard', 'The Pair', 'Peak King'], 'enc': [4100, 4101, 4102],
+                         'order_src': 'achievement', 'npcs': [9301, 0, 9300]}, \
+        'no DungeonEncounter rows: the achievement\'s bosses, their encounters (all known) and NPCs, its instance'
+    assert d['halls']['order'] == ['First Boss', 'Second Boss', 'Third Boss'] and d['halls']['enc'] == [10, 11, 12] \
+        and d['halls']['npcs'] == [0, 9400, 0] and 'order_src' not in d['halls'], \
+        "the client's order stays; the achievement's NPC fills its boss"
+    assert d['own'] == {'npcs': [9300]}, "the facts' order and instance win; the NPC by name"
+    # an encounter id missing: the order without enc (the run list counts a kill by its encounter id)
+    t, a = build_dungeons.achievement_bosses([WAGO_ACH])
+    facts_ = {'dungeons': [{'key': 'halls2', 'name': 'Test Halls', 'kind': 'raid', 'inst': 1}]}
+    d = build_dungeons.client_facts(facts_, [WAGO_ACH])['dungeons']
+    assert d['halls2'] == {'order': ['Second Boss'], 'order_src': 'achievement', 'npcs': [9400]}, d['halls2']
+    merged = build_dungeons.merge(facts_, {'dungeons': d})[0]
+    assert merged['order'] == ['Second Boss'] and 'enc' not in merged and merged['npcs'] == [9400]
+
+
+def test_the_raids_have_their_bosses_from_the_client():
+    """F-249: Hyjal Summit and the Barrow Deeps from their achievements of build 1.60.1.71139."""
+    c = client()['dungeons']
+    assert c['hyjal']['order_src'] == c['barrow']['order_src'] == 'achievement'
+    assert c['hyjal']['inst'] == 2981 and c['barrow']['inst'] == 3052
+    assert len(c['hyjal']['order']) == 13 and c['hyjal']['order'][-1] == 'The Wild King' and 'enc' not in c['hyjal']
+    assert c['barrow']['order'] == ['Chillhowl', 'Elder Tangleclaw', 'Khalith the Dreadspinner', 'Well of Sorrow', 'Amethrax',
+                                    "Del'lynar Songwood", 'Ravus and Darlissa', 'Sonya Darkhallow']
+    assert c['barrow']['enc'] == [3491, 3486, 3489, 3483, 3484, 3487, 3485, 3490]
+    assert all(c['barrow']['npcs'])
 
 
 def test_the_sunken_temple_is_a_dungeon():

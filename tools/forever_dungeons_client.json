@@ -5,7 +5,10 @@
   "ContentTuning": "ContentTuning.1.60.1.71139.csv",
   "AreaTable": "AreaTable.1.60.1.71139.csv",
   "DungeonEncounter": "DungeonEncounter.1.60.1.71139.csv",
-  "UiMapAssignment": "UiMapAssignment.1.60.1.71139.csv"
+  "UiMapAssignment": "UiMapAssignment.1.60.1.71139.csv",
+  "Achievement": "Achievement.1.60.1.71139.csv",
+  "CriteriaTree": "CriteriaTree.1.60.1.71139.csv",
+  "Criteria": "Criteria.1.60.1.71139.csv"
  },
  "dungeons": {
   "alcaz": {
@@ -37,6 +40,40 @@
    ],
    "npcs_scan": [
     "Overseer Wrex"
+   ]
+  },
+  "barrow": {
+   "inst": 3052,
+   "order": [
+    "Chillhowl",
+    "Elder Tangleclaw",
+    "Khalith the Dreadspinner",
+    "Well of Sorrow",
+    "Amethrax",
+    "Del'lynar Songwood",
+    "Ravus and Darlissa",
+    "Sonya Darkhallow"
+   ],
+   "order_src": "achievement",
+   "enc": [
+    3491,
+    3486,
+    3489,
+    3483,
+    3484,
+    3487,
+    3485,
+    3490
+   ],
+   "npcs": [
+    259867,
+    259904,
+    259902,
+    259866,
+    259907,
+    259911,
+    259905,
+    259912
    ]
   },
   "bfd": {
@@ -440,6 +477,40 @@
      6228,
      "Dark Iron Ambassador"
     ]
+   ]
+  },
+  "hyjal": {
+   "inst": 2981,
+   "order": [
+    "Bandalar",
+    "Ancient of Decay",
+    "Time-Lost Battalion",
+    "Sylvestris Dusksong",
+    "Old Gloomlurker",
+    "Gharalis the Abyssal",
+    "Kathris the Haunted",
+    "Anara Chillwind",
+    "Elder Minderel",
+    "Tracker Stillwind",
+    "Council of Thorns",
+    "Nythus the Dreambound",
+    "The Wild King"
+   ],
+   "order_src": "achievement",
+   "npcs": [
+    249790,
+    250076,
+    0,
+    257638,
+    250070,
+    250075,
+    250077,
+    249787,
+    253861,
+    250074,
+    250082,
+    250078,
+    250079
    ]
   },
   "kroldok": {

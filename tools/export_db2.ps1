@@ -115,7 +115,10 @@ $OptionalTables = @(
     # tools/build_map.py: every flight point with its world position, name and faction (F-171)
     'TaxiNodes',
     # tools/build_diff.py: every quest id of the client, for "new in this build" (D-103)
-    'QuestV2'
+    'QuestV2',
+    # tools/build_dungeons.py: the bosses of a raid the client has no DungeonEncounter rows of yet, from the
+    # raid's achievement (its criteria tree names each boss; F-249)
+    'Achievement', 'CriteriaTree', 'Criteria'
 )
 # The talent trees (tools/build_talents.py); a miss is only a warning like the optional ones.
 $TalentTables = @(

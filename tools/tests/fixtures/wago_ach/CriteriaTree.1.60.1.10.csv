@@ -1,0 +1,13 @@
+ID,Description_lang,Parent,Amount,Operator,CriteriaID,OrderIndex,Flags
+500,"Complete the Test Peak",0,0,4,0,0,0
+501,"Peak King",500,1,0,51,2,0
+502,"First Guard",500,1,0,52,0,0
+503,"The Pair",500,1,0,53,1,0
+600,"Complete the Test Peak",0,0,4,0,0,0
+601,"First Guard",600,1,0,61,0,0
+602,"The Pair",600,1,0,62,1,0
+603,"Peak King",600,1,0,63,2,0
+700,"Complete Test Halls",0,0,4,0,0,0
+701,"Second Boss",700,1,0,71,0,0
+800,"Kill Peak King",0,1,5,0,0,0
+801,"Peak King",800,1,0,63,0,0

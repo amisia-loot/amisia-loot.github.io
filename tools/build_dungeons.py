@@ -20,7 +20,10 @@ and BOSS_KILL report) and the UI maps of its floors (UiMapAssignment: every uiMa
 id; maps). With --wago it also reads AllTheThings' encounters and NPCs (its cache, tools/att_data.py;
 --no-att leaves them out; F-170, D-100): ATT's AreaTable copy after the user's tables, ATT's encounters
 as the order of an instance the client has no DungeonEncounter rows of (order_src "att"), and each
-boss's NPC id (npcs, one per name of order; npcs_of). Without --wago that file is read as it is. The
+boss's NPC id (npcs, one per name of order; npcs_of). A raid the client has no DungeonEncounter rows of
+yet takes its bosses from its achievement (Achievement, CriteriaTree, Criteria: "Defeat the following encounters
+in <raid>.", one criterion per boss with its NPC or encounter id; order_src "achievement", F-249,
+achievement_bosses); its NPCs fill the bosses no other source names. Without --wago that file is read as it is. The
 hand facts win: the client's values only fill what the JSON leaves open (lvl always; inst where the
 facts have none; order and enc where the facts give none; npcs and maps always: the planner sorts the
 bosses it knows by order).
@@ -57,6 +60,10 @@ DE_DIRS = (os.path.expanduser('~/addons/_cache/wago'), os.path.expanduser('~/add
 
 # LFGDungeons names that differ from the facts' names and aliases (the client's own spellings).
 LFG_NAMES = {'Stormwind Stockades': 'The Stockade', "Zul'Farak": "Zul'Farrak", 'Onyxia': "Onyxia's Lair"}
+# The achievement of a raid's bosses (F-249): its description names the raid, its criteria the bosses.
+ACH_BOSSES = re.compile(r'^Defeat the following encounters in (.+?)\.?$')
+# Criteria types: 0 kill a creature (asset: its NPC id), 165 defeat a dungeon encounter (asset: its encounter id)
+CRIT_KILL, CRIT_ENCOUNTER = 0, 165
 # LFGDungeons types that are no dungeon: 4 an outdoor zone, 5 a battleground.
 LFG_SKIP_TYPES = ('4', '5')
 
@@ -210,6 +217,25 @@ def client_facts(facts, dirs=WAGO_DIRS, att=None, scans=None, enc_names=None):
             if names:
                 out.setdefault(e['key'], {})['order'] = names
                 out[e['key']]['enc'] = enc
+    # a raid the client has no DungeonEncounter rows of yet: the bosses of its achievement (F-249); the
+    # encounter ids only where every boss has one (the run list counts a kill by its encounter id)
+    ach_tables, ach = achievement_bosses(dirs)
+    tables.update(ach_tables)
+    ach_of = {}
+    for e in facts['dungeons']:
+        a = next((ach[att_data.name_key(n)] for n in [e['name']] + list(e.get('aliases') or [])
+                  if att_data.name_key(n) in ach), None)
+        if not a:
+            continue
+        ach_of[e['key']] = a
+        rec = out.get(e['key']) or {}
+        if a.get('inst') and not e.get('inst') and not rec.get('inst'):
+            out.setdefault(e['key'], rec)['inst'] = a['inst']
+        if not e.get('order') and not rec.get('order'):
+            rec = out.setdefault(e['key'], rec)
+            rec['order'], rec['order_src'] = list(a['order']), 'achievement'
+            if all(a['enc']):
+                rec['enc'] = list(a['enc'])
     if att:
         index = att_data.boss_index(att)
         for e in facts['dungeons']:
@@ -239,6 +265,19 @@ def client_facts(facts, dirs=WAGO_DIRS, att=None, scans=None, enc_names=None):
             rares = rares_of(att, iid, e, e.get('order') or rec.get('order') or [], rec.get('npcs') or [])
             if rares:
                 out.setdefault(e['key'], rec)['rares'] = rares
+    # the achievement's NPC of every boss of the order no other source names (F-249)
+    for e in facts['dungeons']:
+        a = ach_of.get(e['key'])
+        rec = out.get(e['key']) or {}
+        order = e.get('order') or rec.get('order')
+        if not a or not order:
+            continue
+        by_name = dict(zip(a['order'], a['npcs']))
+        npcs = list(rec.get('npcs') or [0] * len(order))
+        if len(npcs) == len(order):
+            npcs = [n if n is False or n else by_name.get(name, 0) for name, n in zip(order, npcs)]
+            if any(npcs):
+                out.setdefault(e['key'], rec)['npcs'] = npcs
     if scans:
         for key, name, npc in boss_npcs_from_scan(out, scans, enc_names or {}):
             print(f'NPC scan: {key} {name} -> {npc}')
@@ -249,6 +288,83 @@ def client_facts(facts, dirs=WAGO_DIRS, att=None, scans=None, enc_names=None):
             if out_maps.get(inst):
                 out.setdefault(e['key'], {})['maps'] = out_maps[inst]
     return {'tables': tables, 'dungeons': {k: out[k] for k in sorted(out)}, 'unmatched': sorted(set(unmatched))}
+
+
+# ---------------------------------------------------------------- a raid's bosses from its achievement (F-249)
+def achievement_bosses(dirs):
+    """({table: file name}, {name_key(raid): {'order', 'enc', 'npcs', 'inst'}}) from the client tables
+    Achievement, CriteriaTree and Criteria (the first folder of dirs holding each; nothing without all three).
+
+    A raid's achievement says "Defeat the following encounters in <raid>." (Forever: Conqueror of the Wilds,
+    Hyjal Summit; Conqueror of the Deeps, the Barrow Deeps); the children of its criteria tree are the bosses
+    by OrderIndex, each named by the node, its criterion a kill of a creature (type 0: the NPC id) or of an
+    encounter (type 165: the encounter id). Several achievements of one raid (the client has two each) join
+    by boss name, the lowest achievement id first: order, enc and npcs line up, 0 where none names one.
+    inst: the Instance_ID of the achievements of an instance (the statistics "<boss> kills (<raid>)") whose
+    criteria name one of the raid's bosses, when they agree on one."""
+    tables, rows = {}, {}
+    for t in ('Achievement', 'CriteriaTree', 'Criteria'):
+        folder = next((d for d in dirs if att_data.wago_csv(d, t)), None)
+        if folder is None:
+            return {}, {}
+        tables[t] = os.path.basename(att_data.wago_csv(folder, t))
+        rows[t] = list(att_data.wago_rows(t, folder))
+    crit = {_int(r.get('ID')): r for r in rows['Criteria']}
+    kids = {}
+    for r in rows['CriteriaTree']:
+        kids.setdefault(_int(r.get('Parent')), []).append(r)
+
+    def children(tid):
+        return sorted(kids.get(tid, []), key=lambda r: (_int(r.get('OrderIndex')) or 0, _int(r.get('ID')) or 0))
+
+    def asset(node):
+        c = crit.get(_int(node.get('CriteriaID'))) or {}
+        return _int(c.get('Type')), _int(c.get('Asset')) or 0
+
+    def leaves(tid, depth=0):
+        found = set()
+        for node in children(tid):
+            kind, a = asset(node)
+            if a:
+                found.add((kind, a))
+            if depth < 8:
+                found |= leaves(_int(node.get('ID')), depth + 1)
+        return found
+
+    out = {}
+    for a in sorted(rows['Achievement'], key=lambda r: _int(r.get('ID')) or 0):
+        m = ACH_BOSSES.match((a.get('Description_lang') or '').strip())
+        if not m:
+            continue
+        rec = out.setdefault(att_data.name_key(m.group(1)), {'order': [], 'enc': [], 'npcs': []})
+        for node in children(_int(a.get('Criteria_tree'))):
+            name = (node.get('Description_lang') or '').strip()
+            if not name:
+                continue
+            if name not in rec['order']:
+                rec['order'].append(name)
+                rec['enc'].append(0)
+                rec['npcs'].append(0)
+            i = rec['order'].index(name)
+            kind, val = asset(node)
+            if kind == CRIT_KILL and not rec['npcs'][i]:
+                rec['npcs'][i] = val
+            elif kind == CRIT_ENCOUNTER and not rec['enc'][i]:
+                rec['enc'][i] = val
+    insts = {}
+    for a in rows['Achievement']:
+        inst = _int(a.get('Instance_ID'))
+        if not inst or inst <= 0:
+            continue
+        found = leaves(_int(a.get('Criteria_tree')))
+        for key, rec in out.items():
+            if any((CRIT_KILL, n) in found for n in rec['npcs'] if n) \
+                    or any((CRIT_ENCOUNTER, x) in found for x in rec['enc'] if x):
+                insts.setdefault(key, set()).add(inst)
+    for key, rec in out.items():
+        if len(insts.get(key) or ()) == 1:
+            rec['inst'] = next(iter(insts[key]))
+    return tables, out
 
 
 # ---------------------------------------------------------------- boss NPCs from the NPC scan (D-104)

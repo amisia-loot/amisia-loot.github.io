@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(dungeons): Hyjal Summit and the Barrow Deeps list their bosses (F-249)
+
+    The raids page and the search now know the bosses of the two new raids before they open: the 13 of Hyjal
+    Summit and the 8 of the Barrow Deeps, each with its NPC for the portrait. They come from the raids'
+    achievements in the game client, in the achievements' order (the kill order is not known yet).
+
 ## [v2.119.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.119.0) (2026-11-30)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.118.0...v2.119.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

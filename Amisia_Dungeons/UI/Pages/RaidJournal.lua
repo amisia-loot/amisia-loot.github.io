@@ -291,7 +291,12 @@ local function refresh(B)
         B.hint:SetText(JP.NOTE_HINT)
         return
     end
-    if e and #B.bossView.list.items == 0 then hint = L["Für diesen Raid kennt Amisia noch keine Beute."] .. " " .. hint end
+    -- no loot yet: no boss, or only the bosses of the order without items (a raid before its opening, F-249)
+    local loot = false
+    for _, h in ipairs(B.bossView.list.items) do
+        if type(h.items) == "table" and #h.items > 0 then loot = true break end
+    end
+    if e and not loot then hint = L["Für diesen Raid kennt Amisia noch keine Beute."] .. " " .. hint end
     B.hint:SetText(hint .. " " .. J.bossHint .. " " .. J.itemHint)
 end
 

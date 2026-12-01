@@ -1,0 +1,8 @@
+ID,Type,Asset,Modifier_tree_ID,Start_event,Start_asset,Start_timer,Fail_event,Fail_asset,Flags,Eligibility_world_state_ID,Eligibility_world_state_value
+51,0,9300,0,0,0,0,0,0,0,0,0
+52,165,4100,0,0,0,0,0,0,0,0,0
+53,165,4101,0,0,0,0,0,0,0,0,0
+61,0,9301,0,0,0,0,0,0,512,0,0
+62,165,4101,0,0,0,0,0,0,512,0,0
+63,165,4102,0,0,0,0,0,0,512,0,0
+71,0,9400,0,0,0,0,0,0,0,0,0
