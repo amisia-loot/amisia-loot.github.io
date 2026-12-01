@@ -51,3 +51,6 @@
   under a compatible licence with a notice in `Amisia/LICENSES/`; their code never, unless GPL-compatible and noted
   there (D-03, D-04, D-157).
 - Subagents only `opus-medium` or `sonnet-medium`, never Fable, no nested agents (DECISIONS D-31).
+- A second developer, Drnazir, works through pull requests (guide: `ANLEITUNG.md`); `main` on GitHub is
+  protected (pull request, one approval, check green; admins may push). So `git pull --rebase` before work
+  and before a release; a push refused as non-fast-forward means a merged pull request: pull, check, push.
