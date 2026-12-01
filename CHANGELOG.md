@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-12-01 20:51
+
+    The latest save data is built in: one new item, the guild's newest boss kills for the drop chances, more
+    observed quests and six more places on the map.
+
 - feat(dungeons): Hyjal Summit and the Barrow Deeps list their bosses (F-249)
 
     The raids page and the search now know the bosses of the two new raids before they open: the 13 of Hyjal
