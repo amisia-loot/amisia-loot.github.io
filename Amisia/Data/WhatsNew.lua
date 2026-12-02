@@ -7,8 +7,14 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.120.0",
+version="2.121.0",
 versions={
+{"2.121.0",{
+{"F-250","Boss-Beute übersichtlicher: Stufe, Platz und Typ, Chance, Rezepte","Calmer boss loot with level, place and kind, chance and recipes","dungeons"},
+{"F-254","Neuer Lauf nach einem Zurücksetzen durch andere","A dungeon reset by someone else starts a new run","dungeons"},
+{"F-255","Selbsttest: Anzahl eines Gegenstands in den Taschen","The self-test compares the bag count of one item","all"},
+{"F-256","Eigene Gewichte: Skalen-Zeilen einfügen","Own weights also read bracketed scale lines","gear"},
+}},
 {"2.120.0",{
 {"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Hyjal Summit and the Barrow Deeps list their bosses","dungeons"},
 }},
@@ -20,9 +26,6 @@ versions={
 }},
 {"2.117.4",{
 {"F-161","Raid-Aufstellung: Vorlagen, aus dem Raid, Spielerliste, Leeren, Export","Clear the whole list of a night","all"},
-}},
-{"2.117.0",{
-{"F-246","Dungeon-Quests: Ziele außerhalb der Instanz","Mark dungeon quests whose objectives lie outside the instance","dungeons"},
 }},
 },
 }

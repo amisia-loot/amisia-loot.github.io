@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.121.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.121.0) (2026-12-02)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.120.0...v2.121.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(dungeons): calmer boss loot with level, place and kind, chance and recipes (F-250)
 
     The bosses of Dungeons and Raids show "Stufe N" under their name; the item and upgrade count moved into the
