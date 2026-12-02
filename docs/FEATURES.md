@@ -38,6 +38,38 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Andere Zeilen innerhalb eines Eintrags sind ein Fehler (der Test nennt die Zeile).
 
 ## Addon: Grundlagen
+### F-256 Eigene Gewichte im Pawn-Format einfügen und kopieren
+- Version: 2.121.0
+- Status: gebaut
+- Prüfung: Wenn du im Fenster "Gewichte" auf "Einfügen" klickst und eine Pawn-Zeile wie `( Pawn: v1: "Schatten": Class=Priest, Intellect=0.24, SpellDamage=1, SpellHitRating=1.14, IsCloth=1, RedSocket=5 )` einfügst, dann nennt die Vorschau drei erkannte Werte (Intelligenz, Zaubermacht, Trefferwertung) und "unbekannt: IsCloth, RedSocket", und "Übernehmen" legt den Satz "Schatten" an.
+- Prüfung: Wenn du bei einem gewählten Satz "Kopieren" und im Fenster "Gewichte kopieren" "Als Pawn kopieren" klickst, dann steht im Feld eine Zeile, die mit `( Pawn: v1: "` beginnt, und Pawn nimmt sie mit "Import" an (bitte melden, wenn Pawn einen Wert nicht kennt).
+- Prüfung: Wenn du dort "Als Amisia-Zeile" klickst, dann steht wieder die Zeile `( Amisia: v1: ...`; beide Zeilen liest "Einfügen" mit denselben Zahlen.
+- Notiz: DECISIONS D-183 (Ausnahme zu D-05: "Pawn" steht in der Kopier-Aktion, ihrem Hinweis und im Kopf der Zeile). Das Format ist öffentlich, keine Daten übernommen. Bei Zauberern und Heilern schreibt Amisia Treffer-, Krit- und Tempowertung zusätzlich als `SpellHitRating`, `SpellCritRating`, `SpellHasteRating`; beim Einfügen zählt bei zwei Namen für einen Wert der größere. Ein Wert ohne Pawn-Namen bleibt draußen und steht unter der Zeile (heute hat jeder der 31 Werte einen).
+
+### F-255 Selbsttest: Anzahl eines Gegenstands in den Taschen
+- Version: 2.121.0
+- Status: gebaut
+- Prüfung: Wenn du mit Gegenständen in den Taschen `/amisia selbsttest` eingibst, dann steht unter "Item-Konstanten" die Zeile "Anzahl in den Taschen: Gegenstand N: M, gleich gezählt" (OK) oder "... Client M, Taschen K (Abweichung)" (FEHLER); bitte die Zeile schicken.
+- Prüfung: Wenn deine Taschen leer sind, dann steht dort "keine Gegenstände in den Taschen".
+- Notiz: Keine Spec (eine Prüfzeile). Verglichen wird `C_Item.GetItemCount` (sonst `GetItemCount`, ohne Bank) mit der Summe der Stapel aus `C_Container.GetContainerItemInfo` in den Taschen 0 bis 4, für den ersten Gegenstand, der nicht angelegt ist. Davon hängen die Zahlen der Berufe, der Magier-Schriftrollen und der Hinweis "in der Bank oder den Taschen" ab.
+
+### F-254 Neuer Lauf nach einem Zurücksetzen durch andere
+- Version: 2.121.0
+- Status: gebaut
+- Prüfung: Wenn du in einem 5er-Dungeon einen Mob anvisierst und `/amisia selbsttest` eingibst, dann steht unter "Client" "Dungeon-Kopie (zoneUID): Lauf in Kopie N; zuletzt N (Karte ...)"; bitte die Zeile schicken.
+- Prüfung: Wenn ein anderes Gruppenmitglied den Dungeon zurücksetzt (du bekommst keine Chatzeile) und ihr wieder hineingeht, dann zählt die Dungeon-Leiste ab dem ersten anvisierten Mob wieder "Bosse 0/N", und der Selbsttest nennt eine andere Kopie und "1 neue Kopien seit dem Login".
+- Prüfung: Wenn du ohne Zurücksetzen hinaus- und wieder hineingehst, dann bleiben die Kills des Laufs stehen und die Kopie gleich.
+- Notiz: DECISIONS D-182. Keine Spec (klein). Ungewiss: ob die zoneUID der Kreaturen auf Forever je Kopie gleich bleibt und nach einem Zurücksetzen wechselt; das zeigt die Selbsttest-Zeile. Nicht auf Karten mehrerer Dungeons (Scharlachrotes Kloster, Blackrock Spire: D-106), nicht in Raids, nicht in der offenen Welt.
+
+### F-250 Boss-Beute übersichtlicher: Stufe, Platz und Typ, Chance, Rezepte
+- Version: 2.121.0
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids > Dungeons The Deadmines öffnest, dann steht links unter jedem Boss "Stufe ~19" (statt "N Items · M Upgrades"; das steht jetzt im Tooltip der Zeile), und rechts oben das große Porträt mit der Stufe auf einem Schild, der Name groß in Gold, darunter "Stufe ~19 | Humanoid | Elite" (Typ und Rang nur, wo der NPC-Scan sie kennt), "Boss n von 13 · je Lauf +N" und eine goldene Linie.
+- Prüfung: Wenn du dort Cookie anklickst, dann zeigt jede Beutezeile das Symbol, den Namen in Qualitätsfarbe, darunter Platz und Typ wie "Waffenhand, Streitkolben", rechts die Chance wie "55 %" (leer, wo Amisia sie nur schätzt; der Tooltip nennt sie ganz), bei einem Upgrade grün "+3" davor und den Stern; nichts ist abgeschnitten.
+- Prüfung: Wenn du darunter "Rezepte (1)" anklickst, dann klappt die Gruppe mit Cookies Rezept ("Kochkunst (140)") zu und wieder auf; ein Boss, dessen Rezepte die Daten nicht nennen, hat keine Gruppe.
+- Prüfung: Wenn du unter Raids Onyxia's Lair öffnest, dann steht bei Onyxia "Stufe ??".
+- Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 1, DECISIONS D-184. Typ und Rang kommen aus dem NPC-Scan (`SCAN_NAMES` R, nur deutsch gescannt: im englischen Client fehlen sie), die Rezepte aus den Berufsdaten (`ns.PROF_DROPS`, 167 NPCs).
+
 ### F-236 Neuigkeiten nach einem Update
 - Version: 2.110.0
 - Status: gebaut

@@ -286,6 +286,12 @@ def test_shipped_estimates_and_cooldowns():
         eager = lua_data.load(fh.read(), 'ProfessionData.lua').PROF_COOLDOWNS
     assert dict(eager.items()) == dict(P.CD.items()), 'PROF_COOLDOWNS is CD'
     assert P.CD[2963] is None, 'Bolt of Linen Cloth has none'
+    # the recipe items a mob drops (F-250): I's D<npc> sources with their recipe's skill line and rank
+    with open(path, encoding='utf-8') as fh:
+        drops = lua_data.load(fh.read(), 'ProfessionData.lua').PROF_DROPS
+    want = bp.drop_recipes({'R': {sl: list(v.values()) for sl, v in P.R.items()}, 'I': dict(P.I.items())})
+    assert dict(drops.items()) == want, 'PROF_DROPS is the D<npc> sources of I'
+    assert '4413:202:' in drops[7800], 'Thermaplugg drops engineering schematics'
 
 
 # ---------------------------------------------------------------- trainers read in the game (F-155)

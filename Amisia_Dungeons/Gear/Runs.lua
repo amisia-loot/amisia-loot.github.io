@@ -13,6 +13,11 @@
 -- dungeons (the halves of Blackrock Spire, the Scarlet Monastery's four wings; F-174, D-106) is one run
 -- with each dungeon's own encounters; run.here names the dungeon of the last kill since the character
 -- entered (R.Here: sure from the first kill on, a guess before).
+-- A reset the client did not tell (F-254, D-182): inside a 5-player dungeon of one dungeon per map, the first
+-- creature seen (target, mouseover, name plate, loot source; Creature- or Vehicle- GUID of this instance map)
+-- gives the run its copy (run.zuid, the zoneUID of the GUID); a creature with another zoneUID means a new copy
+-- of the dungeon: the run ends as on the reset line and a fresh one begins with that copy. R.CopyInfo for the
+-- self-test.
 local ADDON, ns = ...
 ns.Load(function()
 
@@ -23,6 +28,8 @@ local FRESH = 30 * 60       -- outside longer than this: the next entry is a fre
 local RAID_WEEK = 7 * 24 * 3600
 local MAX_ENC = 40          -- encounters kept per run at most (and as many NPC kills)
 local MAX_ID = 9999999
+local MAX_ZUID = 2147483647 -- a zoneUID above this is no number of the client
+local QUIET = 10            -- seconds after a world move (SHARD_TRANSFER) in which no creature tells a copy
 
 local function now() return time() end
 
@@ -59,6 +66,7 @@ end
 -- A new run of instance inst (name) in run table r.
 local function fresh(r, inst, name)
     r.inst, r.name, r.enc, r.npc, r.at, r.left, r.reset, r.here = inst, name, {}, {}, now(), nil, nil, nil
+    r.zuid = nil
 end
 
 -- The floors of the instances (D-72): Forever's client tables list no dungeon floors, so the
@@ -206,6 +214,9 @@ end
 -- entry (D-72). lastInst: the instance of the last world, nil outside.
 R.entry = 0
 local lastInst
+-- the kind of the last world ("party" in a 5-player dungeon) and whether its map hosts several dungeons
+-- (D-106): the copy check (F-254) asks these first, so it costs nothing outside a dungeon
+local lastKind, lastSeveral
 
 -- Entering or leaving a world: a new run for another instance or after a long time outside; the
 -- time it was left. login, reload: PLAYER_ENTERING_WORLD's (the character stands where it stood: the
@@ -215,12 +226,14 @@ function R.Update(login, reload)
     local entered = false
     if inst ~= lastInst then
         lastInst = inst
+        lastSeveral = inst ~= nil and #R.KeysOf(inst) > 1
         if inst then
             R.entry = R.entry + 1
             entered = not (login or reload)
         end
         changed()
     end
+    lastKind = inst and kind or nil
     local run = charRun(inst ~= nil)
     if not run then return end
     if entered then run.here = nil end
@@ -414,10 +427,76 @@ local function seenDead(npc)
 end
 R._seenDead = seenDead
 
+---------------------------------------------------------------------------
+-- The copy of the dungeon (F-254, D-182)
+---------------------------------------------------------------------------
+-- The instance map, zoneUID and server part of a creature's GUID ("Creature-0-<server>-<map>-<zoneUID>-<npc>-
+-- <spawn>", also "Vehicle-"), and its NPC id; nil for anything else (players, pets, objects, a secret value).
+local function copyOf(guid)
+    guid = ns.Plain(guid)
+    if type(guid) ~= "string" or #guid > 80 then return nil end
+    local kind, server, map, zone, npc = guid:match("^(%a+)%-%d+%-(%d+)%-(%d+)%-(%d+)%-(%d+)%-%x+$")
+    if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
+    map, zone = tonumber(map), tonumber(zone)
+    if not map or map < 1 or not zone or zone < 1 or zone > MAX_ZUID then return nil end
+    return map, zone, tonumber(server), tonumber(npc)
+end
+R._copyOf = copyOf
+
+local copy = { resets = 0 }   -- memory: the last creature read (zuid, map, server, npc, source, at), new copies seen
+local quietUntil = 0
+
+-- A creature (its GUID, read from source) seen in the instance the character stands in: in a 5-player dungeon of
+-- one dungeon per map, the run's copy is learned or, when it differs, the run starts afresh.
+local function seeCopy(guid, source)
+    if lastKind ~= "party" or not lastInst then return end
+    local map, zuid, server, npc = copyOf(guid)
+    if map ~= lastInst then return end
+    copy.zuid, copy.map, copy.server, copy.npc, copy.source, copy.at = zuid, map, server, npc, source, now()
+    -- a map of several dungeons: each wing may be a copy of its own (D-106); the old rules hold there
+    if lastSeveral or GetTime() < quietUntil then return end
+    local run = charRun(false)
+    if not (run and run.inst == lastInst) then return end
+    if run.zuid == nil then
+        run.zuid = zuid
+        return
+    end
+    if run.zuid == zuid then return end
+    -- another copy: the old run ended unseen (a reset by another member), this one starts now
+    fresh(run, lastInst, select(3, instanceNow()) or run.name)
+    run.zuid = zuid
+    copy.resets = copy.resets + 1
+    changed()
+end
+R._seeCopy = seeCopy
+
+-- For the self-test: the run's copy (zoneUID or nil), the last creature read ({ zuid, map, server, npc, source,
+-- at } or nil), how many new copies ended a run since the login, and why no check runs here (nil: it runs;
+-- "outside", "several", "quiet").
+function R.CopyInfo()
+    local run = charRun(false)
+    local mine = run and lastInst and run.inst == lastInst and run.zuid or nil
+    local why = nil
+    if lastKind ~= "party" then
+        why = "outside"
+    elseif lastSeveral then
+        why = "several"
+    elseif GetTime() < quietUntil then
+        why = "quiet"
+    end
+    return mine, copy.zuid and copy or nil, copy.resets, why
+end
+
 local function seeUnit(unit)
     -- the cheap question first: UNIT_HEALTH of the target comes often in a fight
     if ns.Plain(call(UnitIsDead, unit)) ~= true then return end
     seenDead(npcOf(call(UnitGUID, unit)))
+end
+
+-- A unit seen anew (target, mouseover, name plate): its copy first, then a corpse.
+local function seeNew(unit, source, dead)
+    if lastKind == "party" then seeCopy(call(UnitGUID, unit), source) end
+    if dead then seeUnit(unit) end
 end
 
 -- A loot window: the corpses it comes from (GetLootSourceInfo: GUID, count, GUID, count, ...).
@@ -427,15 +506,29 @@ local function seeLoot()
     for slot = 1, math.min(n, 40) do
         local src = { pcall(_G.GetLootSourceInfo, slot) }
         if src[1] then
-            for i = 2, math.min(#src, 21), 2 do seenDead(npcOf(src[i])) end
+            for i = 2, math.min(#src, 21), 2 do
+                seeCopy(src[i], "loot")
+                seenDead(npcOf(src[i]))
+            end
         end
     end
 end
 
-ns.OnEvent("PLAYER_TARGET_CHANGED", function() seeUnit("target") end)
+ns.OnEvent("PLAYER_TARGET_CHANGED", function() seeNew("target", "target", true) end)
 ns.OnEvent("UNIT_HEALTH", function(unit) if ns.Plain(unit) == "target" then seeUnit("target") end end)
-ns.OnEvent("UPDATE_MOUSEOVER_UNIT", function() seeUnit("mouseover") end)
+ns.OnEvent("UPDATE_MOUSEOVER_UNIT", function() seeNew("mouseover", "mouseover", true) end)
+ns.OnEvent("NAME_PLATE_UNIT_ADDED", function(unit)
+    if lastKind ~= "party" then return end
+    unit = ns.Plain(unit)
+    if type(unit) == "string" then seeNew(unit, "nameplate", false) end
+end)
 ns.OnEvent("LOOT_OPENED", seeLoot)
+-- a world move (restart of the server's world): the copy is learned again, the creatures in view are the old ones
+ns.OnEvent("SHARD_TRANSFER", function()
+    quietUntil = GetTime() + QUIET
+    local run = charRun(false)
+    if run then run.zuid = nil end
+end)
 
 -- The client's "<instance> has been reset." (INSTANCE_RESET_SUCCESS) as a pattern: the instance's
 -- name, or nil for another line.

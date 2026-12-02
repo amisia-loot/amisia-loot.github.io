@@ -2,6 +2,7 @@
 -- list, an NPC the planner does not count yet says so on its row, the overview card's dungeon line
 -- stays within two lines.
 local function plain(t) return (tostring(t or ""):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function has(t, part) return type(t) == "string" and t:find(part, 1, true) ~= nil end
 
 STUB.class, STUB.level, STUB.faction = "WARRIOR", 16, "Alliance"
 STUB.instance = { name = "Dun Morogh", type = "none", id = 0 }
@@ -91,7 +92,13 @@ local seen509
 for _, dr in ipairs(D.bossView.loot.rows) do
     if dr.item and dr.item.id == 509 then
         seen509 = true
-        assert(plain(dr.rate:GetText()) == "Chance unbekannt", dr.rate:GetText())
+        -- F-250: the chance column stays empty; the row's tooltip says it
+        assert(plain(dr.rate:GetText()) == "", dr.rate:GetText())
+        local lines, add = {}, GameTooltip.AddLine
+        GameTooltip.AddLine = function(_, t) lines[#lines + 1] = t end
+        dr.scripts.OnEnter(dr)
+        GameTooltip.AddLine = add
+        assert(has(table.concat(lines, "|"), "Chance unbekannt"), table.concat(lines, "|"))
     end
 end
 assert(seen509, "the shoulders in the Baron's loot")

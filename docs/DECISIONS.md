@@ -5432,3 +5432,85 @@ zusammenlegen. Die drei Tabellen stehen in der Tabellenliste (`tools/export_db2.
 Zahl (13), die Namen stehen im Client; fremde Addon-Daten und Wowhead kommen nicht in Frage (D-03, D-157).
 **Durchgesetzt durch:** `tools/tests/test_build_dungeons.py` (`test_a_raid_takes_its_bosses_from_its_achievement`,
 `test_the_raids_have_their_bosses_from_the_client`), `tools/tests/test_dungeon_keys.py` (enc nur ganz oder gar nicht).
+
+## D-182 Neuer Lauf, wenn eine Kreatur aus einer anderen Kopie des Dungeons kommt
+
+**Datum:** 2026-12-02
+**Entscheidung:** F-254 ergänzt D-72: In einem 5er-Dungeon (Instanztyp `party`), dessen Karte nur einen Dungeon trägt,
+merkt sich der Lauf von `Gear/Runs.lua` die Kopie (`run.zuid`): die zoneUID (fünftes Feld) der GUID der ersten Kreatur,
+die die Figur dort sieht (Ziel, Maus, Namensplakette, Quelle eines Beutefensters; nur `Creature-` und `Vehicle-`, nur
+mit der Karte der Instanz im vierten Feld, Werte durch `ns.Plain`). Eine Kreatur derselben Karte mit einer anderen
+zoneUID heißt: eine neue Kopie. Der Lauf endet wie bei der Zeile "<Instanz> has been reset." und ein neuer beginnt mit
+dieser Kopie (die Uhr der Lauf-Zeiten endet damit "nicht beendet", D-96). Die Zeile des Clients, ein neuer Lauf und ein
+Weltwechsel (`SHARD_TRANSFER`, danach 10 Sekunden keine Lesung, wie die Layer-Erkennung) vergessen die Kopie. Keine
+Prüfung in Raids (die Raid-ID hält die Kills, eine neue Kopie nach einem Neustart des Servers würde sie sonst löschen),
+auf Karten mehrerer Dungeons (D-106: jeder Flügel des Klosters kann eine eigene Kopie sein, der Lauf hält alle) und in
+der offenen Welt (dort ist die zoneUID der Layer). Jede Prüfung kostet außerhalb eines Dungeons nichts (Art und Karte der
+letzten Welt stehen bereit), im Dungeon eine GUID je Ereignis. `/amisia selbsttest` zeigt unter "Client" die Zeile
+"Dungeon-Kopie (zoneUID)": Kopie des Laufs, die letzte gelesene Kreatur (zoneUID, Karte, Server, NPC, Quelle) und
+wie viele neue Kopien seit dem Login einen Lauf beendet haben.
+**Grund:** Nutzer 2026-12-02 auf den Punkt 2 der Beobachtung vom 2026-11-30: setzt ein anderer in der Gruppe den Dungeon
+zurück, bekommt nur er die Chatzeile, und der nächste Lauf zählte auf den alten.
+**Folge:** Ungewiss, bis es im Spiel geprüft ist: ob die zoneUID auf Forever je Kopie gleich bleibt und nach einem
+Zurücksetzen wechselt, und ob das vierte Feld die Nummer der Instanz aus `GetInstanceInfo` ist (sonst prüft Amisia nie
+und es bleibt wie vorher). Eine Kreatur, die aus einer anderen Kopie mitkommt, würde den Lauf beenden; bekannt ist keine.
+**Durchgesetzt durch:** `tests/test_run_copy.lua` (die Teile der GUID, erste Kreatur, gleiche Kopie, Spieler, Begleiter,
+Objekte, andere Karte, geheimer Wert, neue Kopie über Plakette und Beute, Zeile des Clients, `/reload`, gespeichertes
+Feld, Weltwechsel, Kloster, Raid, offene Welt), `tests/test_selftest.lua` (die Zeile).
+
+## D-183 Pawn-Skalen für die eigenen Gewichte; "Pawn" darf dort stehen
+
+**Datum:** 2026-12-02
+**Entscheidung:** F-256 ergänzt D-161: `OW.Parse` liest eine Pawn-Skala (`( Pawn: v1: "Name": Stat=Zahl, ... )`, die
+Klammerzeile von D-161) mit Pawns Namen der Werte; dazu `OneHandDps` und `TwoHandDps` als Waffen-DPS. Namen ohne Gewicht
+bei Amisia (Sockel, Rüstungsarten, `FeralAp`, `OffHandDps` ...) stehen als "unbekannt" in der Vorschau (höchstens 12,
+der Rest gezählt), ihre Zahlen werden nicht geprüft. Gelesen werden höchstens 150 Einträge, davon 40 Gewichte (vorher
+40 Einträge: eine Pawn-Skala nennt mehr). Nennt ein Text ein Gewicht zweimal (`HitRating` und `SpellHitRating` sind
+beide Trefferwertung), zählt die größere Zahl. `OW.ExportPawn` schreibt den Satz als Pawn-Skala mit `Class=`; bei
+Zauberern und Heilern (`Gear.OwnSpellSide`) stehen Treffer-, Krit- und Tempowertung zusätzlich als `SpellHitRating`,
+`SpellCritRating`, `SpellHasteRating`, weil die Items dieses Clients die eine oder die andere tragen und Amisia beide
+zählt. Ein Wert ohne Pawn-Namen (`OW.PAWN_NAME`) bleibt draußen und steht unter der Zeile; heute hat jeder der 31 Werte
+einen. Das Fenster "Gewichte kopieren" hat "Als Pawn kopieren" und zurück "Als Amisia-Zeile".
+**Ausnahme zu D-05:** "Pawn" steht genau dort, wo der Nutzer es zum Verstehen braucht: in der Aktion "Als Pawn
+kopieren", ihren Hinweisen, den Hinweisen des Einfügens ("oder eine Pawn-Skala"), im Kopf der kopierten Zeile (Pawn
+liest nur diesen Kopf), in der Notiz des Changelogs (F-256) und in Kommentaren. Das Format und die Namen der Werte sind öffentlich; keine Zahlen und kein Code
+übernommen.
+**Grund:** Nutzer 2026-12-02 auf den Punkt 4 der Beobachtung vom 2026-11-30 ("Pawn scale import and export").
+**Durchgesetzt durch:** `tests/test_own_weights.lua` (Pawn-Skala mit unbekannten Namen, jeder Pawn-Name zurück zum
+selben Wert, Ausgabe für Zauberer und Krieger, Hin und zurück, Wert ohne Pawn-Namen, 150 Einträge, das Fenster mit
+"Als Pawn kopieren"), `tests/ui_scene.lua` (`weightspawn`).
+
+## D-184 Boss-Beute: Stufe aus der Instanz, Typ und Rang aus dem NPC-Scan, Chance nur wo bekannt, Rezepte aus den Berufsdaten
+
+**Datum:** 2026-12-02
+**Entscheidung:** Teil 1 der Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` (F-250) ändert die Übersicht von D-85
+(Maße in `T.DBOSS`):
+- **Bossliste:** unter "n. Name" steht "Stufe N"; "N Items · M Upgrades" (oder "keine Beute bekannt", "nichts für
+  dich") steht im Tooltip der Zeile mit Name und Stufe, Typ, Rang. Ein nur aus Aufzeichnungen bekannter NPC behält
+  seine Kills ("1 Kill, zählt ab 3").
+- **Stufe** (Entscheidung 4 der Spec): bei einem Dungeon das obere Ende seines Bereichs ("~19", wenn der Bereich aus
+  den Items geschätzt ist), bei einem Raid "??" (die Totenkopf-Stufe, die der Client bei Raidbossen zeigt); eine
+  Instanz ohne Bereich: keine Stufe.
+- **Typ und Rang** ("Humanoid", "Elite") nur, wo der NPC-Scan sie im Tooltip des NPCs las: `Data/ScanNames.lua`
+  trägt dafür je Sprache `R = { [npc] = "Rang/Typ" }` für die Bosse und Rare der Daten (`build_scan_lists.py`,
+  `BOSS_SOURCES`), sonst die noch nicht gekürzte eigene Scan-Zeile (`ns.ScannedNpcInfo`). Die Wörter sind die des
+  Clients; gescannt ist bisher nur deutsch, ein englischer Client zeigt nur die Stufe.
+- **Kopf:** großes Porträt (54 px) mit der Stufe auf einem dunklen Schild mit Goldrand (gezeichnet, keine fremde Textur),
+  Name groß in Gold, darunter "Stufe N | Typ | Rang", darunter grau "Boss n von m · je Lauf +X · getötet" (ohne
+  Stufe rückt diese Zeile hoch), unten eine goldene Linie, die nach rechts ausläuft (statt des Goldrands). Die Maus
+  auf dem Kopf zeigt den Tooltip der Bosszeile (der ganze Name, wo er abgeschnitten wäre).
+- **Beutezeile:** Symbol 32 px, darunter Platz und Typ aus den Texten des Clients (`INVTYPE_*` und der Unterklasse
+  aus `C_Item.GetItemInfoInstant`; Typ nur bei Waffen und Rüstung mit eigener Art, sonst nur der Platz; ohne Text des
+  Clients der Platz der Ausrüstungsdaten). Rechts die Chance als "32 %": die Schätzung aus den Aufzeichnungen der
+  Gilde oder der Quelle; leer, wo Amisia sie nur aus der Zahl der bekannten Items schätzt oder ein Raid noch keine
+  Kills hat (vorher "Chance unbekannt"); der ganze Text steht im Tooltip. Davor ein Upgrade mit seinem Zuwachs grün.
+- **Rezepte** (Entscheidung 6): nur, wo die Berufsdaten den NPC als Drop eines Rezepts nennen (`I`, Quelle `D<npc>`),
+  außerhalb der faulen Tabelle als `ns.PROF_DROPS = { [npc] = "item:skill line:rank,..." }` (`build_professions.py`,
+  `drop_recipes`), damit die Seite die Berufsdaten nicht baut (D-28). Unter den Items eine Gruppe "Rezepte (N)" mit dem
+  Plus und Minus des Questlogs (offen zu Beginn, nur im Speicher), je Rezept Symbol, Name und "Beruf (Rang)". Ohne Items
+  hält eine leere Zeile den Platz für den leeren Text.
+**Grund:** Nutzer 2026-12-01 ("alles ordentlicher, übersichtlicher") mit Bildern; die Entscheidungen der Spec vom 2026-12-02.
+**Durchgesetzt durch:** `tests/test_boss_view.lua` (Stufe, Tooltip, Typ und Rang, Platz und Typ, Chance, Zuwachs,
+Rezepte auf und zu, leere Zeile, Raid "??"), `tests/test_dungeons_review_ui.lua`, `tests/test_dungeons_page.lua`,
+`tools/tests/test_scan_ids.py` (R), `tools/tests/test_build_professions.py` (`PROF_DROPS`), die Layoutregeln (Aufnahme
+`dungeons-bosses-loot`).

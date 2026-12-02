@@ -430,4 +430,25 @@ function ns.ScannedNpcName(npc)
     local t = p and type(p.N) == "table" and p.N[npc]
     return type(t) == "string" and t ~= "" and t or nil
 end
+
+-- The rank ("Elite", "Boss"; the client's word) and kind ("Humanoid") of a boss or rare the NPC scan
+-- read (F-250, the boss view's head): the shipped data's (SCAN_NAMES R, "rank/kind"), else the own scan's
+-- line not yet trimmed; each nil where the tooltip had none.
+function ns.ScannedNpcInfo(npc)
+    local p = names()
+    local t = p and type(p.R) == "table" and p.R[npc]
+    local rank, kind
+    if type(t) == "string" then
+        rank, kind = t:match("^([^/]*)/(.*)$")
+    else
+        local s = AmisiaDB and type(AmisiaDB.scan) == "table" and type(AmisiaDB.scan.npcs) == "table" and AmisiaDB.scan.npcs
+        local line = s and s.loc == SB.Locale() and type(s.list) == "table" and s.list[npc]
+        if type(line) == "string" then
+            local f = {}
+            for part in (line .. "\t"):gmatch("([^\t]*)\t") do f[#f + 1] = part end
+            rank, kind = f[3], f[4]
+        end
+    end
+    return rank ~= "" and rank or nil, kind ~= "" and kind or nil
+end
 end)

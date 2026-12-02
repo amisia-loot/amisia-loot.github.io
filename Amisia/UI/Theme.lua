@@ -633,25 +633,32 @@ T.LAYER = { W = 300, PAD = 14, TOP = 30, VALUE_H = 22, LINE_H = 14, GAP = 8, HEA
 T.DUNGEONBAR = { H = 26, PAD = 6, GAP = 10, NAME_W = 130, CLOSE = 14, SHADE = 0.78, LIST_GAP = 2, LIST_W = 300, ROW_H = 18,
     ROW_NAME_W = 196, ROW_NOTE_W = 84, MAX_ROWS = 20, TICK = 0.5, NOTE_INDENT = 14 }
 
--- the part Übersicht of the detail views of Dungeons and Raids (F-154, D-85): left the bosses (LIST_W
--- wide with the list's bar, rows ROW_H high: the boss's model PORTRAIT square at PORT_X on a black
--- disc in the gold RING, "n. Name" from TEXT_X over its grey line), GAP, right the chosen boss: its head
--- HEAD_H high (the portrait HEAD_PORT square at HEAD_PORT_X, its name and line from HEAD_TEXT_X), its
--- loot under it, GAP apart (rows LOOT_H high: the item's icon ICON square at ICON_X in its quality's
--- rounded ring, the name over "slot · gain" from LOOT_TEXT_X, the drop rate RATE_W and the wish star
--- STAR square at the right end, END apart). A boss the client shows no model of: the client's skull
--- (NO_MODEL). MIN_ROWS: rows of each list at least.
+-- the part Übersicht of the detail views of Dungeons and Raids (F-154, D-85, F-250): left the bosses
+-- (LIST_W wide with the list's bar, rows ROW_H high: the boss's model PORTRAIT square at PORT_X on a
+-- black disc in the gold RING, "n. Name" from TEXT_X over "Stufe N"), GAP, right the chosen boss: its
+-- head HEAD_H high (the portrait HEAD_PORT square at HEAD_PORT_X with the level plaque PLATE_W x PLATE_H
+-- centred PLATE_Y over its lower edge, on PLATE_BG in a gold edge; from HEAD_TEXT_X the name, under it
+-- "Stufe N | Typ | Elite" and "Boss n von m" at HEAD_PLACE_Y; a gold line HEAD_LINE_A fading to the right at its foot), its loot under it, GAP
+-- apart (rows LOOT_H high: the item's icon ICON square at ICON_X in its quality's rounded ring, the name
+-- over "Platz, Typ" from LOOT_TEXT_X; at the right end, END apart, the wish star STAR square, the drop
+-- chance RATE_W and an upgrade's gain GAIN_W); the boss's recipes as a group (its head with the quest
+-- log's plus or minus SIGN square at SIGN_X, the label from GROUP_X on GROUP_BG). A boss the client shows
+-- no model of: the client's skull (NO_MODEL). MIN_ROWS: rows of each list at least.
 T.DBOSS = {
     LIST_W = 212, GAP = 8, MIN_ROWS = 3,
     ROW_H = 44, PORTRAIT = 36, PORT_X = 4, TEXT_X = 46, NAME_Y = -7, SUB_Y = -24,
-    HEAD_H = 52, HEAD_PORT = 44, HEAD_PORT_X = 4, HEAD_TEXT_X = 56, HEAD_NAME_Y = -8, HEAD_SUB_Y = -30,
-    LOOT_H = 36, ICON = 28, ICON_X = 4, LOOT_TEXT_X = 40, LOOT_NAME_Y = -4, LOOT_SUB_Y = -20,
-    RATE_W = 72, STAR = 16, END = 6,
+    HEAD_H = 70, HEAD_PORT = 54, HEAD_PORT_X = 6, HEAD_TEXT_X = 72, HEAD_NAME_Y = -9, HEAD_SUB_Y = -32, HEAD_PLACE_Y = -49,
+    PLATE_W = 26, PLATE_H = 14, PLATE_Y = 2, PLATE_BG = { 0.05, 0.04, 0.03, 0.92 }, HEAD_LINE_A = 0.7,
+    LOOT_H = 40, ICON = 32, ICON_X = 4, LOOT_TEXT_X = 44, LOOT_NAME_Y = -5, LOOT_SUB_Y = -22,
+    RATE_W = 40, GAIN_W = 32, STAR = 16, END = 6,
+    SIGN = 14, SIGN_X = 8, GROUP_X = 28, GROUP_BG = { 0.16, 0.1, 0.04, 0.85 },
     ZOOM = 0.9,                -- the model's portrait zoom (head and shoulders)
     DIM_ALPHA = 0.45,          -- the model's (or skull's) alpha in a portrait stepped back (W.DimPortrait)
     RING_DIM = { 0.45, 0.45, 0.45 },
     RING = "Interface\\AddOns\\Amisia\\Media\\Icons\\ui\\boss_ring",
     NO_MODEL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull",
+    -- the quest log's signs of a group that folds (as the tables of Dungeons and Raids, F-148)
+    PLUS = "Interface\\Buttons\\UI-PlusButton-Up", MINUS = "Interface\\Buttons\\UI-MinusButton-Up",
     HEAD_BG = { 0, 0, 0, 0.35 },
 }
 

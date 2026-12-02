@@ -168,11 +168,16 @@ def test_quest_ids_come_from_questv2(tmp_path):
 def test_names_leave_english_out_and_load_in_the_addon():
     pytest.importorskip('lupa')
     import run
-    scans = sa.id_scans(None, [DE, EN])
+    # with the rank and kind of a boss of the data and of an NPC that is none (F-250)
+    de = sv(quests=DE['scan']['quests'], npcs=dict(DE['scan']['npcs'], list={
+        644: "Rhahk'Zor", 261306: 'Faldrim Ambossmar\tThane\tElite\tUntoter', 5: 'Ein Bauer\t\t\tHumanoid'}))
+    scans = sa.id_scans(None, [de, EN])
     parts = sl.names_parts(scans)
     assert set(parts) == {'deDE'}
     assert parts['deDE']['Q'] == {1: 'Die Kobolde', 2: 'Im Verlies'}
     assert parts['deDE']['N'][261306] == 'Faldrim Ambossmar'
+    # the rank and kind of the data's bosses only (the boss view's head, F-250)
+    assert parts['deDE']['R'] == {261306: 'Elite/Untoter'}, parts['deDE']['R']
     lua = run.fresh('')
     lua.globals().NAMES = sl.names_text(parts)
     lua.execute('assert(loadstring(NAMES))("Amisia", NS)')
@@ -181,6 +186,8 @@ def test_names_leave_english_out_and_load_in_the_addon():
     assert lua.eval('NS.ScannedQuestTitle(2)') == 'Im Verlies'
     assert lua.eval('NS.ScannedNpcName(261306)') == 'Faldrim Ambossmar'
     assert lua.eval('NS.ScannedNpcName(1)') is None
+    assert tuple(lua.eval('{NS.ScannedNpcInfo(261306)}').values()) == ('Elite', 'Untoter')
+    assert lua.eval('NS.ScannedNpcInfo(644)') == (None, None)
     # an English client gets nothing from it
     lua.execute('STUB.locale = "enUS"')
     assert lua.eval('NS.ScannedQuestTitle(2)') is None

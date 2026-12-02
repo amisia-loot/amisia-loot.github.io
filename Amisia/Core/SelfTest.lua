@@ -228,6 +228,20 @@ local function sectionClient(R)
         return "WERT", showAll(name, kind, diff, diffName, id)
     end)
     check(R, "GetRealZoneText", function() return "WERT", show(call("GetRealZoneText")) end)
+    -- F-254 (D-182): the copy of the dungeon the run learned from a creature's zoneUID, to check in the game that
+    -- it stays the same in one copy and changes after a reset
+    if ns.Runs and ns.Runs.CopyInfo then
+        check(R, L["Dungeon-Kopie (zoneUID)"], function()
+            local mine, last, resets, why = ns.Runs.CopyInfo()
+            local lastText = last and L["zuletzt %d (Karte %d, Server %s, NPC %s, %s, vor %d s)"]:format(last.zuid, last.map,
+                show(last.server), show(last.npc), tostring(last.source), math.max(0, time() - (last.at or time())))
+                or L["noch keine Kreatur gelesen"]
+            local state = (why == "outside" and L["nicht in einem 5er-Dungeon"]) or (why == "several" and L["Karte mehrerer Dungeons: keine Prüfung"])
+                or (why == "quiet" and L["nach einem Weltwechsel: kurz keine Prüfung"])
+                or (mine and L["Lauf in Kopie %d"]:format(mine)) or L["Lauf ohne Kopie"]
+            return "WERT", L["%s; %s; %d neue Kopien seit dem Login"]:format(state, lastText, resets or 0)
+        end)
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -1109,6 +1123,47 @@ local function sectionItems(R)
         if found == 0 then return "WERT", L["kein Item mit Handelszeit"] end
         return "WERT", L["%d Items, zuerst %s"]:format(found, first)
     end)
+    -- F-255: the client's count of one item in the bags against Amisia's own count of its stacks, so the crafting
+    -- counts, the mage scrolls and the bank-or-bag hint (C_Item.GetItemCount) can be trusted
+    check(R, L["Anzahl in den Taschen"], function() return ST.BagCount() end)
+end
+
+-- The first item in the bags that is not worn: the client's count (C_Item.GetItemCount, else GetItemCount, without
+-- the bank) against the sum of its stacks (C_Container.GetContainerItemInfo) over the bags 0 .. NUM_BAG_SLOTS.
+-- Returns mark and value as a check does.
+function ST.BagCount()
+    local slots, info = fn("C_Container.GetContainerNumSlots"), fn("C_Container.GetContainerItemInfo")
+    if not (slots and info) then error({ missing = "C_Container.GetContainerItemInfo" }) end
+    local count = fn("C_Item.GetItemCount") or fn("GetItemCount")
+    if not count then error({ missing = "C_Item.GetItemCount" }) end
+    local worn = {}
+    local wornLink = fn("GetInventoryItemLink")
+    for slot = 1, 19 do
+        local link = wornLink and ns.Plain(wornLink("player", slot))
+        local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+        if id then worn[id] = true end
+    end
+    local last = tonumber(_G.NUM_BAG_SLOTS) or 4
+    local stacks, pick = {}, nil
+    for bag = 0, last do
+        for slot = 1, tonumber(ns.Plain(slots(bag))) or 0 do
+            local ok, t = pcall(info, bag, slot)
+            local id = ok and type(t) == "table" and tonumber(ns.Plain(t.itemID))
+            local n = ok and type(t) == "table" and tonumber(ns.Plain(t.stackCount)) or 1
+            if id then
+                stacks[id] = (stacks[id] or 0) + n
+                if not pick and not worn[id] then pick = id end
+            end
+        end
+    end
+    if not pick then return "WERT", L["keine Gegenstände in den Taschen"] end
+    local ok, client = pcall(count, pick, false)
+    client = ok and tonumber(ns.Plain(client)) or nil
+    if client == nil then return "FEHLER", L["Gegenstand %d: keine Zahl vom Client"]:format(pick) end
+    if client == stacks[pick] then
+        return "OK", L["Gegenstand %d: %d, gleich gezählt"]:format(pick, client)
+    end
+    return "FEHLER", L["Gegenstand %d: Client %d, Taschen %d (Abweichung)"]:format(pick, client, stacks[pick])
 end
 
 ---------------------------------------------------------------------------

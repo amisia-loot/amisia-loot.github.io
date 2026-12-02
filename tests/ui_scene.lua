@@ -705,6 +705,18 @@ S.STATES = {
         for _, r in ipairs(V.list.rows) do if r:IsShown() and r.item then last = r end end
         if last then last:Click() end
     end },
+    -- F-250: Cookie with what the NPC scan read of him ("Stufe ~19 | Humanoid | Elite"), his loot with the
+    -- chances of the base stock beside the upgrades' gains, and his recipe as a group
+    { page = "dungeons", name = "dungeons-bosses-loot", open = function()
+        AmisiaDB.settings.bis.dpart = "bosses"
+        STUB.scanNames = { L = { [NS.ScanById.Locale()] = { Q = {}, N = {}, R = { [645] = "Elite/Humanoid" } } } }
+        NS.ShowDungeon("deadmines")
+        local V = NS.PageFrame("dungeons").bossView
+        for _, r in ipairs(V.list.rows) do
+            if r:IsShown() and r.item and r.item.text == "Cookie" then r:Click() end
+        end
+        STUB.scanNames = nil
+    end },
     -- the dungeon quests of the Deadmines, then the quest path of "Red Silk Bandanas" (F-135): two
     -- steps done, the third in the log, the rest open
     { page = "dungeons", name = "dungeons-quests", open = function()
@@ -1351,6 +1363,12 @@ S.WINDOWS = {
         STUB.tick(0.4)
         return P
     end },
+    -- the copy window with the set as a Pawn scale (F-256)
+    { key = "weightspawn", view = "raider", open = function()
+        NS.WeightsOpenPaste("copy")
+        local P = NS.WeightsOpenPaste("pawn")
+        return P
+    end },
     -- the dungeon bar (F-168), last (it stands in a dungeon): every segment, then each list open
     { key = "dungeonbar", view = "raider", open = function() return S.dungeonBar() end },
     { key = "dungeonbar-bosses", view = "raider", open = function() return S.dungeonBar("bosses") end },
@@ -1361,7 +1379,7 @@ S.WINDOWS = {
 -- The module of each side window (F-202, D-130; F-228, D-158): by the start of its key; the others are
 -- the core's. A run without the module (tests/test_without_*.lua) leaves its windows out.
 local WINDOW_MODULE = {
-    gearframe = "gear", weightsframe = "gear", weightspaste = "gear", talentframe = "talents", runtimer = "dungeons", routebar = "dungeons",
+    gearframe = "gear", weightsframe = "gear", weightspaste = "gear", weightspawn = "gear", talentframe = "talents", runtimer = "dungeons", routebar = "dungeons",
     questitems = "dungeons", queststart = "dungeons", targetwin = "dungeons", dungeonbar = "dungeons",
 }
 for _, w in ipairs(S.WINDOWS) do

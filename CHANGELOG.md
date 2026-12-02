@@ -5,6 +5,32 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(dungeons): calmer boss loot with level, place and kind, chance and recipes (F-250)
+
+    The bosses of Dungeons and Raids show "Stufe N" under their name; the item and upgrade count moved into the
+    row's tooltip. The chosen boss's head has a bigger portrait with a level plaque, its kind and rank where the
+    NPC scan read them ("Stufe 19 | Humanoid | Elite") and a gold line. Each loot row names its place and kind
+    from the client ("Waffenhand, Streitkolben"), shows the chance as "32 %" (empty instead of "Chance
+    unbekannt", the full text in the tooltip) with an upgrade's gain in green beside it, and the recipes the
+    profession data names the boss as the drop of follow as a foldable group "Rezepte (N)".
+
+- feat(runs): a dungeon reset by someone else starts a new run (F-254, D-182)
+
+    Inside a 5-player dungeon the run now remembers which copy of the dungeon it belongs to, read from the
+    first creature you target, mouse over, see as a name plate or loot. A creature from another copy ends the
+    old run as the reset message does, so a reset by another group member no longer adds the new run onto the
+    old one. `/amisia selbsttest` shows the copy.
+
+- feat(selftest): the self-test compares the bag count of one item (F-255)
+
+    A new line checks the client's item count against Amisia's own count of the stacks in your bags, so the
+    counts for crafting, mage scrolls and the bank-or-bag hint can be trusted.
+
+- feat(gear): own weights read and copy the Pawn format (F-256, D-183)
+
+    Pasting a Pawn scale keeps the stats Amisia knows and lists the others. "Copy as Pawn" in the copy window
+    shows your weights as a Pawn line to import there.
+
 ## [v2.120.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.120.0) (2026-12-01)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.119.0...v2.120.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

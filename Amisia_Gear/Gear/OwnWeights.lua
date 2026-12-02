@@ -7,7 +7,9 @@
 -- copying), from a template of the simulation (GEAR_WEIGHTS.SIM, "<Name> (Sim)") or from Amisia's own numbers.
 -- Pasted text is untrusted (D-26): at most 4000 characters read, 40 values, numbers only as digits with one
 -- decimal mark, -10 .. 100, names without colour codes and control characters, 32 characters; nothing runs.
--- Nothing is sent: a set is shared by copying its line (OW.Export).
+-- Nothing is sent: a set is shared by copying its line (OW.Export, or OW.ExportPawn as a Pawn scale; F-256, D-183).
+-- A Pawn scale pastes as it is: its wrapper is the bracketed line, its stat names are read, the ones Amisia has no
+-- weight for are listed; at most 150 entries are read, 40 of them weights.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -17,7 +19,9 @@ local OW = {}
 ns.OwnWeights = OW
 
 local MAX_TEXT, MAX_VALUES, MIN, MAX, MAX_SETS, MAX_NAME = 4000, 40, -10, 100, 20, 32
+local MAX_PAIRS = 150       -- entries of a pasted text read at most (a Pawn scale names sockets and armour types too)
 OW.MAX_TEXT, OW.MAX_VALUES, OW.MIN, OW.MAX, OW.MAX_SETS, OW.MAX_NAME = MAX_TEXT, MAX_VALUES, MIN, MAX, MAX_SETS, MAX_NAME
+OW.MAX_PAIRS = MAX_PAIRS
 local CLASSES = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true, PRIEST = true, SHAMAN = true, MAGE = true,
     WARLOCK = true, DRUID = true }
 -- the class in the copied line (English, as the line is read elsewhere)
@@ -395,18 +399,20 @@ alias("BLOCKVAL", { "BlockValue", "Block Value", "Blockwert" })   -- l10n-ok: pa
 alias("ARMOR", { "Armor", "Armour", "Rüstung", "Ruestung" })   -- l10n-ok: paste names
 alias("SPEN", { "SpellPenetration", "Spell Penetration", "SpellPen", "Zauberdurchschlag" })   -- l10n-ok: paste names
 alias("RES", { "ResilienceRating", "Resilience Rating", "Resilience", "Abhärtungswertung", "Abhärtung" })   -- l10n-ok: paste names
-alias("DPS", { "Dps", "MeleeDps", "Melee Dps", "MainHandDps", "Weapon Dps", "Damage Per Second", "Waffenschaden pro Sekunde", "Waffen-DPS" })   -- l10n-ok: paste names
+alias("DPS", { "Dps", "MeleeDps", "Melee Dps", "MainHandDps", "OneHandDps", "TwoHandDps", "Weapon Dps", "Damage Per Second", "Waffenschaden pro Sekunde", "Waffen-DPS" })   -- l10n-ok: paste names
 alias("RDPS", { "RangedDps", "Ranged Dps", "Distanz-DPS", "Distanzwaffe: Schaden pro Sekunde" })   -- l10n-ok: paste names
 -- the names of the head of the weights line that are no weight
 local META = { [norm("Class")] = true, [norm("Spec")] = true, [norm("Klasse")] = true }   -- l10n-ok: paste names
 
 -- Reads a pasted text, untrusted (D-26): the first 4000 characters, two forms:
 --   1. Name=Zahl, separated by commas, semicolons or lines (Intelligenz=0,24, Spell Power=1, HitRating=1.14);
---   2. that list in brackets with a head, as simulations and guides offer it for copying:
---      ( Word: v1: "Name": Class=Priest, Intellect=0.24, ... ); the name in quotes is the set's name.
--- Comma and point both are a decimal mark (no thousands). Returns { name (form 2, cleaned, or nil), values =
+--   2. that list in brackets with a head, as simulations, guides and Pawn offer it for copying:
+--      ( Pawn: v1: "Name": Class=Priest, Intellect=0.24, ... ); the name in quotes is the set's name.
+-- Comma and point both are a decimal mark (no thousands). A weight named twice (HitRating and SpellHitRating of a
+-- Pawn scale are both Trefferwertung) keeps the larger number. Returns { name (form 2, cleaned, or nil), values =
 -- { [key] = number }, known = { key, ... } in the text's order, unknown = { name, ... }, bad = { text, ... },
--- cut = the text was longer } or nil and the reason (nothing recognised, more than 40 values). Nothing runs.
+-- cut = the text was longer } or nil and the reason (nothing recognised, more than 150 entries or 40 weights).
+-- Nothing runs.
 function OW.Parse(text)
     if type(text) ~= "string" then return nil, L["Nichts eingefügt."] end
     local cut = #text > MAX_TEXT
@@ -419,7 +425,7 @@ function OW.Parse(text)
     else
         body = text
     end
-    local pos, pairsSeen = 1, 0
+    local pos, pairsSeen, weights = 1, 0, 0
     while true do
         local s, e, rawName = body:find("([^=,;\r\n]*)=", pos)
         if not s then break end
@@ -437,8 +443,10 @@ function OW.Parse(text)
         local shown = OW.CleanName(name, 24) or "?"
         if not META[norm(name)] then
             pairsSeen = pairsSeen + 1
-            if pairsSeen > MAX_VALUES then return nil, L["Zu viele Werte: höchstens %d."]:format(MAX_VALUES) end
+            if pairsSeen > MAX_PAIRS then return nil, L["Zu viele Einträge: höchstens %d."]:format(MAX_PAIRS) end
             local key = ALIAS[norm(name)]
+            if key then weights = weights + 1 end
+            if weights > MAX_VALUES then return nil, L["Zu viele Werte: höchstens %d."]:format(MAX_VALUES) end
             local ok = num:match("^[%+%-]?%d+$") or num:match("^[%+%-]?%d*[%.,]%d+$")
             local v = ok and junk:match("^%s*$") and tonumber((num:gsub(",", "."))) or nil
             if not key then
@@ -448,8 +456,9 @@ function OW.Parse(text)
             elseif v < MIN or v > MAX then
                 res.bad[#res.bad + 1] = L["%s: %s liegt nicht zwischen -10 und 100"]:format(shown, num)
             else
-                if res.values[key] == nil then res.known[#res.known + 1] = key end
-                res.values[key] = round4(v)
+                local had = res.values[key]
+                if had == nil then res.known[#res.known + 1] = key end
+                if had == nil or v > had then res.values[key] = round4(v) end
             end
         end
     end
@@ -479,6 +488,34 @@ function OW.Export(class, name, set)
         if type(v) == "number" and v ~= 0 then parts[#parts + 1] = LINE_NAME[k] .. "=" .. lineNum(v) end
     end
     return ("( Amisia: v1: \"%s\": %s )"):format(OW.CleanName(name) or "?", table.concat(parts, ", "))
+end
+
+-- The stat names of a Pawn scale (F-256, D-183; a public format, no numbers taken): the names of the copied line;
+-- a key without one is left out of OW.ExportPawn and named. A caster's or healer's hit, crit and haste stand under
+-- the spell names too, as the items of this client carry either.
+local PAWN_NAME = {}
+for k, n in pairs(LINE_NAME) do PAWN_NAME[k] = n end
+OW.PAWN_NAME = PAWN_NAME
+local PAWN_SPELL = { HIT = "SpellHitRating", CRIT = "SpellCritRating", HASTE = "SpellHasteRating" }
+
+-- A set as a Pawn scale: ( Pawn: v1: "Name": Class=Priest, Intellect=0.24, ... ). Returns the line and the keys
+-- left out (no Pawn name), in Gear.OWN_KEYS order.
+function OW.ExportPawn(class, spec, name, set)
+    local sp = Gear.SpecInfo and Gear.SpecInfo(class, spec)
+    local spell = sp and Gear.OwnSpellSide(sp.model)
+    local parts, left = { "Class=" .. (CLASS_WORD[class] or tostring(class)) }, {}
+    for _, k in ipairs(Gear.OWN_KEYS) do
+        local v = type(set) == "table" and set[k]
+        if type(v) == "number" and v ~= 0 then
+            if PAWN_NAME[k] then
+                parts[#parts + 1] = PAWN_NAME[k] .. "=" .. lineNum(v)
+                if spell and PAWN_SPELL[k] then parts[#parts + 1] = PAWN_SPELL[k] .. "=" .. lineNum(v) end
+            else
+                left[#left + 1] = k
+            end
+        end
+    end
+    return ("( Pawn: v1: \"%s\": %s )"):format(OW.CleanName(name) or "?", table.concat(parts, ", ")), left   -- l10n-ok: the format's head
 end
 
 -- The weights of a set as "Label Zahl" texts, the largest first ("Warum diese Gewichte").

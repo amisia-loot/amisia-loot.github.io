@@ -1,8 +1,9 @@
 -- The part Übersicht (F-154, D-85): in the detail views of Dungeons and Raids the bosses stand on the
 -- left as rows with their portrait (the boss's model on a black disc in a gold ring, the client's skull
--- without a model), "n. Name" and a grey line (items, upgrades); the chosen boss on the right: a head
--- with its portrait, name and "Boss n von m", its loot under it with the item's icon in its quality's
--- ring, the name, slot and gain, the drop rate and the wish star. A new dungeon chooses the first boss
+-- without a model), "n. Name" and "Stufe N" (F-250; items and upgrades in the tooltip); the chosen boss on
+-- the right: a head with its portrait and level plaque, name, "Stufe N | Typ | Elite" and "Boss n von m",
+-- its loot under it with the item's icon in its quality's ring, the name over "Platz, Typ", an upgrade's
+-- gain, the drop chance "20 %" and the wish star, then its recipes as a group that folds. A new dungeon chooses the first boss
 -- with an upgrade; the choice per page and dungeon in memory, kept across a refresh and the window's
 -- height. Quests and Wunschliste stay lists.
 local function has(t, part) return type(t) == "string" and t:find(part, 1, true) ~= nil end
@@ -78,8 +79,18 @@ local function bossRow(P, name)
 end
 local function lootIds(P)
     local out = {}
-    for _, e in ipairs(P.bossView.loot.items) do out[#out + 1] = tostring(e.id) end
+    for _, e in ipairs(P.bossView.loot.items) do
+        if e.kind == "item" then out[#out + 1] = tostring(e.id) end
+    end
     return table.concat(out, ",")
+end
+-- the lines a tooltip got while f's OnEnter ran
+local function tipOf(f)
+    local lines, add = {}, GameTooltip.AddLine
+    GameTooltip.AddLine = function(_, t) lines[#lines + 1] = plain(t) end
+    f.scripts.OnEnter(f)
+    GameTooltip.AddLine = add
+    return table.concat(lines, "|")
 end
 
 ---------------------------------------------------------------------------
@@ -91,21 +102,46 @@ for _, h in ipairs(V.list.items) do order[#order + 1] = h.n .. "." .. h.text end
 order = table.concat(order, ",")
 assert(order == "1.Faldrim Anvilmar,2.Magmatus,3.Plunder,4.Durgen Dirgehammer", order)
 local dr = bossRow(D, "Durgen Dirgehammer")
-assert(plain(dr.sub:GetText()) == "1 Item · nichts für dich", plain(dr.sub:GetText()))
+-- under the name the level (the high end of the dungeon's range, F-250); the loot line in the tooltip
+assert(plain(dr.sub:GetText()) == "Stufe 18", plain(dr.sub:GetText()))
+assert(has(tipOf(dr), "1 Item · nichts für dich"), tipOf(dr))
 assert(chosen(D).text == "Faldrim Anvilmar" and lootIds(D) == "501", "Faldrim chosen: " .. lootIds(D))
 local fr = bossRow(D, "Faldrim Anvilmar")
 assert(fr.sel:IsShown() and not bossRow(D, "Magmatus").sel:IsShown(), "the chosen row lit")
 assert(has(plain(fr.name:GetText()), "1. Faldrim Anvilmar"), plain(fr.name:GetText()))
-assert(plain(fr.sub:GetText()) == "1 Item · 1 Upgrade", plain(fr.sub:GetText()))
-assert(plain(bossRow(D, "Magmatus").sub:GetText()) == "8 Items", plain(bossRow(D, "Magmatus").sub:GetText()))
+assert(plain(fr.sub:GetText()) == "Stufe 18", plain(fr.sub:GetText()))
+assert(has(tipOf(fr), "Faldrim Anvilmar|Stufe 18|1 Item · 1 Upgrade"), tipOf(fr))
+assert(has(tipOf(bossRow(D, "Magmatus")), "|8 Items|"), tipOf(bossRow(D, "Magmatus")))
 -- the portrait: the gold ring over the disc; without a model the client's skull
 assert(fr.port.ring.texture == BV.RING and fr.port.disc.texture == NS.W.DISC, "ring and disc")
 assert(fr.port.ring.vertexColor[1] == NS.W.GOLD[1], "a gold ring")
 assert(fr.port.skull:IsShown() and not fr.port.model:IsShown(), "no model in the stub: the skull")
--- the head: the chosen boss's name and its place
+-- the head: the chosen boss's name, its level (also on the plaque), its place
 assert(plain(V.head.name:GetText()) == "Faldrim Anvilmar", plain(V.head.name:GetText()))
-assert(has(plain(V.head.sub:GetText()), "Boss 1 von 4"), plain(V.head.sub:GetText()))
+assert(plain(V.head.sub:GetText()) == "Stufe 18", plain(V.head.sub:GetText()))
+assert(V.head.plate:IsShown() and V.head.plate.text:GetText() == "18", "the level plaque")
+assert(has(plain(V.head.place:GetText()), "Boss 1 von 4"), plain(V.head.place:GetText()))
 assert(not V.none:IsShown(), "loot known")
+-- kind and rank where the NPC scan read them (decision 4): "Stufe 18 | Untoter | Elite"
+local loc = NS.ScanById.Locale()
+STUB.scanNames = { L = { [loc] = { Q = {}, N = {}, R = { [261306] = "Elite/Untoter" } } } }
+NS.Refresh()
+assert(plain(V.head.sub:GetText()) == "Stufe 18 | Untoter | Elite", plain(V.head.sub:GetText()))
+assert(has(tipOf(bossRow(D, "Faldrim Anvilmar")), "Stufe 18 | Untoter | Elite"), "the facts in the row's tooltip")
+STUB.scanNames = { L = { [loc] = { Q = {}, N = {}, R = { [261306] = "Elite/" } } } }
+NS.Refresh()
+assert(plain(V.head.sub:GetText()) == "Stufe 18 | Elite", "only what the scan knows: " .. plain(V.head.sub:GetText()))
+STUB.scanNames = nil
+NS.Refresh()
+-- the loot row: place and kind from the client's strings, the chance of the source, the upgrade's gain
+_G.INVTYPE_HEAD = "Kopf"
+NS.Refresh()
+local ar = V.loot.rows[1]
+assert(ar.item.id == 501 and plain(ar.sub:GetText()) == "Kopf, Cloth", plain(ar.sub:GetText()))
+assert(plain(ar.rate:GetText()) == "20 %", plain(ar.rate:GetText()))
+assert(has(ar.gain:GetText(), "|cff4fd06a+") , "an upgrade's gain in green: " .. tostring(ar.gain:GetText()))
+assert(has(tipOf(ar), "Chance 20 %"), "the whole chance in the tooltip: " .. tipOf(ar))
+_G.INVTYPE_HEAD = nil
 
 ---------------------------------------------------------------------------
 -- a model where the client has one
@@ -138,7 +174,7 @@ m.SetCreature, m.SetPortraitZoom = nil, nil
 local mr = bossRow(D, "Magmatus")
 mr:Click()
 assert(chosen(D).text == "Magmatus" and #V.loot.items == 8, "Magmatus' eight helms")
-assert(has(plain(V.head.sub:GetText()), "Boss 2 von 4"))
+assert(has(plain(V.head.place:GetText()), "Boss 2 von 4"))
 -- Durgen chosen: no loot rows, the text says the loot is not for the character
 bossRow(D, "Durgen Dirgehammer"):Click()
 assert(#V.loot.items == 0 and V.none:IsShown() and plain(V.none:GetText()) == "Von diesem Boss kennt Amisia keine Beute für dich.",
@@ -156,6 +192,7 @@ for j, r in ipairs(V.loot.rows) do
         assert(has(plain(r.name:GetText()), "Magmahelm"), plain(r.name:GetText()))
         assert(has(plain(r.sub:GetText()), NS.BIS_SLOT_NAME.HEAD or "Kopf"), plain(r.sub:GetText()))
         assert(r.star.on, "the star of a wished item: " .. id)
+        assert(r.gain:GetText() == "", "no upgrade: no gain")
         assert(not has(r.name:GetText(), "|T"), "no wish mark in the name: the star shows it")
     end
 end
@@ -215,10 +252,49 @@ Lay.column("boss view right", V.head, V.loot)
 Lay.inside("boss list bar", V.list.bar)
 Lay.inside("loot bar", V.loot.bar)
 Lay.row("boss row", bossRow(D, "Magmatus").port, bossRow(D, "Magmatus").name)
-Lay.row("loot row", V.loot.rows[1].frame, V.loot.rows[1].name, V.loot.rows[1].rate, V.loot.rows[1].star)
+Lay.row("loot row", V.loot.rows[1].frame, V.loot.rows[1].name, V.loot.rows[1].gain, V.loot.rows[1].rate, V.loot.rows[1].star)
 Lay.row("head", V.head.port, V.head.name)
+Lay.column("head lines", V.head.name, V.head.sub, V.head.place)
+Lay.inside("level plaque", V.head.plate)
 Lay.row("bosses tabs", D.parts.bosses, D.parts.map, D.parts.quests, D.parts.wish, D.way)
 Lay.column("detail body", D.spec, D.art, D.header, V)
+
+---------------------------------------------------------------------------
+-- the boss's recipes (decision 6): only where the profession data names the boss as their drop; a group
+-- "Rezepte (N)" after the items that folds, a boss without items keeps the empty text over it
+---------------------------------------------------------------------------
+STUB.item(4413, "Schema: Testbombe", 2)
+STUB.item(4414, "Schema: Testpanzer", 3)
+local drops0 = NS.PROF_DROPS
+NS.PROF_DROPS = { [261306] = "4413:202:150,4414:202:0", [261319] = "4413:202:150" }
+bossRow(D, "Faldrim Anvilmar"):Click()
+local kinds = {}
+for _, e in ipairs(V.loot.items) do kinds[#kinds + 1] = e.kind .. ":" .. tostring(e.id or e.n) end
+assert(table.concat(kinds, ",") == "item:501,recipes:2,recipe:4413,recipe:4414", table.concat(kinds, ","))
+V.loot:Fit(6)
+local gr, rr = V.loot.rows[2], V.loot.rows[3]
+assert(plain(gr.groupName:GetText()) == "Rezepte (2)" and gr.groupName:IsShown() and not gr.frame:IsShown(), "the group's head")
+assert(gr.sign.texture == BV.MINUS, "open: the minus")
+assert(has(plain(rr.name:GetText()), "Schema: Testbombe") and plain(rr.sub:GetText()) == "Ingenieurskunst (150)", plain(rr.sub:GetText()))
+assert(plain(V.loot.rows[4].sub:GetText()) == "Ingenieurskunst", "no rank: the profession alone")
+assert(not rr.star:IsShown() and rr.rate:GetText() == "" and rr.frame:IsShown(), "a recipe: icon, no star, no chance")
+assert(has(tipOf(gr), "Rezepte (2)"), tipOf(gr))
+gr:Click()
+assert(#V.loot.items == 2 and V.loot.rows[2].sign.texture == BV.PLUS, "folded: the plus, no recipe rows")
+V.loot.rows[2]:Click()
+assert(#V.loot.items == 4, "open again")
+-- Durgen: no items for the character, one recipe: the empty text over an empty row, then the group
+bossRow(D, "Durgen Dirgehammer"):Click()
+kinds = {}
+for _, e in ipairs(V.loot.items) do kinds[#kinds + 1] = e.kind end
+assert(table.concat(kinds, ",") == "gap,recipes,recipe" and V.none:IsShown(), table.concat(kinds, ","))
+assert(not V.loot.rows[1].frame:IsShown() and plain(V.loot.rows[1].name:GetText()) == "", "the empty row")
+-- a boss the data names no recipe of: no group
+bossRow(D, "Plunder"):Click()
+for _, e in ipairs(V.loot.items) do assert(e.kind == "item", "no recipes for Plunder") end
+NS.PROF_DROPS = drops0
+bossRow(D, "Magmatus"):Click()
+NS.W.FitLists()
 
 ---------------------------------------------------------------------------
 -- the choice per dungeon, kept across a refresh and the window's height
@@ -269,7 +345,9 @@ J.showBosses(D, fake)
 assert(chosen(D).text == "Voll", "the one with an upgrade")
 bossRow(D, "Leer"):Click()
 assert(chosen(D).text == "Leer" and #V.loot.items == 0 and V.none:IsShown(), "no loot: the empty text")
-assert(plain(bossRow(D, "Leer").sub:GetText()) == "keine Beute bekannt", plain(bossRow(D, "Leer").sub:GetText()))
+-- an instance without a known level: no level line; the tooltip says what is known of the loot
+assert(plain(bossRow(D, "Leer").sub:GetText()) == "", plain(bossRow(D, "Leer").sub:GetText()))
+assert(has(tipOf(bossRow(D, "Leer")), "keine Beute bekannt") and not V.head.plate:IsShown(), tipOf(bossRow(D, "Leer")))
 J.showBosses(D, { key = "empty", name = "Empty", bosses = {} })
 assert(#V.list.items == 0 and has(plain(V.head.sub:GetText()), "keine Bosse") and not V.none:IsShown(), "no bosses")
 NS.Refresh()
@@ -289,6 +367,8 @@ NS.ShowRaid("onyxia")
 local P = NS.PageFrame("raidjournal")
 assert(P.bossView:IsShown() and not P.detail:IsShown() and P.chosen == "onyxia", "the raid's boss view")
 assert(chosen(P).text == "Onyxia" and lootIds(P) == "530", "Onyxia and her tooth")
+-- a raid boss: the client's skull level
+assert(plain(P.bossView.head.sub:GetText()) == "Stufe ??" and P.bossView.head.plate.text:GetText() == "??", plain(P.bossView.head.sub:GetText()))
 local LP = dofile(ADDON_DIR .. "/../tests/layout.lua")(P, T.PAGE_W, T.PAGE_H)
 LP.row("raid boss view", P.bossView.list, P.bossView.head)
 LP.row("raid tabs", P.parts.bosses, P.parts.map, P.parts.wish, P.way)
@@ -301,4 +381,4 @@ P.back:Click()
 assert(not P.bossView:IsShown(), "no boss view on the raids' table")
 
 NS.BIS = nil
-print("boss view: order, all bosses, default, portrait, model, loot, star, clicks, layout, per dungeon, parts, empty, raids")
+print("boss view: order, all bosses, level, facts, default, portrait, model, loot, place, chance, gain, star, clicks, layout, recipes, per dungeon, parts, empty, raids")

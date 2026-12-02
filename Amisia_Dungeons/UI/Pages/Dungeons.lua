@@ -304,10 +304,11 @@ local function wishItems(e)
 end
 
 -- The bosses of e on page B (the part Übersicht; ns.Refresh and a click on a boss); nil clears the view.
-local fillBossView
+local fillBossView, lootRows
 local function showBosses(B, e)
     local V = B.bossView
     V.entry = e
+    V.list.entry = e
     if not e then
         V.list:SetItems({})
         V.loot:SetItems({})
@@ -321,7 +322,8 @@ local function showBosses(B, e)
     V.shownKey = e.key
     if V.shownBoss ~= (sel and (e.key .. "\0" .. sel.text)) then V.loot.offset = 0 end
     V.shownBoss = sel and (e.key .. "\0" .. sel.text) or nil
-    local loot = sel and sel.items or {}
+    -- its items, then its recipes (F-250)
+    local loot = lootRows(B, sel)
     if focus and focus.scroll then
         focus.scroll = nil
         for i, row in ipairs(loot) do
@@ -705,13 +707,18 @@ local BTEXT = {
     noBosses = L["Für diese Instanz kennt Amisia keine Bosse."],
     bossTip = L["Klick: seine Beute rechts. Rechtsklick: als getötet markieren oder nicht."],
     wishOn = L["Von der Wunschliste nehmen"], wishOff = L["Auf die Wunschliste"],
+    level = L["Stufe %s"], recipes = L["Rezepte (%d)"],
+    recipesTip = L["Rezepte, die dieser Boss laut den Daten fallen lässt. Klick: auf- oder zuklappen."],
+    recipeRank = "%s (%d)", unknown = L["Chance unbekannt"],
 }
+-- the separators of the boss's line ("Stufe 21 | Humanoid | Elite") and of the place line (both grey)
+local BAR, DOT = " | ", " · "
 
 -- A boss's portrait and its NPC: the shared kit (UI/Widgets.lua, W.Portrait, F-180)
 local buildPortrait, setPortrait = W.Portrait, W.SetPortrait
 
--- The grey line of a boss row: its items and upgrades ("4 Items · 1 Upgrade"), "keine Beute bekannt",
--- or the kills of an NPC only the guild's records know.
+-- The grey line of a boss row's tooltip: its items and upgrades ("4 Items · 1 Upgrade"), "keine Beute
+-- bekannt", or the kills of an NPC only the guild's records know.
 local function bossLine(h)
     if h.b.tentative then return bossRate(h.b) end
     local n = #(h.items or {})
@@ -730,6 +737,32 @@ local function bossLine(h)
     return text
 end
 
+-- What the data knows of a boss h of instance e (F-250, decision 4 of the spec): its level (a dungeon's
+-- the high end of its range, "~" when that range is estimated from the items; a raid boss "??", the
+-- client's skull level), and where the NPC scan read them its kind ("Humanoid") and rank ("Elite").
+local function bossFacts(e, h)
+    local level
+    if e and e.kind == "raid" then
+        level = "??"
+    elseif e and e.max then
+        level = (e.est and "~" or "") .. e.max
+    end
+    local npc = h.b.npc or h.npc
+    local rank, kind
+    if npc and ns.ScannedNpcInfo then rank, kind = ns.ScannedNpcInfo(npc) end
+    return level, kind, rank
+end
+
+-- "Stufe 21 | Humanoid | Elite", only what is known; "" without any.
+local function factsLine(e, h)
+    local level, kind, rank = bossFacts(e, h)
+    local parts = {}
+    if level then parts[#parts + 1] = BTEXT.level:format(level) end
+    if kind then parts[#parts + 1] = kind end
+    if rank then parts[#parts + 1] = rank end
+    return table.concat(parts, BAR)
+end
+
 local function fillBossRow(r, h)
     r.sel:SetShown(h.on and true or false)
     setPortrait(r.port, h.b.npc or h.npc)
@@ -737,56 +770,186 @@ local function fillBossRow(r, h)
     local shown = h.shown or h.text
     local name = h.killed and (KILLED .. GREY .. shown .. "|r") or ((h.on and GOLD_TEXT or "|cffffffff") .. shown .. "|r")
     r.name:SetText(GREY .. h.n .. ".|r " .. name)
-    r.sub:SetText(bossLine(h))
+    -- the level under the name (F-250); an NPC only the guild's records know: its kills
+    local e = r:GetParent().entry
+    if h.b.tentative then
+        r.sub:SetText(bossRate(h.b))
+    else
+        local level = bossFacts(e, h)
+        r.sub:SetText(level and (GREY .. BTEXT.level:format(level) .. "|r") or "")
+    end
 end
 
 -- The chosen boss h of n in the head over its loot (nil: none, the instance's or the boss's empty text).
 fillBossView = function(B, h, n)
     local V = B.bossView
     local head = V.head
+    head.boss = h
     if not h then
         setPortrait(head.port, nil)
         head.port:SetAlpha(1)
+        head.plate:Hide()
         head.name:SetText("")
         head.sub:SetText(V.entry and (GREY .. BTEXT.noBosses .. "|r") or "")
+        head.place:SetText("")
         V.none:Hide()
         return
     end
     setPortrait(head.port, h.b.npc or h.npc)
     head.port:SetAlpha(h.killed and 0.5 or 1)
     head.name:SetText(GOLD_TEXT .. (h.shown or h.text) .. "|r")
+    local level = bossFacts(V.entry, h)
+    head.plate.text:SetText(level or "")
+    head.plate:SetShown(level ~= nil)
     local parts = { BTEXT.of:format(h.n, n) }
     local rate = bossRate(h.b)
     if rate ~= "" then parts[#parts + 1] = rate end
     if h.killed then parts[#parts + 1] = KILLED .. BTEXT.killed end
-    head.sub:SetText(table.concat(parts, GREY .. " · |r"))
+    local place = GREY .. table.concat(parts, DOT) .. "|r"
+    -- "Stufe 21 | Humanoid | Elite" under the name, the place under it; without facts the place moves up
+    local facts = factsLine(V.entry, h)
+    if facts ~= "" then
+        head.sub:SetText(GREY .. facts .. "|r")
+        head.place:SetText(place)
+    else
+        head.sub:SetText(place)
+        head.place:SetText("")
+    end
     V.none:SetText((h.b.known or 0) > 0 and BTEXT.noneForYou or BTEXT.none)
     V.none:SetShown(#(h.items or {}) == 0)
 end
 
 local setWishStar = W.WishStar
 
+-- The place and kind of an item from the client's own strings (F-250): "Waffenhand, Streitkolben"
+-- (INVTYPE_* and the item's subclass name, C_Item.GetItemInfoInstant); the gear data's slot name where
+-- the client gives none. Armour without a kind of its own (rings, necks, trinkets) only the place.
+local function placeLine(id, slotKey)
+    local f = C_Item and C_Item.GetItemInfoInstant
+    local loc, sub, class, subclass
+    if type(f) == "function" then
+        local ok, _, _, s, l, _, c, sc = pcall(f, id)
+        if ok then loc, sub, class, subclass = ns.Plain(l), ns.Plain(s), ns.Plain(c), ns.Plain(sc) end
+    end
+    local place = type(loc) == "string" and loc ~= "" and ns.Plain(rawget(_G, loc)) or nil
+    if type(place) ~= "string" or place == "" then place = slotName(slotKey) end
+    local kind = nil
+    if type(sub) == "string" and sub ~= "" and (class == 2 or (class == 4 and subclass ~= 0)) then kind = sub end
+    if place and kind then return place .. ", " .. kind end
+    return place or kind or ""
+end
+
+-- The drop chance of a loot row (F-250): "32 %" where the guild's records or the source give one, ""
+-- where Amisia only estimates it ("Chance unbekannt" before).
+local function chanceText(it)
+    if not it.p or it.rate == BTEXT.unknown then return "" end
+    return ("%d %%"):format(math.floor(it.p * 100 + 0.5))
+end
+
+-- The recipe items boss npc drops as the profession data names them (ns.PROF_DROPS, F-250, decision 6):
+-- { id, skill, rank } each; parsed once per NPC.
+local recipeCache = {}
+local function bossRecipes(npc)
+    local drops = type(ns.PROF_DROPS) == "table" and ns.PROF_DROPS or nil
+    local line = npc and drops and drops[npc]
+    if type(line) ~= "string" then return nil end
+    local out = recipeCache[npc]
+    if out and out.line == line then return out end
+    out = { line = line }
+    for id, skill, rank in line:gmatch("(%d+):(%d+):(%d+)") do
+        out[#out + 1] = { id = tonumber(id), skill = tonumber(skill), rank = tonumber(rank) }
+    end
+    recipeCache[npc] = out
+    return out
+end
+
+-- A recipe's profession and rank ("Ingenieurskunst (150)") from the core's names (ns.Prof).
+local SKILL_KEY
+local function recipeLine(rec)
+    local Pr = ns.Prof
+    if not (Pr and Pr.SKILL_LINES and Pr.NAMES) then return "" end
+    if not SKILL_KEY then
+        SKILL_KEY = {}
+        for key, skill in pairs(Pr.SKILL_LINES) do SKILL_KEY[skill] = key end
+    end
+    local name = Pr.NAMES[SKILL_KEY[rec.skill] or ""]
+    if not name then return "" end
+    return (rec.rank or 0) > 0 and BTEXT.recipeRank:format(name, rec.rank) or name
+end
+
+-- The rows of the loot list of boss h on page B: its items, then its recipes as a group that folds
+-- (B.recipesOpen, only in memory; open at first). A boss with recipes and no items keeps one empty row
+-- for the empty text over them.
+lootRows = function(B, h)
+    local out = {}
+    for _, row in ipairs(h and h.items or {}) do out[#out + 1] = row end
+    local recipes = h and bossRecipes(h.b.npc or h.npc)
+    if recipes and #recipes > 0 then
+        if #out == 0 then out[1] = { kind = "gap" } end
+        local open = B.recipesOpen ~= false
+        out[#out + 1] = { kind = "recipes", n = #recipes, open = open }
+        if open then
+            for _, rec in ipairs(recipes) do out[#out + 1] = { kind = "recipe", id = rec.id, rec = rec } end
+        end
+    end
+    return out
+end
+
 local function fillLootRow(r, e)
-    local it = e.it
+    local item = e.kind == "item" or e.kind == nil
+    local group = e.kind == "recipes"
+    for _, f in ipairs({ r.groupBg, r.sign, r.groupName }) do f:SetShown(group) end
+    r.frame:SetShown(item or e.kind == "recipe")
+    r.name:SetShown(not group)
+    r.sub:SetShown(not group)
+    r.star:SetShown(item)
+    r.sel:SetShown(item and focus ~= nil and focus.id ~= nil and focus.id == e.id)
+    r.rate:SetText("")
+    r.gain:SetText("")
+    if group then
+        r.sign:SetTexture(e.open and BV.MINUS or BV.PLUS)
+        r.groupName:SetText(BTEXT.recipes:format(e.n))
+        return
+    end
+    if e.kind == "gap" then
+        r.frame:Hide()
+        r.name:SetText("")
+        r.sub:SetText("")
+        return
+    end
     r.icon:SetTexture(itemIcon(e.id))
     local q = itemQuality(e.id) or 1
     local c = T.QUALITY_RGB[q] or T.QUALITY_RGB[1]
     if ns.GoalsKit and r.frame.ring then ns.GoalsKit.setRing(r.frame, c[1], c[2], c[3]) end
+    if e.kind == "recipe" then
+        r.name:SetText(itemText(e.id))
+        r.sub:SetText(GREY .. recipeLine(e.rec) .. "|r")
+        return
+    end
+    local it = e.it
     -- the owned mark only: the star at the row's end shows the wish
     r.name:SetText(marks({ owned = it.owned }) .. itemText(it.id))
-    local parts = {}
-    local slot = slotName(it.slotKey)
-    if slot then parts[#parts + 1] = GREY .. slot .. "|r" end
-    local gain = gainText(it)
-    if gain and gain ~= "" then parts[#parts + 1] = gain end
-    r.sub:SetText(table.concat(parts, GREY .. " · |r"))
-    r.rate:SetText(it.rate or "")
+    local place = placeLine(it.id, it.slotKey)
+    r.sub:SetText(place ~= "" and (GREY .. place .. "|r") or "")
+    r.rate:SetText(chanceText(it))
+    -- an upgrade's gain beside the chance, green (F-250)
+    r.gain:SetText(it.upgrade and gainText(it) or "")
     setWishStar(r.star, e.wished and true or false)
-    r.sel:SetShown(focus ~= nil and focus.id ~= nil and focus.id == e.id)
+end
+
+-- The tooltip of a boss row: its name, what the data knows of it, its loot (items, upgrades), the hint.
+local function bossTip(B, self, h)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(h.shown or h.text, 1, 0.82, 0)
+    local facts = factsLine(B.bossView.entry, h)
+    if facts ~= "" then GameTooltip:AddLine(facts, 0.85, 0.85, 0.85) end
+    GameTooltip:AddLine(bossLine(h), 0.85, 0.85, 0.85)
+    GameTooltip:AddLine(BTEXT.bossTip, 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
 end
 
 -- The view of the part Übersicht on page B at top (a SetPoint offset) down to the page's bottom:
--- B.bossView with .list (the bosses), .head (the chosen one), .loot (its items), .none (no loot).
+-- B.bossView with .list (the bosses), .head (the chosen one), .loot (its items and recipes), .none (no loot).
 local function buildBossView(B, top)
     local V = CreateFrame("Frame", nil, B)
     V:SetPoint("TOPLEFT", 0, top)
@@ -817,10 +980,7 @@ local function buildBossView(B, top)
             local h = self.item
             if not h then return end
             B.art:SetModelNpc(ns.Dungeons.ModelNpc(B.entry, h.b.npc and h.b or h))
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(h.shown or h.text, 1, 0.82, 0)
-            GameTooltip:AddLine(BTEXT.bossTip, 0.6, 0.6, 0.6, true)
-            GameTooltip:Show()
+            bossTip(B, self, h)
         end)
         r:SetScript("OnLeave", function()
             hideTip()
@@ -830,25 +990,56 @@ local function buildBossView(B, top)
     V.list:SetPoint("TOPLEFT", 0, 0)
     V.list:SetWidth(BV.LIST_W - T.SCROLL_ROOM)
     W.FillTo(V.list, B, top, BV.MIN_ROWS, BV.ROW_H)
-    -- the chosen boss: its portrait, name and line on a dark ground with a gold edge
+    -- the chosen boss: its big portrait with the level plaque, the name large in gold, its facts and
+    -- place, a gold line at the foot (F-250)
     local x = BV.LIST_W + BV.GAP
     local head = CreateFrame("Frame", nil, V)
     head:SetPoint("TOPLEFT", x, 0)
     head:SetPoint("TOPRIGHT", -T.SCROLL_ROOM, 0)
     head:SetHeight(BV.HEAD_H)
     W.Flat(head, BV.HEAD_BG[1], BV.HEAD_BG[2], BV.HEAD_BG[3], BV.HEAD_BG[4])
-    head.edges = W.Border(head, W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.5)
     head.port = buildPortrait(head, BV.HEAD_PORT)
     head.port:SetPoint("LEFT", BV.HEAD_PORT_X, 0)
+    local plate = CreateFrame("Frame", nil, head)
+    plate:SetSize(BV.PLATE_W, BV.PLATE_H)
+    plate:SetPoint("CENTER", head.port, "BOTTOM", 0, BV.PLATE_Y)
+    if plate.SetFrameLevel and head.port.GetFrameLevel then plate:SetFrameLevel(head.port:GetFrameLevel() + 4) end
+    W.Flat(plate, BV.PLATE_BG[1], BV.PLATE_BG[2], BV.PLATE_BG[3], BV.PLATE_BG[4])
+    plate.edges = W.Border(plate, W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.9)
+    plate.text = W.Text(plate, T.FONT.text)
+    plate.text:SetPoint("CENTER", 0, 0)
+    plate.text:SetJustifyH("CENTER")
+    plate:Hide()
+    head.plate = plate
     head.name = W.Text(head, T.FONT.big)
     head.name:SetPoint("TOPLEFT", BV.HEAD_TEXT_X, BV.HEAD_NAME_Y)
     head.name:SetPoint("TOPRIGHT", -BV.END, BV.HEAD_NAME_Y)
     head.sub = W.Text(head, T.FONT.text)
     head.sub:SetPoint("TOPLEFT", BV.HEAD_TEXT_X, BV.HEAD_SUB_Y)
     head.sub:SetPoint("TOPRIGHT", -BV.END, BV.HEAD_SUB_Y)
+    head.place = W.Text(head, T.FONT.text)
+    head.place:SetPoint("TOPLEFT", BV.HEAD_TEXT_X, BV.HEAD_PLACE_Y)
+    head.place:SetPoint("TOPRIGHT", -BV.END, BV.HEAD_PLACE_Y)
+    local line = head:CreateTexture(nil, "ARTWORK")
+    line:SetHeight(1)
+    line:SetColorTexture(1, 1, 1, 1)
+    local g, a = W.GOLD, BV.HEAD_LINE_A
+    local ok = line.SetGradient and CreateColor and pcall(line.SetGradient, line, "HORIZONTAL",
+        CreateColor(g[1], g[2], g[3], a), CreateColor(g[1], g[2], g[3], 0))
+    if not ok then line:SetColorTexture(g[1], g[2], g[3], a / 2) end
+    line:SetPoint("BOTTOMLEFT", 0, 0)
+    line:SetPoint("BOTTOMRIGHT", 0, 0)
+    head.line = line
+    -- the whole name and line where the head cuts them
+    head:EnableMouse(true)
+    head:SetScript("OnEnter", function(self)
+        local h = self.boss
+        if h then bossTip(B, self, h) end
+    end)
+    head:SetScript("OnLeave", hideTip)
     V.head = head
-    -- its loot: the item's icon in its quality's ring, name, slot and gain, drop rate, wish star; clicks
-    -- and the menu as on the item rows of the lists
+    -- its loot: the item's icon in its quality's ring, name, place and kind, the gain of an upgrade, the
+    -- drop chance, the wish star; clicks and the menu as on the item rows of the lists; then its recipes
     local lootTop = -(BV.HEAD_H + BV.GAP)
     V.loot = W.List(V, BV.MIN_ROWS, BV.LOOT_H, function(r)
         r.sel = W.SelectBar(r)   -- the item asked for from the gear planner (F-157)
@@ -863,13 +1054,17 @@ local function buildBossView(B, top)
         if ns.GoalsKit then ns.GoalsKit.roundIcon(r.frame, T.PLANNER.DOLL, r.icon) end
         local starX = BV.END
         local rateX = starX + BV.STAR + BV.END
-        local textR = rateX + BV.RATE_W + BV.END
+        local gainX = rateX + BV.RATE_W + BV.END
+        local textR = gainX + BV.GAIN_W + BV.END
         r.name = W.Text(r, T.FONT.text)
         r.name:SetPoint("TOPLEFT", BV.LOOT_TEXT_X, BV.LOOT_NAME_Y)
         r.name:SetPoint("TOPRIGHT", -textR, BV.LOOT_NAME_Y)
         r.sub = W.Text(r, T.FONT.text)
         r.sub:SetPoint("TOPLEFT", BV.LOOT_TEXT_X, BV.LOOT_SUB_Y)
         r.sub:SetPoint("TOPRIGHT", -textR, BV.LOOT_SUB_Y)
+        r.gain = W.Text(r, T.FONT.text, BV.GAIN_W)
+        r.gain:SetPoint("RIGHT", -gainX, 0)
+        r.gain:SetJustifyH("RIGHT")
         r.rate = W.Text(r, T.FONT.text, BV.RATE_W)
         r.rate:SetPoint("RIGHT", -rateX, 0)
         r.rate:SetJustifyH("RIGHT")
@@ -891,9 +1086,46 @@ local function buildBossView(B, top)
             GameTooltip:Show()
         end)
         r.star:SetScript("OnLeave", hideTip)
+        -- the head of the recipes' group: the quest log's plus or minus, "Rezepte (N)"
+        r.groupBg = W.Flat(r, BV.GROUP_BG[1], BV.GROUP_BG[2], BV.GROUP_BG[3], BV.GROUP_BG[4], "BORDER")
+        r.sign = r:CreateTexture(nil, "ARTWORK")
+        r.sign:SetSize(BV.SIGN, BV.SIGN)
+        r.sign:SetPoint("LEFT", BV.SIGN_X, 0)
+        r.groupName = W.Text(r, T.FONT.title)
+        r.groupName:SetPoint("LEFT", BV.GROUP_X, 0)
+        r.groupName:SetPoint("RIGHT", -BV.END, 0)
+        for _, f in ipairs({ r.groupBg, r.sign, r.groupName }) do f:Hide() end
         r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        r:SetScript("OnClick", function(self, button) itemClick(self, self.item, button) end)
-        r:SetScript("OnEnter", function(self) if self.item then itemTip(self, self.item.id) end end)
+        r:SetScript("OnClick", function(self, button)
+            local e = self.item
+            if not e then return end
+            if e.kind == "recipes" then
+                if button ~= "RightButton" then
+                    B.recipesOpen = not e.open
+                    if V.entry then showBosses(B, V.entry) end
+                end
+                return
+            end
+            if e.kind == "gap" then return end
+            itemClick(self, e, button)
+        end)
+        r:SetScript("OnEnter", function(self)
+            local e = self.item
+            if not e or e.kind == "gap" then return end
+            if e.kind == "recipes" then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(BTEXT.recipes:format(e.n), 1, 0.82, 0)
+                GameTooltip:AddLine(BTEXT.recipesTip, 0.6, 0.6, 0.6, true)
+                GameTooltip:Show()
+                return
+            end
+            itemTooltip(self, e.id)
+            -- the whole chance as the records give it ("9 von 41 Kills der Gilde (22 %)")
+            local it = e.it
+            if it and it.rate and it.rate ~= "" then GameTooltip:AddLine(it.rate, 0.85, 0.85, 0.85) end
+            GameTooltip:AddLine(DTEXT.itemHint, 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+        end)
         r:SetScript("OnLeave", hideTip)
     end, fillLootRow)
     V.loot:SetPoint("TOPLEFT", x, lootTop)

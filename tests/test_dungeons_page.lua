@@ -128,7 +128,8 @@ all = table.concat(all, ",")
 assert(has(all, "boss:Faldrim Anvilmar") and has(all, "item:501") and has(all, "boss:Magmatus") and has(all, "item:503"), all)
 assert(not has(all, "quest:"), "the quests have their own part: " .. all)
 assert(V.list.items[1].text == "Faldrim Anvilmar" and V.list.items[1].on, "Faldrim chosen")
-assert(has(texts[1] or "", "Ambosshelm") and has(texts[1], "Chance 20 %"), tostring(texts[1]))
+-- F-250: "Platz, Typ" under the name from the client's strings, the chance as "20 %" at the right
+assert(has(texts[1] or "", "Ambosshelm|Kopf, Cloth|20 %"), tostring(texts[1]))
 -- the quests part: the item data's dungeon quests joined with the quest data's
 D.parts.quests:Click()
 assert(D.header.ButtonText:GetText() == "Quests" and D.parts.quests.on)

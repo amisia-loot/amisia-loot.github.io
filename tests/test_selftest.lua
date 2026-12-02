@@ -263,3 +263,27 @@ for _, line in ipairs(NS.SlashHelpLines(false)) do
     if has(line, "/amisia selbsttest [kurz] [wegpunkt] [kalender [schreiben]]") then listed = true end
 end
 assert(listed, "help lists the command")
+
+-- F-255: the bag count of one item, the client's against Amisia's stacks
+STUB.bags, STUB.bagInfo, STUB.worn = {}, {}, {}
+local mark, value = ST.BagCount()
+assert(mark == "WERT" and value == "keine Gegenstände in den Taschen", tostring(value))
+STUB.worn[1] = "item:1001"
+STUB.bags[0] = { 1001, 2589, 2589 }
+STUB.bagInfo[0] = { nil, { count = 5 }, { count = 3 } }
+local keepCount = C_Item.GetItemCount
+C_Item.GetItemCount = function(item) return item == 2589 and 8 or 1 end
+mark, value = ST.BagCount()
+assert(mark == "OK" and has(value, "Gegenstand 2589: 8, gleich gezählt"), "a worn item is skipped, stacks summed: " .. tostring(value))
+C_Item.GetItemCount = function() return 0 end
+mark, value = ST.BagCount()
+assert(mark == "FEHLER" and has(value, "Client 0, Taschen 8 (Abweichung)"), tostring(value))
+C_Item.GetItemCount = function() error("kaputt") end
+mark, value = ST.BagCount()
+assert(mark == "FEHLER" and has(value, "keine Zahl vom Client"), tostring(value))
+C_Item.GetItemCount = keepCount
+R = ST.Run()
+assert(has(R.text, "Anzahl in den Taschen: "), "the line in the report")
+-- F-254: the line of the dungeon copy (with the dungeon module)
+assert(has(R.text, "Dungeon-Kopie (zoneUID): nicht in einem 5er-Dungeon; noch keine Kreatur gelesen; 0 neue Kopien seit dem Login"), "the copy line")
+STUB.bags, STUB.bagInfo, STUB.worn = {}, {}, {}

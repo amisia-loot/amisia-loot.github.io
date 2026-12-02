@@ -863,4 +863,7 @@ L["Zielfenster mit Kompass zeigen oder ausblenden"] = "Show or hide the target w
 L["Lauf abbrechen"] = "Cancel the run"
 L["Die Uhr anhalten? Der Lauf zählt als nicht beendet und wird keine Bestzeit."] = "Stop the clock? The run counts as not ended and does not become a best time."
 L["Hält die Uhr dieses Laufs an, ohne Bestzeit. Auch: /amisia zeiten stop"] = "Stops this run's clock, without a best time. Also: /amisia times stop"
+-- UI/Pages/Dungeons.lua: the boss's recipes in the boss view (F-250)
+L["Rezepte (%d)"] = "Recipes (%d)"
+L["Rezepte, die dieser Boss laut den Daten fallen lässt. Klick: auf- oder zuklappen."] = "Recipes this boss drops according to the data. Click: fold or unfold."
 end)

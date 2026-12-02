@@ -15,8 +15,8 @@ Writes two lazy data files of the addon:
   The data files are read as the addon reads them, so this build runs after the others.
 - `Amisia/Data/ScanNames.lua` (`ns.Data("SCAN_NAMES")`): the names the scans found, per language other
   than English (the data's names are English already): L = {deDE = {Q = {[quest id] = title},
-  N = {[NPC id] = name}}}. From tools/scan_archive.json and the SavedVariables (id_scans of
-  build_scan_archive.py). The addon shows them where the data has only the English name (quest titles
+  N = {[NPC id] = name}, R = {[NPC id] = "rank/kind"}}} (R: the bosses and rares of the data, F-250).
+  From tools/scan_archive.json and the SavedVariables (id_scans of build_scan_archive.py). The addon shows them where the data has only the English name (quest titles
   the client has not loaded, boss names on the dungeon pages, quest givers).
 
 Without QuestV2 the quest list is empty; without a scan the names file holds no names. Requires lupa.
@@ -225,8 +225,20 @@ def clean(name):
     return name[:MAX_NAME]
 
 
-def names_parts(scans):
-    """{loc: {'Q': {id: title}, 'N': {id: name}}} of the scans, English left out."""
+BOSS_SOURCES = ('dungeon boss', 'boss', 'rare')
+
+
+def boss_npcs(data=DATA):
+    """The NPC ids of the bosses and rares the shipped data names (their rank and kind go into R)."""
+    return {i for i, srcs in data_npcs(data).items() if srcs & set(BOSS_SOURCES)}
+
+
+def names_parts(scans, bosses=None):
+    """{loc: {'Q': {id: title}, 'N': {id: name}, 'R': {id: "rank/kind"}}} of the scans, English left
+    out; R only for the bosses and rares of the data (bosses: their ids, default boss_npcs()), the
+    rank and kind of their tooltip as the client wrote them (the boss view's head, F-250)."""
+    if bosses is None:
+        bosses = boss_npcs()
     out = {}
     for loc, part in (scans.get('quests') or {}).items():
         if loc in ('enUS', 'enGB'):
@@ -242,6 +254,11 @@ def names_parts(scans):
             t = clean(f.get('name'))
             if t:
                 out.setdefault(loc, {'Q': {}, 'N': {}})['N'][nid] = t
+            rank, kind = clean(f.get('rank')), clean(f.get('kind'))
+            if t and _int(nid) in bosses and (rank or kind):
+                out[loc].setdefault('R', {})[nid] = (rank or '').replace('/', ' ') + '/' + (kind or '').replace('/', ' ')
+    for p in out.values():
+        p.setdefault('R', {})
     return out
 
 
@@ -254,17 +271,18 @@ def names_text(parts):
         'local _, ns = ...',
         '',
         '-- The names the scans by id found, per language (English left out: the data has those): L = { deDE =',
-        '-- { Q = { [quest id] = title }, N = { [NPC id] = name } } }. The addon shows them where the data has only',
-        '-- the English name (D-104).',
+        '-- { Q = { [quest id] = title }, N = { [NPC id] = name }, R = { [NPC id] = "rank/kind" } } }. The addon',
+        '-- shows them where the data has only the English name (D-104); R: the rank ("Elite", "Boss") and kind',
+        '-- ("Humanoid") of the bosses and rares of the data as their tooltip showed them (the boss view, F-250).',
         'ns.SCAN_NAMES = {',
         '    L = {',
     ]
     for loc in sorted(parts):
         p = parts[loc]
         lines.append(f'        {loc} = {{')
-        for key in ('Q', 'N'):
+        for key in ('Q', 'N', 'R'):
             lines.append(f'            {key} = {{')
-            for i in sorted(p[key]):
+            for i in sorted(p.get(key) or {}):
                 lines.append(f'                [{i}] = {lua_str(p[key][i])},')
             lines.append('            },')
         lines.append('        },')
@@ -291,7 +309,7 @@ def build(wago, svs=None, archive=build_scan_archive.ARCHIVE, data=DATA, lists=L
     nb = ranges_b(npcs)
     dbs = [build_scan.load_sv(p) for p in (build_scan_archive.default_svs() if svs is None else svs)]
     scans = build_scan_archive.id_scans(archive, dbs)
-    parts = names_parts(scans)
+    parts = names_parts(scans, {i for i, srcs in found.items() if srcs & set(BOSS_SOURCES)})
     wrote = write(lists, lists_text(build_id, qids, npcs, nb, gear_missing(data)))
     log(f'quests: {len(qids)} ids of QuestV2 {build_id or "(missing)"}; NPCs phase A: {len(npcs)} '
         f'({", ".join(f"{k} {v}" for k, v in sorted(count_sources(found).items()))}); phase B: {len(nb)} ranges, '

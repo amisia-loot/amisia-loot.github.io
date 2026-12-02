@@ -91,6 +91,9 @@ local function cleanRun(r)
     r.at = tonumber(r.at)
     r.left = tonumber(r.left)
     r.reset = tonumber(r.reset)
+    -- the copy of the dungeon (Runs.lua, F-254): a zoneUID, else gone
+    r.zuid = tonumber(r.zuid)
+    if r.zuid and (r.zuid < 1 or r.zuid > 2147483647 or r.zuid ~= math.floor(r.zuid)) then r.zuid = nil end
     if r.name ~= nil and type(r.name) ~= "string" then r.name = nil end
     -- the dungeon of the last kill in a map of several (Runs.lua, D-106): a key, else gone
     if not (type(r.here) == "string" and #r.here <= 40 and r.here:match("^[%w_%-]+$")) then r.here = nil end
