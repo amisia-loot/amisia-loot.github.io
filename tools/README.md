@@ -59,7 +59,7 @@ python3 tools/build.py perf [--sv FILE] [--rows N]
   settings sections, module map) and `docs/DECISIONS.md` against the code. One line per step; the exit code is 1 when one fails. A missing
   node/luaparse or luacheck is reported as `skip`.
 - `tocs` writes the core's `## Version` into the modules' TOCs (`Amisia_Gear.toc`, `Amisia_Dungeons.toc`,
-  `Amisia_Talents.toc`; D-16, D-130, D-158) and, for each of the four folders, `<folder>_TBC.toc` (20506) and `<folder>_Vanilla.toc` (11509): the
+  `Amisia_Talents.toc`, `Amisia_Quests.toc`; D-16, D-130, D-158, D-187) and, for each of the five folders, `<folder>_TBC.toc` (20506) and `<folder>_Vanilla.toc` (11509): the
   folder's TOC without the lines tagged `[AllowLoadGameType camelot]`, because TBC Anniversary loads those anyway
   (D-57), and without any file when the folder's `## Interface` does not name that client (the modules, Forever
   only). The classic clients
@@ -68,7 +68,7 @@ python3 tools/build.py perf [--sv FILE] [--rows N]
 - `release X.Y.Z` refuses a dirty tree (and untracked addon files), a version that is not newer and,
   unless `--no-push`, a branch other than main. It sets `## Version:` in the TOC (the only place the
   version stands; `Core/Core.lua` reads it with `C_AddOns.GetAddOnMetadata`), runs `check` and puts
-  everything back when it fails, builds `Amisia-Website/Amisia.zip` (tracked files under `Amisia/`, `Amisia_Gear/`, `Amisia_Dungeons/` and `Amisia_Talents/`, one top folder each, no
+  everything back when it fails, builds `Amisia-Website/Amisia.zip` (tracked files under `Amisia/`, `Amisia_Gear/`, `Amisia_Dungeons/`, `Amisia_Talents/` and `Amisia_Quests/`, one top folder each, no
   dotfiles), turns the English notes under `## Unreleased` in `CHANGELOG.md` into the version's
   section (D-60): heading `## [vX.Y.Z](<repo>/releases/tag/vX.Y.Z) (date)`, a line `[Full Changelog]`
   (compare with the last version) `[Previous Releases]`, then the notes; it stops before anything
@@ -101,8 +101,8 @@ python3 tools/build.py perf [--sv FILE] [--rows N]
   `~/addons/_auto/amisia-data.txt`; it never pushes, merges or releases. `--dry-run`, `--force`, `--base`,
   `--look-now`, `--sv`, `--force-sv`.
   On the PC `tools/install_junctions.ps1` (once, as administrator, after a release with a new set of folders;
-  F-202, F-228) makes one junction per folder: `Amisia` in `_forever_`, `_anniversary_` and `_classic_era_`, the
-  modules `Amisia_Gear`, `Amisia_Dungeons`, `Amisia_Talents` in `_forever_` only, and removes the junctions of
+  F-202, F-228, F-253) makes one junction per folder: `Amisia` in `_forever_`, `_anniversary_` and `_classic_era_`, the
+  modules `Amisia_Gear`, `Amisia_Dungeons`, `Amisia_Talents`, `Amisia_Quests` in `_forever_` only, and removes the junctions of
   `Amisia_Raid` (the core's since F-228). It removes junctions only, never a real folder, changes nothing while a subfolder is missing,
   prints each step, and a second run says "ok" (`-DryRun` only prints; `tools/tests/test_install_junctions.py`).
   On the PC `tools/install_export_task.ps1` (once, as administrator) sets up the task that runs
@@ -268,7 +268,7 @@ the comparison) and `tests/test_layout_helpers.lua`.
 
 ## Addon layout
 
-Four addon folders (F-202, D-130; F-228, D-158), each with its TOC `<folder>.toc` and the classic TOCs at its root:
+Five addon folders (F-202, D-130; F-228, D-158; F-253, D-187), each with its TOC `<folder>.toc` and the classic TOCs at its root:
 
 - `Amisia/`, the core: `Core/` (registry, lazy data, core, names, chat queue, comm, trust, version, minimap button,
   selftest, performance), `Raid/` (the raid part: recording, materials, awards, rolls, soft-reserves, loot lead,
@@ -282,14 +282,17 @@ Four addon folders (F-202, D-130; F-228, D-158), each with its TOC `<folder>.toc
   comparison, catalog, enchants, guild wishes, items without source), the gear and planner pages, doll and slot
   card under `UI/`, its `Data/*`, `Locales/enUS_gear.lua`.
 - `Amisia_Dungeons/`, the module "Amisia: Dungeons & Raids" (WoW Forever only): `Dungeons/Module.lua`, `Gear/`
-  (dungeons, runs, run times and timer, quests, map and map pins, routes, dungeon bar and notes, group quests, quest
-  items), the pages dungeons, raids, quests and map, its `Data/*`, `Locales/enUS_dungeons.lua`.
+  (dungeons, runs, run times and timer, the quests' facts the dungeon quests read, map and map pins, routes, dungeon
+  bar and notes, group quests), the pages dungeons, raids and map, its `Data/*`, `Locales/enUS_dungeons.lua`.
 - `Amisia_Talents/`, the module "Amisia: Talente" (WoW Forever only): `Talents/Module.lua`, `Gear/Talents.lua`, the
   talent page, `Data/TalentData.lua`, `Locales/enUS_talents.lua`.
+- `Amisia_Quests/`, the module "Amisia: Quests" (WoW Forever only, needs Dungeons & Raids, off by default, F-253):
+  `Quests/Module.lua`, `Gear/` (quests, quest items to clear away and their window, quest start), the quest page,
+  `Data/QuestData.lua`, `Data/QuestItemData.lua`, `Locales/enUS_quests.lua`.
 
-A path inside its folder is unique over the four ("Raid/Awards.lua" is one file). Each TOC loads its files in
+A path inside its folder is unique over the five ("Raid/Awards.lua" is one file). Each TOC loads its files in
 dependency order; `build.py check` fails when a file is missing from its TOC or stands in two folders. The client
-loads the core, then Ausrüstung, Dungeons & Raids, Talente; the bodies run in that order once all are there (D-128).
+loads the core, then Ausrüstung, Dungeons & Raids, Talente, Quests; the bodies run in that order once all are there (D-128).
 
 ### Modules (modules.py, F-202, D-130, D-158)
 
@@ -1449,9 +1452,9 @@ Makes the addon's icon `Amisia.tga` (128x128, genuine 32-bit TGA) from the pictu
 `tools/art/Amisia.png` (see-through ground; not shipped). It is the one icon of the addon everywhere
 it shows: window portraits, addon list and compartment, minimap button. The picture is scaled so every
 visible pixel sits inside the round portrait; the windows and the minimap button lay a black disc under
-it (`W.DISC`). The modules' icons in the addon list (F-202, F-228), `Amisia_Gear.tga`, `Amisia_Dungeons.tga` and
-`Amisia_Talents.tga`, are the same picture with a round badge at the bottom right (a dark disc, a gold ring and the
-line art of the tab: Lucide `shield`, `swords`, `sparkles` from `tools/art/lucide`, drawn by `make_ui_icons.py`). `--preview DIR` also writes PNGs
+it (`W.DISC`). The modules' icons in the addon list (F-202, F-228), `Amisia_Gear.tga`, `Amisia_Dungeons.tga`,
+`Amisia_Talents.tga` and `Amisia_Quests.tga`, are the same picture with a round badge at the bottom right (a dark disc, a gold ring and the
+line art of the tab: Lucide `shield`, `swords`, `sparkles`, `scroll` from `tools/art/lucide`, drawn by `make_ui_icons.py`). `--preview DIR` also writes PNGs
 to look at (one on the black disc). A changed texture needs a full client restart before WoW shows it;
 `/reload` is not enough. Requires Pillow (and resvg-py for the badges).
 

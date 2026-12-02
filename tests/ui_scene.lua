@@ -668,7 +668,7 @@ end
 
 -- Further states of pages, shot after the pages themselves (in every view the page shows in):
 -- { page, name, open = fn() } opens the page in that state through its public entry point; module =
--- "gear", "dungeons" or "talents" marks a state of a core page that needs that module
+-- "gear", "dungeons", "talents" or "quests" marks a state of a core page that needs that module
 -- (tests/module_scene.lua, F-202, F-228).
 S.STATES = {
     { page = "gear", name = "gear-here", open = function() NS.ShowGear("here") end },
@@ -1374,7 +1374,7 @@ S.WINDOWS = {
 -- the core's. A run without the module (tests/test_without_*.lua) leaves its windows out.
 local WINDOW_MODULE = {
     gearframe = "gear", weightsframe = "gear", weightspaste = "gear", talentframe = "talents", runtimer = "dungeons", routebar = "dungeons",
-    questitems = "dungeons", queststart = "dungeons", targetwin = "dungeons", dungeonbar = "dungeons",
+    questitems = "quests", queststart = "quests", targetwin = "dungeons", dungeonbar = "dungeons",
 }
 for _, w in ipairs(S.WINDOWS) do
     w.module = WINDOW_MODULE[w.key:match("^[^-]+")] or "core"

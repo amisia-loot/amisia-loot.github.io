@@ -1,6 +1,6 @@
 -- The start views as tables and the detail views of the pages Dungeons and Raids (F-148, D-74):
 -- the first open of a session shows the table (column heads, a group row per level range, a row per
--- dungeon: picture, name, a line under it, level, territory, zone, keys, quests, the map button; dim
+-- dungeon: picture, name, a line under it, level, territory, zone, access, quests, the map button; dim
 -- rows, the brighter frame of the chosen one); a click opens the detail view (the link back before the
 -- spec, the image right under the head row, the bosses right under the image); the link back shows
 -- the table; ns.ShowDungeon and ns.ShowRaid open the detail; leaving the page keeps the view; the
@@ -62,8 +62,8 @@ for _, it in ipairs(B.table.items) do
 end
 assert(dungeonRows == #all and groupRows == #B.table.groups and groupRows >= 2, "rows " .. dungeonRows .. ", groups " .. groupRows)
 local heads = {}
-for _, k in ipairs({ "name", "level", "side", "zone", "keys", "quests", "act" }) do heads[#heads + 1] = B.table.heads[k] and plain(B.table.heads[k].label:GetText()) or "?" end
-assert(table.concat(heads, "|") == "Dungeon|Stufe|Gebiet|Zone|Schlüssel|Quests|Aktionen", table.concat(heads, "|"))
+for _, k in ipairs({ "name", "level", "side", "zone", "access", "quests", "act" }) do heads[#heads + 1] = B.table.heads[k] and plain(B.table.heads[k].label:GetText()) or "?" end
+assert(table.concat(heads, "|") == "Dungeon|Stufe|Gebiet|Zone|Zugang|Quests|Aktionen", table.concat(heads, "|"))
 
 -- a row: the picture, the name in gold, the line under it, the cells in the column heads' places
 local thanes = B.table:RowOf("thanes")
@@ -72,10 +72,15 @@ assert(plain(thanes.name:GetText()) == "Hall of Thanes" and thanes.name.font == 
 assert(thanes.name.textColor[1] == NS.W.GOLD[1] and thanes.art.desaturated == false, "gold, not dim")
 assert(thanes.art._w == C.ART_W and thanes.art._h == C.ART_H and thanes.name.points.LEFT.x == C.NAME_X, "the picture, the name right of it")
 assert(plain(thanes.cells.level:GetText()) == "13-18", thanes.cells.level:GetText())
+-- the line without the values (F-251: they stand in the tooltip), the plaque "NEU" right behind the name
 assert(thanes.sub.font == T.FONT.hint and has(plain(thanes.sub:GetText()), "Empfohlen")
-    and plain(thanes.sub:GetText()):find("%d+ Upgrades · %+%d+ je Lauf · Wert %d+$"), plain(thanes.sub:GetText()))
+    and not has(thanes.sub:GetText(), "Upgrades"), plain(thanes.sub:GetText()))
+local badge = thanes.badges[1]
+assert(badge:IsShown() and plain(badge.text:GetText()) == "NEU" and badge.points.LEFT.x == C.NAME_X + thanes.name._w + C.BADGE_GAP,
+    "NEU behind the name")
 assert(thanes.artFrame.edges[1].color[4] == 0.95, "the chosen one: the brighter frame")
-for _, k in ipairs({ "level", "zone", "keys", "quests" }) do
+assert(thanes.cells.access.points.CENTER.x == B.table.heads.access.points.LEFT.x + B.table.heads.access._w / 2, "the access mark under its head")
+for _, k in ipairs({ "level", "zone", "quests" }) do
     assert(thanes.cells[k].points.LEFT.x == B.table.heads[k].points.LEFT.x, "the cell under its head: " .. k)
 end
 assert(not thanes.cells.act:IsEnabled(), "no entrance known: no waypoint")
@@ -87,14 +92,14 @@ assert(bfd and bfd.art.desaturated == true and bfd.name.textColor[1] < 0.6, "too
 assert(not has(bfd.sub:GetText(), "Upgrades"), "no values without items")
 -- the window dragged wide (D-71): the name column grows, the others keep their width at the right
 local F = AmisiaFrame
-local nameW = thanes.name._w
+local nameW = thanes.nameW
 F.applySize(NS.Theme.MAIN.W_MAX, F:GetHeight())
 F.heightDone()
 thanes = B.table:RowOf("thanes")
-assert(thanes.name._w == nameW + (T.PAGE_W_NOW - T.PAGE_W), "the name takes the room: " .. thanes.name._w)
+assert(thanes.nameW == nameW + (T.PAGE_W_NOW - T.PAGE_W), "the name takes the room: " .. thanes.nameW)
 F.applySize(NS.Theme.MAIN.W, F:GetHeight())
 F.heightDone()
-assert(B.table:RowOf("thanes").name._w == nameW and T.PAGE_W_NOW == T.PAGE_W, "back")
+assert(B.table:RowOf("thanes").nameW == nameW and T.PAGE_W_NOW == T.PAGE_W, "back")
 B.table.offset = 0
 B.table:Redraw()
 -- the tooltip reads the row's entry

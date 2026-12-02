@@ -13,7 +13,7 @@
 local ADDON, ns = ...
 ns.Load(function()
 local Gear = ns.Gear
-local L, N_ = ns.L, ns.N_
+local L = ns.L
 
 local Q = {}
 ns.Quests = Q
@@ -30,31 +30,10 @@ local MICRO, ORPHAN = 5, 6    -- Enum.UIMapType of sub zones that count as the z
 local ID, ZONE, NAME, MIN, FAC, CLASSES, RACES, SKILL, GIVER, POINTS, START, PRE, ALT, REWARDS, FLAGS, NEED =
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
--- German keys, shown through L
-local RACE_NAMES = { N_("Mensch"), N_("Orc"), N_("Zwerg"), N_("Nachtelf"), N_("Untoter"), N_("Tauren"), N_("Gnom"), N_("Troll") }
-local RACE_IDS = { Human = 1, Orc = 2, Dwarf = 3, NightElf = 4, Scourge = 5, Undead = 5, Tauren = 6, Gnome = 7, Troll = 8 }
-local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
--- skill lines the data names (requireSkill) and their German names (the German client's skill line
--- names match them; shown through L, the English client's names match the English text)
-local SKILL_NAMES = {
-    [171] = N_("Alchimie"), [164] = N_("Schmiedekunst"), [185] = N_("Kochkunst"), [333] = N_("Verzauberkunst"),
-    [202] = N_("Ingenieurskunst"), [129] = N_("Erste Hilfe"), [356] = N_("Angeln"), [182] = N_("Kräuterkunde"),
-    [165] = N_("Lederverarbeitung"), [186] = N_("Bergbau"), [393] = N_("Kürschnerei"), [197] = N_("Schneiderei"),
-    [755] = N_("Juwelierskunst"), [633] = N_("Schlossknacken"), [40] = N_("Gifte"),
-}
--- the client's names: German and English as they stand (Amisia's language may differ from the
--- client's, F-199, so L[name] alone would miss them)
-local SKILL_EN = {
-    [171] = "Alchemy", [164] = "Blacksmithing", [185] = "Cooking", [333] = "Enchanting", [202] = "Engineering",
-    [129] = "First Aid", [356] = "Fishing", [182] = "Herbalism", [165] = "Leatherworking", [186] = "Mining",
-    [393] = "Skinning", [197] = "Tailoring", [755] = "Jewelcrafting", [633] = "Lockpicking", [40] = "Poisons",
-}
-local SKILL_BY_NAME = {}
-for id, name in pairs(SKILL_NAMES) do
-    SKILL_BY_NAME[name:lower()] = id
-    SKILL_BY_NAME[L[name]:lower()] = id
-    if SKILL_EN[id] then SKILL_BY_NAME[SKILL_EN[id]:lower()] = id end
-end
+-- the races, classes and skill lines the data names, and the own character (ns.QuestOpts): Dungeons &
+-- Raids' Gear/QuestFacts.lua (F-253, D-187), which this module needs
+local QF = ns.QuestFacts
+local RACE_NAMES, CLASS_ORDER, SKILL_NAMES = QF.RACE_NAMES, QF.CLASS_ORDER, QF.SKILL_NAMES
 local STATUS_RANK = { active = 1, open = 2, locked = 3, done = 4 }
 local STATUS_OF = { a = "active", o = "open", l = "locked", d = "done" }
 Q.STATUS_TEXT = { active = L["im Log"], open = L["annehmbar"], locked = L["gesperrt"], done = L["erledigt"] }
@@ -205,20 +184,6 @@ end
 -- The character
 ---------------------------------------------------------------------------
 
-local optsCache, optsGen
--- The own skill lines { [skill line] = rank }, or nil when the client tells none.
-local function readSkills()
-    local lines = ns.SkillLines()
-    if not lines then return nil end
-    local out = {}
-    for _, s in ipairs(lines) do
-        local id = tonumber(s.skillID)
-        if not id or id == 0 then id = type(s.name) == "string" and SKILL_BY_NAME[s.name:lower()] or nil end
-        if id then out[id] = math.max(out[id] or 0, tonumber(s.rank) or 0) end
-    end
-    return out
-end
-
 -- Which skill lines there are, as one string ("" for none, false without the client's list): the
 -- states read only that (limits), not the ranks.
 local function skillSet(sk)
@@ -228,23 +193,7 @@ local function skillSet(sk)
     table.sort(ids)
     return table.concat(ids, ",")
 end
--- The own character: { level, faction ("A"/"H"), class, race (id 1-8 or nil), skills ({ [skill line] = rank }
--- or nil when the client tells none) }; made once per state.
-function ns.QuestOpts()
-    if optsCache and optsGen == gen then return optsCache end
-    local o = {}
-    o.level = math.max(1, tonumber(plain(UnitLevel and UnitLevel("player"))) or 1)
-    o.faction = ns.OwnFaction()
-    if UnitClass then o.class = plain(select(2, UnitClass("player"))) end
-    if UnitRace then
-        local _, file, id = UnitRace("player")
-        id = tonumber(plain(id))
-        o.race = (id and id >= 1 and id <= 8) and id or RACE_IDS[plain(file) or ""]
-    end
-    o.skills = readSkills()
-    optsCache, optsGen = o, gen
-    return o
-end
+-- the own character: ns.QuestOpts of Gear/QuestFacts.lua (Dungeons & Raids)
 
 ---------------------------------------------------------------------------
 -- Done and in the log
@@ -408,10 +357,9 @@ local function classText(mask)
     return table.concat(out, "/")
 end
 
--- the races of a race mask ("Zwerg/Gnom") and the name of a skill line, for other pages (the quest
--- path of the page Dungeons, F-135)
+-- the races of a race mask ("Zwerg/Gnom") and the name of a skill line (Gear/QuestFacts.lua's, F-253)
 Q.RaceText = raceText
-function Q.SkillName(id) return SKILL_NAMES[id] and L[SKILL_NAMES[id]] or nil end
+Q.SkillName = QF.SkillName
 
 -- Whether the own character can take a quest at all (faction, race, class).
 local function forMe(r, o)
@@ -851,6 +799,7 @@ end
 
 -- Test hook: forget everything parsed and kept.
 function Q._reset()
+    QF.Bump()
     index, indexData = nil, nil
     zoneNames, displayZones, titles, turnedIn = {}, {}, {}, {}
     listKey, rewardCache, rewardStamp = nil, {}, nil
@@ -869,13 +818,8 @@ ns.OnEvent("PLAYER_LEVEL_UP", bump)
 -- every skill-up (weapon skills too) fires this: a new state only when a skill line came or went
 local lastSkillSet
 ns.OnEvent("SKILL_LINES_CHANGED", function()
-    local sk = readSkills()
-    local set = skillSet(sk)
-    if set == lastSkillSet then
-        -- the ranks stay current in the kept options
-        if optsCache and optsGen == gen then optsCache.skills = sk end
-        return
-    end
+    local set = skillSet(QF.Skills())
+    if set == lastSkillSet then return end
     lastSkillSet = set
     bump()
 end)
@@ -891,20 +835,15 @@ function Q.OnLoaded(name)
 end
 ns.OnEvent("ADDON_LOADED", Q.OnLoaded)
 
-ns.RegisterSettings{ key = "quests", label = "Quests", order = 49, group = "dungeons", pages = { "quests", "dungeons" }, items = {
+-- the switch of the page; the dungeon quests' switches are Dungeons & Raids' (Gear/GroupQuests.lua, section
+-- Dungeon-Quests, F-253)
+ns.RegisterSettings{ key = "quests", label = "Quests", order = 49, group = "dungeons", pages = { "quests" }, items = {
     { key = "quests.enabled", type = "toggle", label = L["Quest-Seite"], default = true,
       tip = L["Alle Quests der Welt mit Status, Reihen, Belohnungen und Wegpunkt. Aus: die Questdaten werden beim nächsten Einloggen oder /reload nicht mehr geladen und belegen keinen Speicher."],
       onChange = function(v)
           if not v then index, indexData, listKey = nil, nil, nil end
           bump()
       end },
-    -- F-178: the group's quest state of a dungeon (Gear/GroupQuests.lua, D-110)
-    { key = "quests.groupShare", type = "toggle", label = L["Meinen Dungeon-Queststand mit der Gruppe teilen"], default = true,
-      tip = L["In einer Gruppe (nicht im Raid) sehen die anderen mit Amisia, welche Quests eines Dungeons du hast, abgeben kannst, erledigt hast oder noch brauchst. Aus: Amisia schickt nichts davon; was die anderen schicken, siehst du weiter."] },
-    -- F-134: the quest part of the page Dungeons and /amisia dungeon quests leave the done quests out
-    { key = "quests.hideDone", type = "toggle", label = L["Erledigte Dungeon-Quests ausblenden"], default = false,
-      onChange = function() if ns.Refresh then ns.Refresh() end end,
-      tip = L["Die Quest-Liste eines Dungeons (Seite Dungeons, Reiter Quests, und /amisia dungeon quests) lässt erledigte Quests weg. Gezählt werden weiter alle; Quests, die nicht mehr möglich sind, bleiben sichtbar. Auch als \"Erledigte ausblenden\" über der Liste."] },
 } }
 
 -- The page's window state: settings.questsPage (search, zone, show, chains, upgrades, mine,

@@ -209,7 +209,15 @@ assert(plain(card(1).name:GetText()) == "1. Hall of Thanes" and plain(card(2).na
 B.sorts.chain:Click()
 assert(B.next:GetText() == "Kette: 1. Hall of Thanes · 2. The Deadmines", B.next:GetText())
 assert(plain(card(2).name:GetText()) == "2. The Deadmines", plain(card(2).name:GetText()))
-assert(plain(card(2).sub:GetText()):match("Wert (%d+)$") == tostring(math.floor(chain[2].value + 0.5)), "the chain's value")
+-- the chain's value in the row's tooltip (F-251)
+do
+    local lines, realAdd = {}, GameTooltip.AddLine
+    GameTooltip.AddLine = function(_, text) lines[#lines + 1] = plain(text) end
+    card(2):GetScript("OnEnter")(card(2))
+    GameTooltip.AddLine = realAdd
+    local all = table.concat(lines, "|")
+    assert(all:match("Wert (%d+)") == tostring(math.floor(chain[2].value + 0.5)), "the chain's value: " .. all)
+end
 -- the rest without a place, by level (Ragefire Chasm at the client's level 13)
 assert(plain(card(3).name:GetText()) == "Ragefire Chasm" and plain(card(4).name:GetText()) == "Ruins of Lordaeron",
     "the rest without a place")

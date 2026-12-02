@@ -579,12 +579,35 @@ local function fillRow(r, row)
     r:Show()
 end
 
+-- Folded, the client's window frame cannot shrink to its title bar: its corners are higher than FOLD_H and
+-- the side edges turn over, far above and below the bar. So the folded window lies on a slim ground of its
+-- own (the tooltip's, as the layer window's bar), the frame comes back when it opens.
+local function foldLook(on)
+    if not F.NineSlice then return end
+    if not F.foldBack then
+        local ok, b = pcall(CreateFrame, "Frame", nil, F, "TooltipBackdropTemplate")
+        if not ok or not b then
+            b = CreateFrame("Frame", nil, F)
+            b.flat = W.Flat(b, 0.05, 0.05, 0.06, 0.95)
+        end
+        b:SetAllPoints(F)
+        b:SetFrameLevel(F:GetFrameLevel())
+        F.foldBack = b
+    end
+    F.foldBack:SetShown(on)
+    for _, key in ipairs({ "NineSlice", "Bg", "TopTileStreaks", "Inset" }) do
+        local part = F[key]
+        if part and part.SetShown then part:SetShown(not on) end
+    end
+end
+
 local function refresh()
     if not F or not F:IsShown() then return end
     readOwn()
     if F.SetTitle then F:SetTitle(GQ.Title()) end
     F.minBtn.tipFolded = folded()
     F.settings:SetShown(not folded())
+    foldLook(folded())
     if folded() then
         for _, r in ipairs(F.rows) do r:Hide() end
         F:SetHeight(S.FOLD_H)

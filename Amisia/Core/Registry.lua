@@ -31,8 +31,9 @@ ns.FOREVER = ns.GAME == "forever"
 ns.GAME_NAMES = { forever = "WoW Forever", tbc = "TBC Anniversary", era = "Classic Era" }
 
 -- The modules (F-202, D-130; F-228, D-158): "gear" (Amisia_Gear, Ausrüstung), "dungeons" (Amisia_Dungeons,
--- Dungeons & Raids), "talents" (Amisia_Talents, Talente). A module's first file (Gear/Module.lua,
--- Dungeons/Module.lua, Talents/Module.lua) marks it loaded in ns.MODULES (made by
+-- Dungeons & Raids), "talents" (Amisia_Talents, Talente), "quests" (Amisia_Quests, the page Quests, F-253,
+-- D-187; it needs Dungeons & Raids). A module's first file (Gear/Module.lua, Dungeons/Module.lua,
+-- Talents/Module.lua, Quests/Module.lua) marks it loaded in ns.MODULES (made by
 -- Locales/Locale.lua). The core uses a module's code only behind ns.HasModule or a check of the symbol
 -- itself, and the modules each other the same way (tools/modules.py checks it); a module that is not
 -- there is then simply missing, without an error. Ask in a function, not while the files load: a

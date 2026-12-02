@@ -61,6 +61,35 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du ohne Zurücksetzen hinaus- und wieder hineingehst, dann bleiben die Kills des Laufs stehen und die Kopie gleich.
 - Notiz: DECISIONS D-182. Keine Spec (klein). Ungewiss: ob die zoneUID der Kreaturen auf Forever je Kopie gleich bleibt und nach einem Zurücksetzen wechselt; das zeigt die Selbsttest-Zeile. Nicht auf Karten mehrerer Dungeons (Scharlachrotes Kloster, Blackrock Spire: D-106), nicht in Raids, nicht in der offenen Welt.
 
+### F-253 Quests als eigenes Modul "Amisia: Quests"
+- Version: 2.122.0
+- Status: gebaut
+- Prüfung: Wenn du nach dem Release am PC `tools/install_junctions.ps1` als Administrator ausgeführt und WoW ganz neu gestartet hast, dann steht in der AddOn-Liste "Amisia: Quests" mit Schriftrollen-Symbol, und es ist aus.
+- Prüfung: Wenn "Amisia: Quests" aus ist, dann fehlt die Seite Quests, Dungeons & Raids zeigt die Dungeon-Quests je Dungeon weiter (mit "erledigt / alle" in der Tabelle), und es kommt kein Lua-Fehler.
+- Prüfung: Wenn du in Einstellungen > Module "Quests" anhakst und neu lädst, dann steht die Seite Quests in Dungeons & Raids wie vorher, und Questgegenstände und Quest-Start-Fenster gehen wieder.
+- Prüfung: Wenn du dort "Dungeons & Raids" abhakst, dann steht neben "Quests" "braucht Dungeons & Raids", und nach dem Neuladen fehlen beide Seiten ohne Fehler.
+- Prüfung: Wenn du in Dungeons & Raids das Zahnrad öffnest, dann stehen "Meinen Dungeon-Queststand mit der Gruppe teilen" und "Erledigte Dungeon-Quests ausblenden" im Abschnitt "Dungeon-Quests" und haben ihren alten Stand.
+- Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 4, DECISIONS D-187: die Seite Quests, die Quest-Items mit ihrem Fenster, der Quest-Start und die Questdaten in `Amisia_Quests/`, beim ersten Start in der AddOn-Liste aus; die Dungeon-Quests bleiben bei Dungeons & Raids (`Gear/QuestFacts.lua`). Das Modul braucht Dungeons & Raids.
+
+### F-252 Ausrüstung übersichtlicher: Platz-Filter, alle Plätze nach Platz, "BiS"
+- Version: 2.122.0
+- Status: gebaut
+- Prüfung: Wenn du Ausrüstung > Ausrüstungsplaner öffnest, dann steht über der Liste rechts "Alle" und eine Reihe von 15 Platz-Symbolen (Kopf bis Distanz, ein Symbol für beide Ringe und eines für beide Schmuckstücke); das Symbol des gewählten Platzes hat einen Goldrand, die anderen sind blasser.
+- Prüfung: Wenn du das Symbol "Kopf" anklickst, dann zeigt die Liste nur Kopfteile, das beste trägt in seiner Zeile "BiS · Stufe N · <Quelle>", jede Zeile rechts den Zuwachs in Prozent (oder "angelegt", "neu"), das Symbol der Quellart und den Stern.
+- Prüfung: Wenn du "Alle" anklickst, dann steht über der Liste "Alle Plätze" und darunter je Platz ein Kopf mit seinem Symbol und Namen und die drei besten Items; ein Klick auf ein Item macht es zu deiner Wahl für diesen Platz.
+- Prüfung: Wenn du dort auf einen Kopf wie "Hände" oder auf einen Platz am Modell klickst, dann zeigt die Liste wieder nur diesen Platz mit "Deine Wahl" oben, und das bleibt nach `/reload` so.
+- Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 3, DECISIONS D-186. Der Kopf des Modells mit Name, Stufe und der Spezialisierung als Auswahl, die Plätze mit Qualitätsrand und das "+" neben einem Platz ohne Verzauberung gab es schon (F-149, D-80); neu sind der Platz-Filter, die Liste aller Plätze und "BiS". Gemerkt in `settings.bis.slotFilter`.
+
+### F-251 Dungeons und Raids als ruhigere Tabelle: Zugang, Quests, "NEU", Größe in Farbe
+- Version: 2.122.0
+- Status: gebaut
+- Prüfung: Wenn du Dungeons & Raids > Raids öffnest, dann stehen die Spalten Stufe, Größe, Zone, Zugang, Quests, Aktionen; Hyjal Summit und Barrow Deeps tragen hinter dem Namen die Plaketten "NEU" (grün) und "ab 09.12." (gold), Onyxia's Lair nur "ab 09.12.", und in der Stufenspalte steht "60" statt "ab 09.…".
+- Prüfung: Wenn du dort schaust, dann sind die Größe und der Gruppenkopf bei 10 grün, bei 20 blau, bei 40 lila, und rechts im Gruppenkopf steht "1 Raid".
+- Prüfung: Wenn du unter Dungeons Hall of Thanes und The Deadmines vergleichst, dann trägt Hall of Thanes "NEU" und unter Zugang ein Fragezeichen, The Deadmines keine Plakette und einen grünen Haken; unter Quests steht "erledigt / alle" wie "1 / 6" (grün, wenn alle erledigt sind).
+- Prüfung: Wenn du Onyxia's Lair ohne Drachenfeueramulett mit der Maus berührst, dann steht unter Zugang ein rotes X und im Tooltip "Zugang: es fehlt" mit dem Amulett, dazu die Upgrades, je Lauf und der Wert, die nicht mehr in der Zeile unter dem Namen stehen.
+- Prüfung: Wenn du auf den Spaltenkopf "Zugang" oder "Quests" klickst, dann sortiert die Tabelle danach (Pfeil hinter dem Kopf), ein zweiter Klick dreht die Richtung um.
+- Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 2, DECISIONS D-185. Die Zone kommt weiter nur vom Eingang in den Kartendaten: Hyjal Summit und Barrow Deeps haben im Client (1.60.1.71139) weder eine Zeile in `Map` noch einen Eingang, daher "-" (die Spec hatte "Mount Hyjal" angenommen). "NEU" heißt: Instanz-ID des Clients ab 2000 (Forevers eigene beginnen bei 2959, die alten enden unter 1000).
+
 ### F-250 Boss-Beute übersichtlicher: Stufe, Platz und Typ, Chance, Rezepte
 - Version: 2.121.0
 - Status: gebaut

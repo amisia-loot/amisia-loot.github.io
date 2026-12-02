@@ -185,6 +185,8 @@ assert(has(plain(row.name:GetText()), "Helm der Pest"), "the name")
 assert(has(row.name:GetText(), "ff0070dd"), "in its quality's colour")
 assert(has(plain(row.sub:GetText()), "Stufe 58") and (has(row.sub:GetText(), "Stratholme") or has(row.sub:GetText(), "Baron")),
     "level and source: " .. plain(row.sub:GetText()))
+-- the slot's best on the range: "BiS" first in its line (F-252), the second without
+assert(plain(row.sub:GetText()):find("^BiS · Stufe 58") and not has(plain(rowOf(406).sub:GetText()), "BiS"), plain(row.sub:GetText()))
 assert(has(plain(row.gain:GetText()), "%"), "the gain in percent: " .. plain(row.gain:GetText()))
 assert(row.src:IsShown() and row.src.atlas == "Dungeon", "the source's symbol: the dungeon mark")
 -- the symbol's tooltip says where a click goes; the click opens Stratholme at the Baron (F-157)
@@ -203,7 +205,36 @@ assert(row:GetHeight() == PL.ROW_H - 1 and row.frame._w == PL.ROW_ICON, "rows " 
 -- the list fills the right half down to the page's bottom
 local x0 = LW + PL.GAP
 assert(f.list.points.TOPLEFT.x == x0 and f.list:GetWidth() == NS.Theme.PAGE_W - x0 - NS.Theme.SCROLL_ROOM, "the right half")
-assert(f.list.rowCount == math.floor((NS.Theme.PAGE_H - 52) / PL.ROW_H), "rows to the bottom: " .. f.list.rowCount)
+-- the slot filter over it (F-252): a row and a gap lower, the rows to the page's bottom
+local LAY = NS.Theme.LAYOUT
+assert(f.list.points.TOPLEFT.y == f.top - LAY.ROW_H - LAY.GAP, "under the slot filter")
+assert(f.list.rowCount == math.floor((NS.Theme.PAGE_H - 52 - LAY.ROW_H - LAY.GAP) / PL.ROW_H), "rows to the bottom: " .. f.list.rowCount)
+
+---------------------------------------------------------------------------
+-- the slot filter (F-252): "Alle" and a symbol per slot group, the head's in gold; "Alle" lists every slot
+---------------------------------------------------------------------------
+assert(f.slotAll:IsShown() and not f.slotAll.on and #f.slotIcons == 15, "Alle and 15 symbols")
+local headIcon, fingerIcon
+for _, b in ipairs(f.slotIcons) do
+    if b.key == "HEAD" then headIcon = b elseif b.key == "FINGER1" then fingerIcon = b end
+end
+assert(headIcon.on and headIcon.edges[1]:IsShown() and not fingerIcon.on, "the chosen slot's symbol framed")
+assert(f.slotIcons[15].points.TOPLEFT.x + f.slotIcons[15]:GetWidth() <= NS.Theme.PAGE_W - NS.Theme.SCROLL_ROOM, "the symbols in the right half")
+f.slotAll:Click()
+assert(AmisiaDB.settings.bis.slotFilter == "all" and f.slotAll.on and not headIcon.on and f.title:GetText() == "Alle Plätze", "every slot")
+local heads, firstHead = 0, nil
+for _, e in ipairs(f.list.items) do
+    if e.slotHead then heads = heads + 1 firstHead = firstHead or e end
+end
+assert(heads == 15 and firstHead.slotHead == "HEAD" and f.list.items[2].id == 402 and f.list.items[2].pickSlot == "HEAD"
+    and f.list.items[3].id == 406, "the head's group first, its best under it: " .. ids())
+assert(plain(f.list.rows[1].name:GetText()) == "Kopf", "the group's head: " .. plain(f.list.rows[1].name:GetText()))
+f.list.rows[1]:Click()
+assert(AmisiaDB.settings.bis.slotFilter == nil and AmisiaDB.settings.bis.planSlot == "HEAD" and ids() == "pick,402,406", "the head alone again")
+fingerIcon:Click()
+assert(AmisiaDB.settings.bis.planSlot == "FINGER1" and fingerIcon.on, "the finger's symbol: the ring")
+headIcon:Click()
+assert(AmisiaDB.settings.bis.planSlot == "HEAD" and ids() == "pick,402,406", "back to the head")
 
 ---------------------------------------------------------------------------
 -- a click: the own pick of the slot, shown on the doll; again: lifted
@@ -335,7 +366,7 @@ assert(rowOf(405).src.texture == NS.Prof.ICONS.leatherworking, "the profession's
 assert(plain(rowOf(405).gain:GetText()) == "neu", "nothing worn: " .. plain(rowOf(405).gain:GetText()))
 d.slots.FEET:Click()
 assert(ids() == "pick,408", ids())
-assert(has(rowOf(408).name:GetText(), "!") and plain(rowOf(408).sub:GetText()) == "Quest: Endlich frei", plain(rowOf(408).sub:GetText()))
+assert(has(rowOf(408).name:GetText(), "!") and plain(rowOf(408).sub:GetText()) == "BiS · Quest: Endlich frei", plain(rowOf(408).sub:GetText()))
 -- the menu "Optionen": the weapon plan, the gear page's source switches, the play style; its tooltip why
 local otip = tipOf(function() f.optLink.scripts.OnEnter(f.optLink) end)
 assert(has(otip, "Waffen:") and has(otip, "Warum diese Gewichte") and has(otip, "Spielstil"), otip)
@@ -518,6 +549,11 @@ assert(has(plain(rowOf(420).name:GetText()), "Weltarmschiene  Weltdrop"), plain(
 assert(not has(plain(rowOf(421).name:GetText()), "Weltdrop"), "only the world drop is marked")
 local wtip = tipOf(function() rowOf(420).scripts.OnEnter(rowOf(420)) end)
 assert(has(wtip, "Epischer Weltdrop: fällt irgendwo zufällig, nicht gezielt zu farmen."), wtip)
+-- "BiS" never on a world drop (F-252): the waist's first suggestion is one, "BiS" goes to the second
+NS.ShowPlanner("suggest", nil, "WAIST")
+assert(not has(plain(rowOf(424).sub:GetText()), "BiS") and plain(rowOf(425).sub:GetText()):find("^BiS"),
+    plain(rowOf(424).sub:GetText()) .. " / " .. plain(rowOf(425).sub:GetText()))
+NS.ShowPlanner("suggest", nil, "WRIST")
 -- above the own level the same (ns.BisFor)
 f.all:Click()
 assert(ids() == "pick,421,420,422,407", "on 1 to 60: " .. ids())

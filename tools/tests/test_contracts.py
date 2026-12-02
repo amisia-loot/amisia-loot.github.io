@@ -333,7 +333,9 @@ def test_the_toc_loads_the_forever_parts_on_forever_only():
         targets = '16001, 20506, 11509' if module == 'core' else '16001'
         assert re.search(r'^## Interface: ' + targets + r'\s*$', toc, re.M), f'{module}: ## Interface: {targets}'
         assert '## AllowLoadGameType' not in toc, 'no TOC-wide load condition'
-        assert module == 'core' or re.search(r'^## Dependencies: Amisia\s*$', toc, re.M), f'{module} needs the core'
+        # a module needs the core and the modules modules.DEPENDS names (F-253: Quests needs Dungeons & Raids)
+        needs = ', '.join(['Amisia'] + [modules.FOLDERS[m] for m in modules.DEPENDS.get(module, ())])
+        assert module == 'core' or re.search(r'^## Dependencies: ' + needs + r'\s*$', toc, re.M), f'{module} needs {needs}'
         for line in toc.splitlines():
             if not line.strip() or line.startswith('#'):
                 continue
@@ -724,7 +726,7 @@ def test_every_decision_says_how_it_is_kept():
 
 def test_every_test_the_decisions_name_exists():
     text = read(DECISIONS)
-    named = re.findall(r'`((?:tools|tests|Amisia|Amisia_Gear|Amisia_Dungeons|Amisia_Talents|Amisia-Website)/[\w./-]+?)(?:::(\w+))?`', text)
+    named = re.findall(r'`((?:tools|tests|Amisia|Amisia_Gear|Amisia_Dungeons|Amisia_Talents|Amisia_Quests|Amisia-Website)/[\w./-]+?)(?:::(\w+))?`', text)
     assert named
     for path, func in named:
         full = os.path.join(ROOT, path)

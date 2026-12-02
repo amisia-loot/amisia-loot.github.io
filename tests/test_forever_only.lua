@@ -57,7 +57,9 @@ for part, text in pairs(tocs) do
     assert(#interface == 1 and interface[1] == want, part .. ": ## Interface: " .. table.concat(interface, "|"))
     assert(not text:find("AllowLoadGameType tbc", 1, true), part .. ": no TBC line")
     assert(not text:find("## AllowLoadGameType", 1, true), part .. ": no TOC-wide load condition")
-    assert(part == "core" or text:find("## Dependencies: Amisia\n", 1, true), part .. ": needs the core")
+    -- a module needs the core, Quests also Dungeons & Raids (F-253, D-187)
+    local needs = part == "quests" and "## Dependencies: Amisia, Amisia_Dungeons\n" or "## Dependencies: Amisia\n"
+    assert(part == "core" or text:find(needs, 1, true), part .. ": needs the core")
 end
 -- the Forever parts (D-57): exactly these load on Forever only, every other file on all three clients
 local FOREVER_FILES = { ["Core/Duels.lua"] = true, ["Core/SelfTestLayer.lua"] = true, ["Raid/Handover.lua"] = true, ["UI/GearDoll.lua"] = true,

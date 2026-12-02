@@ -44,9 +44,8 @@ end
 -- A raid's row (F-148): its name, the line under it (the run, "Hier bist du", "Empfohlen", the own
 -- raid ID, upgrades, gain per run and value); dim unless it fits now.
 local GREEN, GREY, ORANGE = "|cff4fd06a", T.GREY, T.ORANGE
-local VALUES = L["%d Upgrades · %s je Lauf · Wert %d"]
 local RTEXT = { here = L["Hier bist du"], tag = L["Empfohlen"], size = L["Größe"], level = L["Stufe"], zone = "Zone",
-    keys = L["Schlüssel"], act = L["Aktionen"], group = L["Raids für %d"], groupAny = "Raids",
+    access = L["Zugang"], quests = "Quests", act = L["Aktionen"], group = L["Raids für %d"], groupAny = "Raids",
     count = L["%d Raids"], one = L["1 Raid"] }
 local function raidTexts(e, ctx)
     local parts = {}
@@ -56,16 +55,31 @@ local function raidTexts(e, ctx)
     if ctx.recommended == e.key then parts[#parts + 1] = GREEN .. RTEXT.tag .. "|r" end
     local x = ownID(e)
     if x then parts[#parts + 1] = ORANGE .. L["ID bis %s"]:format(ns.Cal and ns.Cal.When(x.r) or date("%H:%M", x.r)) .. "|r" end
-    if e.computed then
-        parts[#parts + 1] = VALUES:format(e.upgrades, e.perRun > 0 and signed(e.perRun) or "0", math.floor(e.value + 0.5))
-    end
+    -- the upgrades, the gain per run and the value stand in the row's tooltip (F-251)
     return e.name, table.concat(parts, " · "), e.fit ~= "fit"
 end
 
--- The raids by size ("Raids für 20"), the smaller first.
+-- The raids by size ("Raids für 20"), the smaller first; the group in its size's colour (F-251).
+local SIZE_COLOR = T.DTABLE.SIZE
 local function sizeGroup(e)
     if not e.size then return "S0", RTEXT.groupAny, 999 end
-    return "S" .. e.size, RTEXT.group:format(e.size), e.size
+    return "S" .. e.size, RTEXT.group:format(e.size), e.size, SIZE_COLOR[e.size]
+end
+
+-- A raid's size in its colour, "-" without one.
+local function sizeCell(e)
+    if not e.size then return GREY .. "-|r" end
+    local c = SIZE_COLOR[e.size]
+    if not c then return tostring(e.size) end
+    return ("|cff%02x%02x%02x%d|r"):format(c[1] * 255, c[2] * 255, c[3] * 255, e.size)
+end
+
+-- A raid's level ("60") in the quest log's colours, the level cap's without one in the data; its
+-- opening day stands on the plaque behind the name (F-251).
+local function levelCell(e)
+    local t = J.levelText(e)
+    if t ~= GREY .. "-|r" then return t end
+    return (e.fit == "fit" and "|cffffff00" or GREY) .. tostring(e.min or ns.Gear.Cap()) .. "|r"
 end
 
 local function raidTip(self)
@@ -118,18 +132,23 @@ local function create(parent)
     -- detail
     local tctx
     tctx = { nameLabel = "Raid", cols = {
-            { key = "size", label = RTEXT.size },
             { key = "level", label = RTEXT.level },
+            { key = "size", label = RTEXT.size },
             { key = "zone", label = RTEXT.zone, justify = "LEFT" },
-            { key = "keys", label = RTEXT.keys, kind = "keys" },
+            { key = "access", label = RTEXT.access, kind = "access" },
+            { key = "quests", label = RTEXT.quests },
             { key = "act", label = RTEXT.act, kind = "act" } },
         texts = function(e) return raidTexts(e, tctx) end,
         cell = function(e, key)
-            if key == "size" then return e.size and tostring(e.size) or (GREY .. "-|r") end
-            if key == "level" then return (e.fit == "fit" and "|cffffff00" or GREY) .. fitText(e) .. "|r" end
+            if key == "size" then return sizeCell(e) end
+            if key == "level" then return levelCell(e) end
             if key == "zone" then return select(2, J.instanceZone(e.key)) or (GREY .. "-|r") end
+            if key == "quests" then return J.questCell(e.key) end
         end,
-        tip = raidTip,
+        tip = function(row)
+            raidTip(row)
+            J.addTableTip(row.item)
+        end,
         pick = function(e)
             state().raid = e.key
             view = "detail"
@@ -145,6 +164,11 @@ local function create(parent)
             size = function(e) return e.size or 0 end,
             level = function(e) return (e.min or 0) * 100 + (e.max or 0) end,
             zone = function(e) return select(2, J.instanceZone(e.key)) or "~" end,
+            access = function(e) return ({ ok = 1, unknown = 2, missing = 3 })[(J.accessOf(e.key))] end,
+            quests = function(e)
+                local done, all = J.questCount(e.key)
+                return all - done
+            end,
         } }
     B.table = J.buildTable(B, B.top, tctx)
     B.emptyGrid = B:Empty(nil, B.table)

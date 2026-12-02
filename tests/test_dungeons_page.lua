@@ -64,7 +64,22 @@ assert(r and plain(r.name:GetText()) == "Hall of Thanes" and plain(r.cells.level
 assert(r.cells.level:GetText():find("|cffffff00", 1, true), "fitting: yellow")
 assert(r.artFrame.edges[1].color[4] == 0.95 and has(r.sub:GetText(), "Empfohlen") and r.name.textColor[1] > 0.6, "chosen and recommended")
 local runText = ("%+d"):format(math.floor(nextE.perRun + 0.5))
-assert(has(plain(r.sub:GetText()), ("3 Upgrades · %s je Lauf · Wert %d"):format(runText, math.floor(nextE.value + 0.5))), r.sub:GetText())
+-- the values in the row's tooltip (F-251), not in its line
+assert(not has(plain(r.sub:GetText()), "Upgrades"), r.sub:GetText())
+do
+    local lines, realAdd = {}, GameTooltip.AddLine
+    GameTooltip.AddLine = function(_, text) lines[#lines + 1] = plain(text) end
+    r:GetScript("OnEnter")(r)
+    GameTooltip.AddLine = realAdd
+    local all = table.concat(lines, "|")
+    assert(has(all, ("3 Upgrades, je Lauf %s, Quests"):format(runText)) and has(all, ("Wert %d"):format(math.floor(nextE.value + 0.5)))
+        and has(all, "Zugang: unbekannt"), all)
+end
+-- F-251: Forever's own dungeon with "NEU", the quests done of all, the access
+assert(r.badges[1]:IsShown() and plain(r.badges[1].text:GetText()) == "NEU" and not r.badges[2]:IsShown(), "thanes: NEU")
+assert(plain(r.cells.quests:GetText()):match("^%d+ / %d+$"), r.cells.quests:GetText())
+assert(r.cells.access.texture == NS.Theme.DTABLE.ACCESS_TEX.unknown, "Forever's own without known keys: unknown")
+assert(not rows.deadmines.badges[1]:IsShown() and rows.deadmines.cells.access.texture == NS.Theme.DTABLE.ACCESS_TEX.ok, "the Deadmines: old, open")
 assert(nextE.once > 0, "the quests count into the value")
 r:GetScript("OnEnter")(r)
 r:GetScript("OnLeave")(r)
@@ -262,7 +277,7 @@ for _, view in ipairs({ "officer", "raider" }) do
     Lay.column(view .. " body", D.spec, D.next, D.why, D.table.head, D.table)
     Lay.fits(D.next); Lay.fits(D.why)
     for _, c in ipairs(D.table:Rows()) do
-        Lay.row(view .. " cells", c.art, c.cells.level, c.cells.zone, c.cells.keys, c.cells.quests)
+        Lay.row(view .. " cells", c.art, c.cells.level, c.cells.zone, c.cells.access, c.cells.quests)
         local _, right = Lay.span(c.cells.act)
         assert(right <= 590, "the action in the list's width: " .. right)
     end

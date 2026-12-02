@@ -5,6 +5,32 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(guildqueue): the folded guild queue window shows a clean title bar (F-227)
+
+    Folded, the window's frame stuck out far above and below its title bar. The folded window now lies on a
+    slim ground of its own; the frame comes back when it opens.
+
+- feat(quests): quests are a module of their own, off by default (F-253)
+
+    The page Quests, the quest items to clear away and the window of an item that starts a quest moved to the new
+    addon "Amisia: Quests" (folder Amisia_Quests), which needs Dungeons & Raids and is off after the update: switch
+    it on under Settings > Modules. Dungeons & Raids keeps the dungeon quests with their limits; their two settings
+    now stand in the section "Dungeon quests". The page Amisia versions shows the module by its own symbol.
+
+- feat(gear): slot filter and a list of every slot in the gear planner (F-252)
+
+    Over the planner's list a row of slot symbols picks the slot (one for both rings, one for both trinkets),
+    the chosen one framed in gold. "All" lists every slot with its three best items under a head; a click on the
+    head shows that slot alone. The best item of a slot on the level range carries "BiS" in its line.
+
+- feat(dungeons): calmer tables for Dungeons and Raids with access, quests and plaques (F-251)
+
+    The tables have the columns Access (a tick, a red cross with the missing key in the tooltip, or a question
+    mark for Forever's own instances whose keys are unknown) and Quests ("done / all"). Forever's own instances
+    carry a green "NEW" plaque behind their name, raids not yet open their opening day. Raid sizes and their groups
+    are coloured (10 green, 20 blue, 40 purple), the level column shows the level, and upgrades, gain per run and
+    value moved from the line under the name into the row's tooltip. "Raids open on 09.12.." lost its second dot.
+
 ## [v2.121.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.121.0) (2026-12-02)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.120.0...v2.121.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

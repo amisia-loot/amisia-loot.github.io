@@ -115,6 +115,14 @@ C(K, "STUB.combat = false")
 ---------------------------------------------------------------------------
 -- the resend every 75 s, with the window closed too
 ---------------------------------------------------------------------------
+-- folded to its title bar: the client's frame (its corners higher than the bar) gives way to a slim ground,
+-- and comes back when it opens
+C(V, "NS.GuildQueue.Fold(true)")
+assert(C(V, "AmisiaGuildQueue:GetHeight() == 30 and AmisiaGuildQueue.foldBack:IsShown() and not AmisiaGuildQueue.NineSlice:IsShown()"),
+    "folded: the slim ground, not the frame")
+C(V, "NS.GuildQueue.Fold(false)")
+assert(C(V, "AmisiaGuildQueue:GetHeight() > 30 and not AmisiaGuildQueue.foldBack:IsShown() and AmisiaGuildQueue.NineSlice:IsShown()"),
+    "open: the frame again")
 C(V, "AmisiaGuildQueue:Hide()")
 assert(C(V, "NS.GuildQueue.Shown()") == false)
 BUS.tick(2)

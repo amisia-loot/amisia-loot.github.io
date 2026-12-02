@@ -64,9 +64,9 @@ assert(AmisiaDB.settings.window.section == "map", "remembered")
 
 -- the side bar under "Einstellungen": the tabs in the main window's order, "Allgemein" last (D-166; A to Z
 -- by name before, F-200), the chosen one open (the map's section in Dungeons & Raids since D-73; the data
--- collecting "Drop-Daten" and "Quellen-Sammler" in Allgemein since D-166)
+-- collecting "Drop-Daten" and "Quellen-Sammler" in Allgemein since D-166; "Dungeon-Quests" since F-253)
 local nav = navShown()
-assert(has(nav, "settings gear dungeons -map -quests -runtimes -dungeonbar -questitems prof talents raid guild amisia"), nav)
+assert(has(nav, "settings gear dungeons -map -quests -dungeonquests -runtimes -dungeonbar -questitems prof talents raid guild amisia"), nav)
 for _, e in ipairs(F.navOrder) do
     if e.entry.kind == "group" and e.entry.key == "guild" then e.button:Click() break end
 end

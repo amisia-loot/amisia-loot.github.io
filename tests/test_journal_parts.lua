@@ -129,18 +129,19 @@ NS.DungeonQuestWaypoint = function(qid, open, what) said = { qid, open, what } r
 A.rows[2]:Click()
 NS.DungeonQuestWaypoint = keepWay
 assert(said and said[1] == 1 and said[2] == true and said[3] == "accept", "the step's waypoint")
--- the row shows the key in its column, grey while it is missing (when the client knows its icon)
-if C_Item.GetItemIconByID and C_Item.GetItemIconByID(7146) then
-    B.back:Click()
-    local card = B.table:RowOf("thanes")
-    assert(card.cells.keys:GetText():find(":110:110:110|t", 1, true), tostring(card.cells.keys:GetText()))
-    NS.ShowDungeon("thanes")
-end
--- the key in the bags: green
+-- the row's access column (F-251): the red cross while the needed key is missing
+local ACC = NS.Theme.DTABLE.ACCESS_TEX
+B.back:Click()
+assert(B.table:RowOf("thanes").cells.access.texture == ACC.missing, "the key missing: the cross")
+NS.ShowDungeon("thanes")
+-- the key in the bags: green, the tick in the table
 local keepCount = C_Item.GetItemCount
 C_Item.GetItemCount = function(id) return id == 7146 and 1 or 0 end
 NS.Refresh()
 assert(A.rows[1].state:GetText():find("vorhanden", 1, true), "the key is there")
+B.back:Click()
+assert(B.table:RowOf("thanes").cells.access.texture == ACC.ok, "the key there: the tick")
+NS.ShowDungeon("thanes")
 C_Item.GetItemCount = keepCount
 -- the part is kept; a dungeon without keys falls back to Übersicht
 assert(AmisiaDB.settings.bis.dpart == "access")

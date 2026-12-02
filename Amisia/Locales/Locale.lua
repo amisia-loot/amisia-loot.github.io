@@ -8,7 +8,7 @@
 -- Loading (D-128, D-130): the client runs an addon's files first and loads its SavedVariables after
 -- them, but most files translate texts while they load. So this file, the first of the core's TOC, runs
 -- at once; every other file puts its body in ns.Load(function() ... end). Amisia is a core (this addon)
--- and its modules (F-228, D-158: Amisia_Gear, Amisia_Dungeons, Amisia_Talents; the raid part is the core's), addons of their own
+-- and its modules (F-228, D-158: Amisia_Gear, Amisia_Dungeons, Amisia_Talents; F-253, D-187: Amisia_Quests; the raid part is the core's), addons of their own
 -- that load right after it and share its namespace (their Module.lua). This file runs the bodies once
 -- AmisiaDB (and with it the chosen language) is there and every module that will load has loaded its
 -- files: core, then each module, each in TOC order; then the core's own ADDON_LOADED (ns.CoreLoaded). A body that fails stops only itself, as
@@ -64,15 +64,17 @@ end
 _G.AmisiaCore = ns
 -- the core's addon name: the ADDON_LOADED the handlers of every part wait for (ns.CoreLoaded)
 ns.ADDON = ADDON
--- the modules whose files are loaded: { gear = true, dungeons = true, talents = true } (ns.HasModule,
+-- the modules whose files are loaded: { gear = true, dungeons = true, talents = true, quests = true } (ns.HasModule,
 -- Core/Registry.lua)
 ns.MODULES = {}
 -- the modules' addons in load order (each module's TOC names the ones before it as optional
 -- dependencies, so the client loads them in this order); all load on WoW Forever only
 ns.MODULE_ADDONS = { { key = "gear", addon = "Amisia_Gear", forever = true },
                      { key = "dungeons", addon = "Amisia_Dungeons", forever = true },
-                     { key = "talents", addon = "Amisia_Talents", forever = true } }
-local PARTS = { core = 1, gear = 2, dungeons = 3, talents = 4 }
+                     { key = "talents", addon = "Amisia_Talents", forever = true },
+                     -- F-253, D-187: needs Dungeons & Raids (its TOC's Dependencies)
+                     { key = "quests", addon = "Amisia_Quests", forever = true, needs = "dungeons" } }
+local PARTS = { core = 1, gear = 2, dungeons = 3, talents = 4, quests = 5 }
 -- the addons that were modules once and are the core's now (F-228: Amisia_Raid): a folder left over
 -- from an update by hand loads its files a second time; their bodies never run (ns.LoadPart), and
 -- Core/Modules.lua says to delete the folder (ns.OLD_MODULES_LOADED)
@@ -178,7 +180,12 @@ local function modulesToCome()
     local out = {}
     for _, m in ipairs(ns.MODULE_ADDONS) do
         local here = not m.forever or (_G.WOW_PROJECT_CAMELOT ~= nil and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_CAMELOT)
-        if here and willLoad(m.addon) then out[m.addon] = true end
+        -- a module that needs another loads only with it (F-253; the client says so too, as not loadable)
+        local need = true
+        for _, n in ipairs(m.needs and ns.MODULE_ADDONS or {}) do
+            if n.key == m.needs then need = out[n.addon] == true end
+        end
+        if here and need and willLoad(m.addon) then out[m.addon] = true end
     end
     return out
 end

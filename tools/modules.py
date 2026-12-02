@@ -7,25 +7,30 @@ static check that the core never needs a module and the modules need each other 
 
 The parts, each an addon folder of its own with its TOC (F-202, D-130; F-228, D-158): "core" (Amisia/,
 with the raid part, professions, the guild's Forever pages and the collecting), "gear" (Amisia_Gear/,
-Ausrüstung), "dungeons" (Amisia_Dungeons/, Dungeons & Raids) and "talents" (Amisia_Talents/, Talente). A
-file belongs to the part whose folder holds it. A module may use the core freely; the core may use no
-module; the modules may use each other only guarded. The rules of the check are in check() below;
-tools/tests/test_module_deps.py runs it.
+Ausrüstung), "dungeons" (Amisia_Dungeons/, Dungeons & Raids), "talents" (Amisia_Talents/, Talente) and
+"quests" (Amisia_Quests/, the page Quests, F-253, D-187). A file belongs to the part whose folder holds it.
+A module may use the core freely and the modules it needs (DEPENDS: Quests needs Dungeons & Raids); the
+core may use no module; the modules may use each other otherwise only guarded. The rules of the check
+are in check() below; tools/tests/test_module_deps.py runs it.
 """
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PARTS = ('core', 'gear', 'dungeons', 'talents')
+PARTS = ('core', 'gear', 'dungeons', 'talents', 'quests')
 # the order in which the client loads the parts and their bodies run (the core, then the modules)
 ORDER = {m: i for i, m in enumerate(PARTS)}
 # the addon folder of each part, with its TOC <folder>.toc at its root
-FOLDERS = {'core': 'Amisia', 'gear': 'Amisia_Gear', 'dungeons': 'Amisia_Dungeons', 'talents': 'Amisia_Talents'}
+FOLDERS = {'core': 'Amisia', 'gear': 'Amisia_Gear', 'dungeons': 'Amisia_Dungeons', 'talents': 'Amisia_Talents',
+           'quests': 'Amisia_Quests'}
+# the modules another module needs (its TOC's ## Dependencies besides the core, F-253, D-187): the client loads
+# it only with them, so it may use their code without a guard
+DEPENDS = {'quests': ('dungeons',)}
 # the first file of each part's TOC: the core's makes the namespace (_G.AmisiaCore), a module's points
 # its own at it (Gear/Module.lua etc., F-202, D-130)
 FIRST_FILE = {'core': 'Locales/Locale.lua', 'gear': 'Gear/Module.lua', 'dungeons': 'Dungeons/Module.lua',
-              'talents': 'Talents/Module.lua'}
+              'talents': 'Talents/Module.lua', 'quests': 'Quests/Module.lua'}
 # where each generated Data/* file stands (tools/build_*.py write there, F-228, D-158): data more than one
 # part reads is the core's (Forever only, behind its camelot mark)
 DATA_HOME = {
@@ -34,7 +39,7 @@ DATA_HOME = {
     'RaidBuffData.lua': 'core', 'GearWeights.lua': 'core',
     'BisData.lua': 'core', 'DungeonQuestData.lua': 'core',   # dungeon facts, drop stock, quests: core and modules read them
     'GearNoSource.lua': 'gear', 'EnchantData.lua': 'gear',
-    'QuestData.lua': 'dungeons', 'QuestItemData.lua': 'dungeons',
+    'QuestData.lua': 'quests', 'QuestItemData.lua': 'quests',   # F-253, D-187: the module Quests'
     'MapData.lua': 'dungeons', 'DungeonArt.lua': 'dungeons',
     'TalentData.lua': 'talents',
     'WhatsNew.lua': 'core',   # the news after an update (F-236, tools/build_whatsnew.py): every client, no camelot mark
@@ -125,8 +130,9 @@ def files_by_module():
 
 
 def may_use(user, owner):
-    """Whether a file of part user may use a symbol of part owner without a guard."""
-    return owner == user or owner == 'core'
+    """Whether a file of part user may use a symbol of part owner without a guard: its own, the core's and
+    those of the modules it needs (DEPENDS)."""
+    return owner == user or owner == 'core' or owner in DEPENDS.get(user, ())
 
 
 # ---------------------------------------------------------------------------

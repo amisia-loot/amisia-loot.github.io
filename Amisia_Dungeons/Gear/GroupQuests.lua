@@ -759,4 +759,17 @@ function GQ._reset()
     logReady = false
 end
 function GQ._state() return { members = members, pending = pending, askWant = askWant, watched = watched, lastSent = lastSent } end
+
+-- The section "Dungeon-Quests" (F-253, D-187): the switches of the dungeon quests, which stood in the section
+-- Quests until the page Quests went into the module Amisia_Quests; their keys stay (quests.*), so what was set
+-- holds.
+ns.RegisterSettings{ key = "dungeonquests", label = L["Dungeon-Quests"], order = 50, group = "dungeons", pages = { "dungeons" }, items = {
+    -- F-178: the group's quest state of a dungeon (this file, D-110)
+    { key = "quests.groupShare", type = "toggle", label = L["Meinen Dungeon-Queststand mit der Gruppe teilen"], default = true,
+      tip = L["In einer Gruppe (nicht im Raid) sehen die anderen mit Amisia, welche Quests eines Dungeons du hast, abgeben kannst, erledigt hast oder noch brauchst. Aus: Amisia schickt nichts davon; was die anderen schicken, siehst du weiter."] },
+    -- F-134: the quest part of the page Dungeons and /amisia dungeon quests leave the done quests out
+    { key = "quests.hideDone", type = "toggle", label = L["Erledigte Dungeon-Quests ausblenden"], default = false,
+      onChange = function() if ns.Refresh then ns.Refresh() end end,
+      tip = L["Die Quest-Liste eines Dungeons (Seite Dungeons, Reiter Quests, und /amisia dungeon quests) lässt erledigte Quests weg. Gezählt werden weiter alle; Quests, die nicht mehr möglich sind, bleiben sichtbar. Auch als \"Erledigte ausblenden\" über der Liste."] },
+} }
 end)

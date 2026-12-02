@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: Amisia: Quests
+## Title-deDE: Amisia: Quests
+## Notes: Amisia's quest module, WoW Forever only: every quest of the world with its state, chain, rewards and waypoint (the page Quests), the quest items to clean up and the quest start. Needs Amisia and Amisia: Dungeons & Raids.
+## Notes-deDE: Quest-Modul von Amisia, nur WoW Forever: alle Quests der Welt mit Status, Reihe, Belohnungen und Wegpunkt (die Seite Quests), die Questgegenstände zum Aufräumen und der Quest-Start. Braucht Amisia und Amisia: Dungeons & Raids.
+## Author: mrvulo
+## Version: 2.121.0
+## Category: VuloUI
+## IconTexture: Interface\AddOns\Amisia\Media\Icons\Amisia_Quests
+## Dependencies: Amisia, Amisia_Dungeons
+## DefaultState: disabled
+## OptionalDeps: Amisia_Gear, Amisia_Talents
+## X-License: GPL-3.0
+
+Quests\Module.lua
+Locales\enUS_quests.lua
+Data\QuestData.lua
+Data\QuestItemData.lua
+Gear\Quests.lua
+Gear\QuestItems.lua
+Gear\QuestItemsWindow.lua
+Gear\QuestStart.lua
+UI\Pages\Quests.lua

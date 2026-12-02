@@ -86,6 +86,10 @@ assert(not mo.dot:IsShown(), "offline: no mark")
 assert(mo.mods[3]:IsShown(), "before 2.104.0 a g is every module")
 local _, me = row("Vuloo")
 assert(me.ver:GetText() == own and me.dot:IsShown())
+-- the own row: every module, Quests (no tab of its own, F-253) by its page's symbol, fourth
+assert(me.mods[4]:IsShown() and me.mods[4].texture == T.VERSIONS.MOD_ART.quests.file, "Quests fourth")
+assert(T.VERSIONS.COLS[3][1] == "mods" and 4 * T.VERSIONS.MOD_ICON + 3 * T.VERSIONS.MOD_GAP <= T.VERSIONS.COLS[3][3],
+    "four symbols fit the column")
 -- the members without a hello: grey, "nichts gehört" (nobody asked yet)
 local lia, li = row("Lia")
 assert(li.dot:IsShown() and has(li.name:GetText(), T.GREY) and has(li.ver:GetText(), "-"))

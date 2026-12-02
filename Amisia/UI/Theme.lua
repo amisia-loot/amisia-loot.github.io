@@ -369,12 +369,14 @@ T.CALLS = {
 -- the page Amisia-Versionen (UI/Pages/Versions.lua, tab Gilde, F-237): the head row (the filters as text tabs, the
 -- links "Raid fragen" and "Gilde fragen"), the summary line and the line of a newer version, the column heads, then
 -- the list down to the footer (at least ROWS rows of ROW_H: 26 + 2 x 20 + 18 + 18 x 20 + 20 = 464 of 478).
--- The name with the client's online mark before it; the modules as the tabs' symbols (T.TAB_ICONS).
+-- The name with the client's online mark before it; the modules as the tabs' symbols (T.TAB_ICONS), Quests,
+-- which has no tab, as its page's (F-253): four side by side fill the column (4 x 12 + 3 x 2 = 54).
 T.VERSIONS = {
     ROWS = 18, ROW_H = 20,
     DOT = 12, DOT_X = 4,                           -- the online mark (the friends list's), from the row's left edge
     ONLINE_ICON = "Interface\\FriendsFrame\\StatusIcon-Online",
-    MOD_ICON = 14, MOD_GAP = 3,                    -- a module's symbol and the room between two
+    MOD_ICON = 12, MOD_GAP = 2,                    -- a module's symbol and the room between two
+    MOD_ART = { quests = own("quests") },          -- a module without a tab of its own
     -- the columns: key, x, width on the list (the name's text starts at NAME_X, after the mark)
     COLS = { { "name", 20, 136 }, { "ver", 160, 60 }, { "mods", 224, 54 }, { "lang", 282, 76 }, { "view", 362, 70 },
         { "where", 436, 44 }, { "last", 484, 100 } },
@@ -453,11 +455,22 @@ T.LOOTTOAST = {
 -- under it from NAME_X; the columns right of the name WIDTH wide each, GAP apart, the last at the
 -- list's right end; the name takes the rest. A level range's group row: the quest log's plus or minus
 -- (SIGN square at SIGN_X), its name from GROUP_X, the count at the right. The territory's crest SIDE
--- square, a key's icon KEY square, the action's button ACT square. MIN_ROWS rows at least.
+-- square, the action's button ACT square. MIN_ROWS rows at least.
+-- F-251: a row without a line under the name keeps the name in the middle; the plaques behind the
+-- name ("NEU", "ab 09.12.") BADGE_H high with BADGE_PAD inside, BADGE_GAP apart (NEW: Forever's own
+-- instances, NEW_BG/NEW_EDGE; DAY: the opening day, DAY_BG/DAY_EDGE); the access mark ACCESS square
+-- (the ready check's tick, cross and question mark); a raid's size and its group's name in the colour
+-- of SIZE (10 green, 20 blue, 40 purple: the item qualities'), else gold.
 T.DTABLE = {
     ROW_H = 38, ART_X = 2, ART_W = 84, ART_H = 32, NAME_X = 92, NAME_Y = 8, SUB_Y = -9, GAP = 6, MIN_ROWS = 4,
-    SIGN = 14, SIGN_X = 6, GROUP_X = 26, SIDE = 22, KEY = 16, ACT = 22,
-    WIDTH = { level = 50, side = 42, zone = 100, keys = 50, quests = 46, act = 44, size = 50 },
+    SIGN = 14, SIGN_X = 6, GROUP_X = 26, SIDE = 22, ACT = 22, ACCESS = 16,
+    WIDTH = { level = 50, side = 42, zone = 100, access = 50, quests = 54, act = 44, size = 46 },
+    BADGE_H = 15, BADGE_PAD = 5, BADGE_GAP = 5,
+    NEW_BG = { 0.10, 0.30, 0.10, 0.95 }, NEW_EDGE = { 0.31, 0.82, 0.42, 0.9 }, NEW_TEXT = { 0.55, 1, 0.55 },
+    DAY_BG = { 0.25, 0.18, 0.05, 0.95 }, DAY_EDGE = { 1, 0.82, 0, 0.8 }, DAY_TEXT = { 1, 0.82, 0 },
+    ACCESS_TEX = { ok = "Interface\\RaidFrame\\ReadyCheck-Ready", missing = "Interface\\RaidFrame\\ReadyCheck-NotReady",
+        unknown = "Interface\\RaidFrame\\ReadyCheck-Waiting" },
+    SIZE = { [10] = { 0.12, 1, 0 }, [20] = { 0.25, 0.6, 1 }, [40] = { 0.73, 0.4, 1 } },
     GROUP_BG = { 0.18, 0.13, 0.07, 0.9 }, EDGE = 0.45, HERE = { 0.31, 0.82, 0.42 },
 }
 
@@ -986,6 +999,11 @@ T.PLANNER = {
     GAIN_W = 52, SRC = 18, STAR = 16, END = 6,
     MIN_ROWS = 4,
     RANK_N = 40,          -- the suggestions of a slot at most (the slot's ranking)
+    -- the slot filter over the list (F-252): "Alle" and a symbol per slot (one for both rings, one
+    -- for both trinkets), each SLOTS_ICON square at most (SLOTS_MIN at least, smaller in a narrow
+    -- window) SLOTS_GAP apart, the chosen one in a gold frame, the others dimmed to SLOTS_DIM; the list
+    -- one row (and a gap) lower; with "Alle" the list by slot, ALL_N items each
+    SLOTS_ICON = 20, SLOTS_MIN = 12, SLOTS_GAP = 2, SLOTS_DIM = 0.55, ALL_N = 3,
     QUEST_MARK = "|cffffd100!|r",          -- after the name of a quest reward
     STAR_OFF = { 0.42, 0.42, 0.42 },       -- the star of an item not on the wish list
     STAR_ATLAS = "auctionhouse-icon-favorite", STAR_FILE = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",

@@ -552,4 +552,9 @@ L["Steht schon im anderen Platz."] = "Already in the other slot."
 L["Kein Platz ohne eigene Wahl."] = "No slot without your own pick."
 L["Vorlage \"%s\": nichts gesetzt, deine Wahlen bleiben."] = "Template \"%s\": nothing set, your picks stay."
 L["Passt nicht: %s"] = "Does not fit: %s"
+-- UI/Pages/Planner.lua: the slot filter and the list of every slot (F-252)
+L["Alle Plätze"] = "All slots"
+L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz: nur seine Vorschläge."] = "The best items of every slot, by slot. Click a slot: only its suggestions."
+L["Keine Vorschläge auf dieser Stufe."] = "No suggestions at this level."
+L["Klick: nur dieser Platz, mit allen Vorschlägen."] = "Click: this slot only, with all suggestions."
 end)

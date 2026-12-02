@@ -198,7 +198,7 @@ ns.VersionsSummaryText = summaryText
 ---------------------------------------------------------------------------
 -- What a row shows
 ---------------------------------------------------------------------------
-local MOD_NAMES = { gear = L["Ausrüstung"], dungeons = L["Dungeons & Raids"], talents = L["Talente"] }
+local MOD_NAMES = { gear = L["Ausrüstung"], dungeons = L["Dungeons & Raids"], talents = L["Talente"], quests = L["Quests##Modul"] }
 
 local function lastText(at)
     if type(at) ~= "number" then return "-" end
@@ -289,7 +289,7 @@ local function buildRow(row)
     -- the modules: the symbols of their tabs, side by side
     local mx = colOf("mods")[2]
     row.mods = {}
-    for i = 1, 3 do
+    for i = 1, 4 do
         local t = row:CreateTexture(nil, "ARTWORK")
         t:SetSize(V.MOD_ICON, V.MOD_ICON)
         t:SetPoint("LEFT", mx + (i - 1) * (V.MOD_ICON + V.MOD_GAP), 0)
@@ -316,7 +316,7 @@ local function fillRow(row, r)
     row.ver:SetText(versionText(r))
     if ns.FOREVER then
         for i, k in ipairs(r.mods or {}) do
-            local art = T.TAB_ICONS[k]
+            local art = V.MOD_ART[k] or T.TAB_ICONS[k]
             local t = row.mods[i]
             if t and art and art.file then
                 t:SetTexture(art.file)

@@ -17,7 +17,7 @@ assert(NS.ModuleInfo("raid") == nil, "the raid part is the core's (F-228)")
 assert(gear.installed and gear.enabled and gear.loaded and gear.here and gear.version == V and gear.addon == "Amisia_Gear")
 assert(NS.ModuleStateText(gear) == "an")
 assert(#NS.ModuleProblems() == 0, "a full install: nothing to say")
-assert(NS.VersionModules() == "rgdt")
+assert(NS.VersionModules() == "rgdtq")
 
 -- the section: in "Allgemein", one row per module, stores nothing
 local found
@@ -38,6 +38,9 @@ assert(gr.label:GetText() == "Ausrüstung", gr.label:GetText())
 assert(rows["modules.dungeons"] and rows["modules.dungeons"].label:GetText() == "Dungeons & Raids")
 assert(rows["modules.talents"] and rows["modules.talents"].label:GetText() == "Talente")
 assert(rows["modules.dungeons"].control:GetChecked() and rows["modules.talents"].control:GetChecked())
+-- F-253 (D-187): Quests, a module that needs Dungeons & Raids
+local qr = rows["modules.quests"]
+assert(qr and qr.label:GetText() == "Quests" and qr.control:GetChecked() and qr.hint:GetText() == "", "the quests row")
 assert(gr.control:GetChecked(), "checked: on")
 assert(gr.hint:GetText() == "", "nothing to add")
 assert(AmisiaDB.settings.modules == nil, "no AmisiaDB key")
@@ -66,6 +69,7 @@ assert(msgsWith("Amisia (Kern) · " .. V .. " · an") == 1, table.concat(STUB.me
 assert(msgsWith("Ausrüstung (Amisia_Gear) · " .. V .. " · aus nach /reload") == 1, table.concat(STUB.messages, "\n"))
 assert(msgsWith("Dungeons & Raids (Amisia_Dungeons) · " .. V .. " · an") == 1)
 assert(msgsWith("Talente (Amisia_Talents) · " .. V .. " · an") == 1)
+assert(msgsWith("Quests (Amisia_Quests) · " .. V .. " · an") == 1)
 SlashCmdList.AMISIA("modules")
 assert(msgsWith("Amisia (Kern)") == 2, "the English word works too")
 -- back on: what runs now, no question
@@ -115,4 +119,9 @@ A.EnableAddOn, A.DisableAddOn = en, dis
 assert(NS.SetModuleEnabled("nix", true) == nil)
 NS.MODULES.gear = true
 NS.OLD_MODULES_LOADED.Amisia_Raid = nil
+-- Dungeons & Raids switched off: the quests row says what it needs
+STUB.addons.Amisia_Dungeons.enabled = false
+NS.ShowSettingsSection("modules")
+assert(qr.hint:GetText():find("braucht Dungeons & Raids", 1, true), qr.hint:GetText())
+STUB.addons.Amisia_Dungeons.enabled = nil
 print("modules ok")

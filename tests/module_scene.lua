@@ -6,9 +6,18 @@
 -- without the main window (help, minimap menu, search, events, timers). A Lua error fails the test.
 -- Load with dofile(ADDON_DIR .. "/../tests/module_scene.lua")(missing), missing a module's key ("gear").
 return function(missing)
-    assert(not NS.HasModule(missing), "the module is left out: " .. missing)
+    -- the module left out and those that need it (F-253: Quests needs Dungeons & Raids, the client loads
+    -- it only with it)
+    local gone = { [missing] = true }
     for _, m in ipairs(NS.MODULE_ADDONS) do
-        if m.key ~= missing then assert(NS.HasModule(m.key), "the other modules are there: " .. m.key) end
+        if m.needs and gone[m.needs] then gone[m.key] = true end
+    end
+    for _, m in ipairs(NS.MODULE_ADDONS) do
+        if gone[m.key] then
+            assert(not NS.HasModule(m.key), "the module is left out: " .. m.key)
+        else
+            assert(NS.HasModule(m.key), "the other modules are there: " .. m.key)
+        end
     end
     local S = dofile(ADDON_DIR .. "/../tests/ui_scene.lua")
     S.setup()
@@ -25,13 +34,13 @@ return function(missing)
         end
         for _, st in ipairs(S.STATES) do
             local p = NS.Panel(st.page)
-            if p and NS.Visible(p) and st.module ~= missing then
+            if p and NS.Visible(p) and not gone[st.module] then
                 st.open()
                 STUB.tick(1)
             end
         end
         for _, w in ipairs(S.WINDOWS) do
-            if w.view == view and w.module ~= missing then
+            if w.view == view and not gone[w.module] then
                 local f = w.open()
                 if type(f) == "table" and f.Hide then f:Hide() end
                 STUB.tick(1)
@@ -40,11 +49,11 @@ return function(missing)
     end
     -- the pages of the module that is not there are not registered; the core's and the others' are
     local mine = { core = { "raids", "rolls", "awards", "softres", "lineup", "bank", "professions", "tools", "duels" },
-                   gear = { "gear", "planner" }, dungeons = { "dungeons", "raidjournal", "quests", "map" },
-                   talents = { "talents" } }
+                   gear = { "gear", "planner" }, dungeons = { "dungeons", "raidjournal", "map" },
+                   talents = { "talents" }, quests = { "quests" } }
     for part, keys in pairs(mine) do
         for _, key in ipairs(keys) do
-            if part == missing then
+            if gone[part] then
                 assert(NS.Panel(key) == nil, "a page of the missing module: " .. key)
             else
                 assert(NS.Panel(key) ~= nil, "a page of " .. part .. " is missing: " .. key)

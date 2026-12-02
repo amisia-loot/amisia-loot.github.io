@@ -11,7 +11,8 @@ local L = ns.L
 
 local NOTE_AFTER = 8   -- seconds after the login: the chat is there and the login's lines have passed
 
-local MODULE_NAME = { gear = L["Ausrüstung##Modul"], dungeons = L["Dungeons & Raids##Modul"], talents = L["Talente##Modul"] }
+local MODULE_NAME = { gear = L["Ausrüstung##Modul"], dungeons = L["Dungeons & Raids##Modul"], talents = L["Talente##Modul"],
+    quests = L["Quests##Modul"] }
 
 -- The client's function: C_AddOns on every client of Amisia, the old global as fallback.
 local function api(key)
@@ -203,10 +204,15 @@ local function fillRow(key)
         r.control:SetChecked(usable and info.enabled)
         if r.control.SetEnabled then r.control:SetEnabled(usable) end
         local hint = ""
+        local m = moduleOf(key)
+        local need = m and m.needs and ns.ModuleInfo(m.needs)
         if not info.here then
             hint = L["nur auf WoW Forever"]
         elseif not info.installed then
             hint = L["nicht installiert"]
+        elseif need and not need.enabled then
+            -- the client loads it only with the module it needs (F-253: Quests needs Dungeons & Raids)
+            hint = L["braucht %s"]:format(ns.ModuleName(m.needs))
         elseif info.enabled ~= info.loaded then
             hint = L["gilt nach dem Neuladen"]
         elseif info.version and info.version ~= ns.VERSION then
@@ -223,10 +229,13 @@ ns.RegisterSettings{ key = "modules", label = L["Module"], order = 86, group = "
       tip = L["Das Modul Amisia: Ausrüstung (Ordner Amisia_Gear, nur WoW Forever): Ausrüstungsplaner, Ausrüstung mit Sets und Ruf, Wertung, Verzauberungen, Ziele und Wünsche. Schaltet das Addon für diesen Charakter an oder aus; gilt nach dem Neuladen."],
       build = buildRow("gear"), fill = fillRow("gear") },
     { key = "modules.dungeons", type = "custom", label = ns.ModuleName("dungeons"),
-      tip = L["Das Modul Amisia: Dungeons & Raids (Ordner Amisia_Dungeons, nur WoW Forever): Dungeons, Raids, Quests, Karte, Routen, Läufe und Speedrun-Timer. Ohne das Modul Ausrüstung ohne Upgrades. Schaltet das Addon für diesen Charakter an oder aus; gilt nach dem Neuladen."],
+      tip = L["Das Modul Amisia: Dungeons & Raids (Ordner Amisia_Dungeons, nur WoW Forever): Dungeons, Raids, Dungeon-Quests, Karte, Routen, Läufe und Speedrun-Timer. Ohne das Modul Ausrüstung ohne Upgrades. Schaltet das Addon für diesen Charakter an oder aus; gilt nach dem Neuladen."],
       build = buildRow("dungeons"), fill = fillRow("dungeons") },
     { key = "modules.talents", type = "custom", label = ns.ModuleName("talents"),
       tip = L["Das Modul Amisia: Talente (Ordner Amisia_Talents, nur WoW Forever): Talente planen und vergleichen, Talentrechner, Build-Codes und Talent-Links. Schaltet das Addon für diesen Charakter an oder aus; gilt nach dem Neuladen."],
       build = buildRow("talents"), fill = fillRow("talents") },
+    { key = "modules.quests", type = "custom", label = ns.ModuleName("quests"),
+      tip = L["Das Modul Amisia: Quests (Ordner Amisia_Quests, nur WoW Forever): die Seite Quests mit allen Quests der Welt, die Questgegenstände zum Aufräumen und der Quest-Start. Braucht Dungeons & Raids; dessen Dungeon-Quests gehen auch ohne. Schaltet das Addon für diesen Charakter an oder aus; gilt nach dem Neuladen."],
+      build = buildRow("quests"), fill = fillRow("quests") },
 }}
 end)

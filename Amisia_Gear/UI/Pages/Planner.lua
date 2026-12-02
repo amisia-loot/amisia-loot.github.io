@@ -24,7 +24,8 @@
 -- a click on a row makes it the own pick of its slot (again: lifts it). Ziele lists the slots by
 -- section; a click shows that slot's suggestions. The side bar's marks are the catalog's set
 -- categories (Gear/Catalog.lua): one shows that category's sets in the list instead. State in
--- settings.bis (planSlot, planTab, planLo, planHi, planFilter, planDoll); the set category, the open
+-- settings.bis (planSlot, planTab, planLo, planHi, planFilter, planDoll, slotFilter: "all" for the list of
+-- every slot, F-252); over the list on the tab Vorschläge "Alle" and a symbol per slot; the set category, the open
 -- set and the search text only in memory. Nothing is sent.
 local ADDON, ns = ...
 ns.Load(function()
@@ -114,6 +115,11 @@ local function chosenSlot(res)
     end
     return Gear.SLOTS[1].key
 end
+
+-- The slot filter over the list (F-252): "all" shows every slot's best ones by slot (settings.bis.slotFilter),
+-- nil the chosen slot alone; the second ring and trinket share the first one's symbol and group.
+local function allSlots() return state().slotFilter == "all" end
+local SECOND = { FINGER2 = true, TRINKET2 = true }
 
 local function wished(id)
     local c = ns.BisChar()
@@ -246,11 +252,13 @@ end
 -- The suggestions of a slot in the level range: up to the own level the slot's ranking (the own
 -- sources, exclusions and play style, ns.BisRanking), above it the same calculation at the range's
 -- top (ns.BisFor); with the setting bis.epicWorld both with the epic world drops (marked world, ranked
--- lower, D-59 Nachtrag); kept until the targets or the choice change.
-local memo = {}
+-- lower, D-59 Nachtrag); kept per slot and range until the targets or the choice change. The first one that
+-- is no world drop is the slot's best on the range ("BiS" in its line, F-252).
+local memo = { rows = {} }
 local function suggestions(res, o, slot, lo, hi)
-    local key = table.concat({ tostring(res), slot, lo, hi }, "|")
-    if memo.key == key then return memo.rows end
+    if memo.res ~= tostring(res) then memo.res, memo.rows = tostring(res), {} end
+    local key = table.concat({ slot, lo, hi }, "|")
+    if memo.rows[key] then return memo.rows[key] end
     local rows = {}
     if hi <= o.level then
         for _, r in ipairs((ns.BisRanking(slot, PL.RANK_N))) do
@@ -275,7 +283,11 @@ local function suggestions(res, o, slot, lo, hi)
             end
         end
     end
-    memo.key, memo.rows = key, rows
+    -- an epic world drop is never the target (D-59 Nachtrag): "BiS" is the best one besides them
+    for _, r in ipairs(rows) do
+        if not r.world then r.best = true break end
+    end
+    memo.rows[key] = rows
     return rows
 end
 
@@ -362,6 +374,24 @@ local function listRows(res, o, chosen, lo, hi)
             end
         end
         if #rows == 0 then rows[1] = { note = L["Kein Platz mit diesem Filter."] } end
+    elseif allSlots() then
+        -- every slot (F-252): its head (a click shows it alone), then its best ALL_N on the level range;
+        -- a row there becomes the own pick of its group's slot
+        for _, sl in ipairs(Gear.SLOTS) do
+            if not SECOND[sl.key] then
+                local shown = suggestions(res, o, sl.key, lo, hi)
+                rows[#rows + 1] = { slotHead = sl.key, label = sl.name, count = #shown }
+                local n = 0
+                for _, e in ipairs(shown) do
+                    if n >= PL.ALL_N then break end
+                    if e.id then
+                        n = n + 1
+                        rows[#rows + 1] = setmetatable({ allView = true }, { __index = e })
+                    end
+                end
+            end
+        end
+        title = L["Alle Plätze"]
     else
         rows[1] = pickRow(res, chosen)
         -- the scanned gear of unknown source that passes the same filters: by gain among the others
@@ -379,7 +409,7 @@ local function listRows(res, o, chosen, lo, hi)
     end
     for _, e in ipairs(rows) do
         -- a link or id becomes the chosen slot's pick (refused with the reason when it does not fit)
-        if e.id then e.pickSlot = e.linkRow and chosen or pickSlot(e.slotKey, chosen) end
+        if e.id then e.pickSlot = e.linkRow and chosen or (e.allView and e.slotKey) or pickSlot(e.slotKey, chosen) end
     end
     return rows, title
 end
@@ -453,7 +483,9 @@ local function subOf(e, o, rec)
         if not rec and (src == nil or src == "") then src = L["Quelle unbekannt"] end
     end
     if src and src ~= "" then parts[#parts + 1] = src end
-    return GREY .. table.concat(parts, " · ") .. "|r"
+    -- the slot's best on the level range first, in gold (F-252)
+    local head = e.best and (T.GOLD_TEXT .. "BiS|r" .. (#parts > 0 and (GREY .. " · |r") or "")) or ""
+    return head .. GREY .. table.concat(parts, " · ") .. "|r"
 end
 
 -- The symbol of a source's kind; a crafted item the profession's own icon.
@@ -559,7 +591,7 @@ local function fillRow(r, e)
         if e.stored then right = right + T.RESET + PL.END end
         if e.take then right = right + r.take:GetWidth() + PL.END end
         textRight(r, right)
-    elseif e.header or e.note or e.more or e.wishHead then
+    elseif e.header or e.note or e.more or e.wishHead or e.slotHead then
         textRight(r, PL.END)
     else
         textRight(r, r.textR)
@@ -575,6 +607,16 @@ local function fillRow(r, e)
     if e.goal then
         hideItemParts(r)
         return fillGoalRow(r, e, o)
+    end
+    if e.slotHead then
+        -- a slot's head in the list of all slots (F-252): the slot's symbol, its name, how many
+        hideItemParts(r)
+        r.frame:Show()
+        r.icon:SetTexture(PL.SLOT_ART[e.slotHead] or DK.QUESTION)
+        DK.setRing(r.frame, W.GOLD[1], W.GOLD[2], W.GOLD[3])
+        r.name:SetText(T.GOLD_TEXT .. e.label .. "|r")
+        r.sub:SetText(GREY .. (e.count == 0 and L["Keine Vorschläge auf dieser Stufe."] or L["Klick: nur dieser Platz, mit allen Vorschlägen."]) .. "|r")
+        return
     end
     if e.wishHead then
         hideItemParts(r)
@@ -623,7 +665,7 @@ end
 
 local function rowTip(self)
     local e = self.item
-    if not e or e.note or e.header or e.wishHead then return end
+    if not e or e.note or e.header or e.wishHead or e.slotHead then return end
     if e.more then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(e.on and L["ohne bekannte Quelle ausblenden"] or L["Items ohne bekannte Quelle"], 1, 0.82, 0)
@@ -662,6 +704,13 @@ end
 local function rowClick(self, button)
     local e = self.item
     if not e or e.note or e.header or e.wishHead then return end
+    if e.slotHead then
+        -- the slot alone (F-252)
+        local st = state()
+        st.planSlot, st.slotFilter = e.slotHead, nil
+        ns.Refresh()
+        return
+    end
     if e.more then
         NSR.SetOn(not e.on)
         return
@@ -678,7 +727,7 @@ local function rowClick(self, button)
         if e.opt and K.modifiedClick(e.opt.id) then return end
         -- a slot of the goals list: its suggestions
         local st = state()
-        st.planSlot, st.planTab = e.key, "suggest"
+        st.planSlot, st.planTab, st.slotFilter = e.key, "suggest", nil
         ns.Refresh()
         return
     end
@@ -905,7 +954,7 @@ end
 
 local function choose(key)
     local st = state()
-    st.planSlot = key
+    st.planSlot, st.slotFilter = key, nil
     -- "Klick auf einen Platz: seine Vorschläge" (the goals keep their tab: the click marks the row there)
     if st.planTab == "wish" then st.planTab = "suggest" end
     setCat, openSet, query = nil, nil, ""
@@ -1193,6 +1242,41 @@ local function fillRange(f, lo, hi, title, res)
     f:Place(2, { f.room, { f.title, gap = PL.GAP, fill = true } }, { f.lvl, f.lo, f.dash, f.hi, f.mine, f.all })
 end
 
+-- The slot filter over the list (F-252) on the tab Vorschläge (not while searching or showing sets):
+-- "Alle", then a symbol per slot group, the chosen one in its gold frame, the others dimmed; the
+-- symbols shrink in a narrow window. The list starts a row lower while it shows.
+local function placeSlotBar(f, on, chosen)
+    f.slotAll:SetShown(on)
+    for _, b in ipairs(f.slotIcons) do b:SetShown(on) end
+    local lw = leftW()
+    if on then
+        local all = allSlots()
+        f.slotAll:SetOn(all)
+        local n = #f.slotIcons
+        local room = (T.PAGE_W_NOW or T.PAGE_W) - lw - PL.GAP - T.SCROLL_ROOM - f.slotAll:GetWidth() - PL.GAP
+        local size = math.max(PL.SLOTS_MIN, math.min(PL.SLOTS_ICON, math.floor((room - (n - 1) * PL.SLOTS_GAP) / n)))
+        local y = f.top
+        local items = { { f.slotAll, y = y - math.floor((LAY.ROW_H - T.CHIP_H) / 2) } }
+        for i, b in ipairs(f.slotIcons) do
+            b:SetSize(size, size)
+            local mine = not all and (NORM[chosen] or chosen) == b.key
+            b.on = mine
+            b.tex:SetAlpha(mine and 1 or PL.SLOTS_DIM)
+            for _, edge in ipairs(b.edges) do edge:SetShown(mine) end
+            items[#items + 1] = { b, gap = i == 1 and PL.GAP or PL.SLOTS_GAP, y = y - math.floor((LAY.ROW_H - size) / 2) }
+        end
+        W.Row(f, items, PL.SLOTS_GAP, lw + PL.GAP, y)
+    end
+    local top = f.top - (on and (LAY.ROW_H + LAY.GAP) or 0)
+    if f.listTop ~= top then
+        f.listTop = top
+        f.list:ClearAllPoints()
+        f.list:SetPoint("TOPLEFT", lw + PL.GAP, top)
+        f.list:SetWidth((T.PAGE_W_NOW or T.PAGE_W) - lw - PL.GAP - T.SCROLL_ROOM)
+        W.FillTo(f.list, f, top, PL.MIN_ROWS, PL.ROW_H)
+    end
+end
+
 -- a level box: a whole number from 1 to the data's cap, the other end follows
 local function levelBox(f, isLo)
     return W.TimeBox(f, PL.LEVEL_W, function(text)
@@ -1384,6 +1468,35 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
         f:Footer({ { "help", help = true } })
         f.help:SetText(L["Klick auf einen Platz: seine Vorschläge. Klick auf eine Zeile: deine Wahl für den Platz, nochmal: aufheben. Stern: Wunschliste. Das Quadrat neben einem Platz: die Verzauberung."])
         f.list = W.List(f, PL.MIN_ROWS, PL.ROW_H, buildRow, fillRow)
+        -- the slot filter over the list (F-252): "Alle", a symbol per slot group
+        f.slotAll = W.Tab(f, L["Alle"], function()
+            state().slotFilter = "all"
+            setCat, openSet, query = nil, nil, ""
+            ns.Refresh()
+        end)
+        W.FitChip(f.slotAll)
+        W.Tooltip(f.slotAll, L["Alle Plätze"], L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz: nur seine Vorschläge."])
+        f.slotIcons = {}
+        for _, sl in ipairs(Gear.SLOTS) do
+            if not SECOND[sl.key] then
+                local b = CreateFrame("Button", nil, f)
+                b:SetSize(PL.SLOTS_ICON, PL.SLOTS_ICON)
+                b.key = sl.key
+                b.tex = b:CreateTexture(nil, "ARTWORK")
+                b.tex:SetAllPoints()
+                b.tex:SetTexture(PL.SLOT_ART[sl.key])
+                b.edges = W.Border(b, W.GOLD[1], W.GOLD[2], W.GOLD[3], 1)
+                -- the second ring or trinket stays chosen when its symbol is clicked again
+                b:SetScript("OnClick", function(self)
+                    local cur = state().planSlot
+                    choose((not allSlots() and NORM[cur] == self.key) and cur or self.key)
+                end)
+                W.Tooltip(b, sl.name, L["Klick: nur dieser Platz, mit allen Vorschlägen."])
+                b:Hide()
+                f.slotIcons[#f.slotIcons + 1] = b
+            end
+        end
+        f.slotAll:Hide()
         -- the split follows the page's width (D-71): the panel, the doll, the right half and its list
         local function layout()
             local lw = leftW()
@@ -1396,8 +1509,9 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
                 -(PL.DOLL_Y + PL.DOLL.MODEL_H + PL.DOLL.WEAPON_GAP + PL.DOLL.SLOT + PL.SWITCH_GAP))
             f.score:SetWidth(lw - 2 * PL.PAD - f.tpl:GetWidth() - LAY.ITEM_GAP)
             f.list:ClearAllPoints()
-            f.list:SetPoint("TOPLEFT", lw + PL.GAP, f.top)
+            f.list:SetPoint("TOPLEFT", lw + PL.GAP, f.listTop or f.top)
             f.list:SetWidth((T.PAGE_W_NOW or T.PAGE_W) - lw - PL.GAP - T.SCROLL_ROOM)
+            if f.slotAll:IsShown() then placeSlotBar(f, true, f.chosen) end
         end
         layout()
         W.FollowWidth(f, function()
@@ -1428,6 +1542,8 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
         end
         local rows, title = listRows(res, o, chosen, lo, hi)
         fillRange(f, lo, hi, title, res)
+        f.chosen = chosen
+        placeSlotBar(f, shownTab() == "suggest" and not setCat and not query:find("%S"), chosen)
         f.list.opts = o
         f.list:SetItems(rows)
     end,
@@ -1459,7 +1575,7 @@ function ns.ShowPlanner(view, arg, slotKey)
     elseif view == "search" then
         setCat, openSet, query = nil, nil, tostring(arg or "")
     end
-    if ns.BIS_SLOT_NAME[slotKey] then st.planSlot = slotKey end
+    if ns.BIS_SLOT_NAME[slotKey] then st.planSlot, st.slotFilter = slotKey, nil end
     if ns.ShowPage then ns.ShowPage("planner") end
 end
 

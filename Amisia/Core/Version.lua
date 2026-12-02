@@ -76,10 +76,11 @@ end
 
 -- The loaded parts (F-202, D-130; F-228, D-158): "r" the raid part (the core's since F-228, always there;
 -- older versions without it ran Amisia without raid), then a letter per loaded module: "g" Ausrüstung,
--- "d" Dungeons & Raids, "t" Talente ("rgdt" all). Before F-228 "g" stood for all three.
+-- "d" Dungeons & Raids, "t" Talente, "q" Quests (F-253, D-187; "rgdtq" all). Before F-228 "g" stood for all
+-- three; before F-253 the quests were part of "d".
 local function ownModules()
     return "r" .. (ns.HasModule("gear") and "g" or "") .. (ns.HasModule("dungeons") and "d" or "")
-        .. (ns.HasModule("talents") and "t" or "")
+        .. (ns.HasModule("talents") and "t" or "") .. (ns.HasModule("quests") and "q" or "")
 end
 ns.VersionModules = ownModules
 
@@ -450,9 +451,9 @@ function ns.VersionRows()
     return rows
 end
 
--- The modules a row's Amisia runs (F-237): a list of "gear", "dungeons", "talents" in the order of the tabs.
--- No field (before F-202) is every module; before F-228 (2.104.0) "g" stood for all three.
-local MODULE_KEYS = { { "g", "gear" }, { "d", "dungeons" }, { "t", "talents" } }
+-- The modules a row's Amisia runs (F-237): a list of "gear", "dungeons", "talents", "quests" in the order of the
+-- tabs. No field (before F-202) is every module; before F-228 (2.104.0) "g" stood for all three.
+local MODULE_KEYS = { { "g", "gear" }, { "d", "dungeons" }, { "t", "talents" }, { "q", "quests" } }
 function ns.VersionModuleKeys(r)
     local out = {}
     if type(r) ~= "table" or not r.v then return out end

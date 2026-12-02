@@ -1,13 +1,14 @@
 """The modules of Amisia (F-202, D-130; F-228, D-158): the core (Amisia, with the raid part) never needs a
-module, the modules (Amisia_Gear "Ausrüstung", Amisia_Dungeons "Dungeons & Raids", Amisia_Talents "Talente")
-need each other only behind a check, and nothing that runs while the files load names a part that loads
+module, the modules (Amisia_Gear "Ausrüstung", Amisia_Dungeons "Dungeons & Raids", Amisia_Talents "Talente",
+Amisia_Quests "Quests") need each other only behind a check (Quests may use Dungeons & Raids, which it needs,
+F-253, D-187), and nothing that runs while the files load names a part that loads
 later.
 
 tools/modules.py holds the membership (which file belongs to which part) and the check. In short:
 a use (a call, an index, a field: ns.X(), ns.X.f(), ns.X[k], or the same through a local alias) of a
 symbol of another part than the core must be guarded: inside "if R then", after "R and" or "not R or" in
 the same expression, or after "if not R then ... return end"; R is the symbol itself, an alias of it or
-ns.HasModule("gear"/"dungeons"/"talents"). A bare read (if ns.X then, local A = ns.X) uses nothing. The full rule is
+ns.HasModule("gear"/"dungeons"/"talents"/"quests"). A bare read (if ns.X then, local A = ns.X) uses nothing. The full rule is
 in modules.check()'s docstring; the tests below show each form.
 """
 import os
@@ -54,7 +55,8 @@ def bad(body, path='Core/Test.lua', module='core'):
 def test_every_file_has_a_part():
     by = modules.files_by_module()
     assert sum(len(v) for v in by.values()) == sum(1 for n, _, _ in modules.toc_entries() if n.endswith('.lua'))
-    assert len(by['core']) > 80 and len(by['gear']) > 15 and len(by['dungeons']) > 25 and len(by['talents']) >= 4
+    assert len(by['core']) > 80 and len(by['gear']) > 15 and len(by['dungeons']) > 20 and len(by['talents']) >= 4
+    assert len(by['quests']) >= 7
     # a path stands in one folder only (module_of and the tests' ADDON_FILE find a file by it)
     seen = {}
     for name, _, module in modules.toc_entries():
@@ -132,8 +134,18 @@ def test_the_guards():
     assert not bad('local function f() return ns.HasModule("x") end', 'Dungeons/Test.lua', 'dungeons')
 
 
+def test_a_module_uses_what_it_needs():
+    # Quests needs Dungeons & Raids (its TOC's ## Dependencies, F-253, D-187): it uses dungeons' code freely,
+    # not the other way round, and not Ausrüstung's unguarded
+    assert modules.DEPENDS == {'quests': ('dungeons',)}
+    assert not bad('local function f() return ns.DungeonKey(1) end', 'Quests/Test.lua', 'quests')
+    assert bad('local function f() return ns.Bis.Score(1) end', 'Quests/Test.lua', 'quests')
+    with open(modules.toc_path('quests'), encoding='utf-8') as fh:
+        assert '## Dependencies: Amisia, Amisia_Dungeons' in fh.read()
+
+
 def test_nothing_of_a_later_part_while_the_files_load():
-    # the bodies run core, gear, dungeons, talents (F-202, F-228): a body reads no symbol of a later part,
+    # the bodies run core, gear, dungeons, talents, quests (F-202, F-228, F-253): a body reads no symbol of a later part,
     # even guarded; inside a function it may
     assert bad('local Bis = ns.Bis')
     assert bad('local c = ns.DungeonKey and ns.DungeonKey()', 'Gear/Test.lua', 'gear')
@@ -145,7 +157,7 @@ def test_nothing_of_a_later_part_while_the_files_load():
 def test_each_text_stands_where_its_users_load():
     # an English text the core uses, or two modules, stands in a core locale file (enUS_core.lua,
     # enUS_selftest.lua); a module's locale file holds only texts of that module (python3 tools/l10n.py
-    # check keeps the texts themselves right)
+    # check keeps the texts themselves right); a text a module and the modules that need it use stands in its file
     import l10n
     used, data = l10n.used_keys(), l10n.data_keys()
     wrong = []
@@ -153,11 +165,12 @@ def test_each_text_stands_where_its_users_load():
         part = modules.module_of(os.path.relpath(path, l10n.ROOT))
         if part == 'core':
             continue
+        ok = {part} | {m for m, needs in modules.DEPENDS.items() if part in needs}
         for key, _ in l10n.file_entries(path):
             users = {modules.module_of(f) for f, _ in used.get(key, [])}
             if key in data:
                 users.add('gear')
-            if not users <= {part}:
+            if not users <= ok:
                 wrong.append('%s: %r (%s)' % (os.path.basename(path), key, ', '.join(sorted(users))))
     assert not wrong, 'texts in the locale file of another part:\n' + '\n'.join(wrong[:20])
 

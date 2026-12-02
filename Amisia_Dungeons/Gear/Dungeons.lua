@@ -1047,7 +1047,8 @@ function ns.RaidNext()
         best.why = whyOf(best)
         return best, best.name .. ": " .. best.why
     end
-    if later then return nil, L["Raids öffnen %s."]:format(D.FitText(later)) end
+    -- "ab 09.12." ends in its own dot: one at the end
+    if later then return nil, (L["Raids öffnen %s."]:format(D.FitText(later)):gsub("%.%.$", ".")) end
     if low then return nil, L["Raids ab Stufe %d."]:format(low.min or Gear.Cap()) end
     return nil, L["Kein Raid hat noch Upgrades für dich."]
 end
@@ -1739,7 +1740,8 @@ function D.QuestNeeds(n)
         end
         if #names > 0 then parts[#parts + 1] = L["nur %s"]:format(table.concat(names, "/")) end
     end
-    local Q = ns.Quests
+    -- the names of races and skill lines: Gear/QuestFacts.lua (this module's, F-253)
+    local Q = ns.QuestFacts
     if (n.races or 0) > 0 and Q and Q.RaceText then
         local races = Q.RaceText(n.races)
         if races ~= "" then parts[#parts + 1] = L["nur %s"]:format(races) end

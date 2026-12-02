@@ -180,8 +180,9 @@ local function dungeonTip(self)
             0.85, 0.85, 0.85)
     end
     if e.computed then
+        -- the value in the order chain: the one with the earlier ones' upgrades worn (F-251: no longer in the row)
         GameTooltip:AddLine(L["%d Upgrades, je Lauf %s, Quests %s, Wert %d"]:format(e.upgrades, signed(e.perRun), signed(e.once),
-            math.floor(e.value + 0.5)), 0.6, 0.6, 0.6)
+            math.floor((e.chainValue or e.value) + 0.5)), 0.6, 0.6, 0.6)
     end
     ns.DungeonNotes.AddTooltip(e.key)
     GameTooltip:Show()
@@ -2087,12 +2088,14 @@ local DT = T.DTABLE
 local CARD_TEXT = {
     tag = L["Empfohlen"],
     here = L["Hier bist du"],
-    values = L["%d Upgrades · %s je Lauf · Wert %d"],
     soon = "|cffffd100",
     group = L["Stufe %d - %d"],
     count = L["%d Dungeons"], countRaid = L["%d Raids"], one = L["1 Dungeon"], oneRaid = L["1 Raid"],
-    name = "Dungeon", level = L["Stufe"], side = L["Gebiet"], zone = "Zone", keys = L["Schlüssel"],
-    quests = "Quests", act = L["Aktionen"], size = L["Größe"],
+    name = "Dungeon", level = L["Stufe"], side = L["Gebiet"], zone = "Zone",
+    quests = "Quests", act = L["Aktionen"], size = L["Größe"], access = L["Zugang"], new = L["NEU"],
+    newTip = L["Eine Instanz, die es nur in WoW Forever gibt."],
+    questsLine = L["Quests: %d von %d erledigt, %d offen"],
+    accessLine = { ok = L["Zugang: frei"], missing = L["Zugang: es fehlt %s"], unknown = L["Zugang: unbekannt"] },
     way = L["Wegpunkt zum Eingang"], wayTip = L["Setzt das Kartenziel auf den nächsten Eingang."],
 }
 
@@ -2143,22 +2146,37 @@ local function levelText(e)
     return (FIT_COLOR[e.fit] or GREY) .. range .. "|r"
 end
 
--- The key icons of an instance (up to two, grey while the character lacks one), or "".
-local function keyIcons(key)
-    local keys = JP.Keys(key)
-    local parts = {}
-    for i = 1, math.min(2, keys and #keys or 0) do
-        local k = keys[i]
-        local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(k.item)
-        if icon then
-            parts[#parts + 1] = JP.HasItem(k.item) and ("|T%s:%d:%d|t"):format(icon, DT.KEY, DT.KEY)
-                or ("|T%s:%d:%d:0:0:64:64:4:60:4:60:110:110:110|t"):format(icon, DT.KEY, DT.KEY)
-        end
-    end
-    return table.concat(parts, " ")
+-- Whether an instance is one of WoW Forever's own (F-251, "NEU"): the client's instance ids of the
+-- original game end below 1000, Forever's own start at 2959 (Dalaran, Shaper's Terrace, Hyjal Summit ...).
+local NEW_INST = 2000
+local function isNew(key)
+    local f = key and ns.Runs.Fact(key)
+    return type(f) == "table" and type(f.inst) == "number" and f.inst >= NEW_INST or false
 end
 
--- The column defs of a table (ctx.cols: { key, label, kind = "text"|"side"|"keys"|"act" }) placed at
+-- The access of an instance (F-251): "ok" (no key needed or every needed one there), "missing" and
+-- the first missing key's item, or "unknown" (one of Forever's own instances Amisia knows no keys of).
+local function accessOf(key)
+    local keys = JP.Keys(key)
+    if not keys then return isNew(key) and "unknown" or "ok" end
+    for _, k in ipairs(keys) do
+        if type(k) == "table" and tonumber(k.item) and k.need ~= "optional" and not JP.HasItem(k.item) then
+            return "missing", k.item
+        end
+    end
+    return "ok"
+end
+
+-- The plaques behind an instance's name (F-251): "NEU" for Forever's own, the opening day ("ab 09.12.")
+-- of one not open yet; { text, kind } each.
+local function badgesOf(e)
+    local out = {}
+    if isNew(e.key) then out[#out + 1] = { CARD_TEXT.new, "NEW" } end
+    if e.fit == "later" then out[#out + 1] = { ns.Dungeons.FitText(e), "DAY" } end
+    return out
+end
+
+-- The column defs of a table (ctx.cols: { key, label, kind = "text"|"side"|"access"|"act" }) placed at
 -- width w: each at its x and width from the right end, the name between the picture and them.
 local function placeCols(cols, w)
     local x = w
@@ -2185,19 +2203,31 @@ local function buildTableRow(r, ctx)
     r.name:SetPoint("LEFT", DT.NAME_X, DT.NAME_Y)
     r.sub = W.Text(r, T.FONT.hint)
     r.sub:SetPoint("LEFT", DT.NAME_X, DT.SUB_Y)
+    -- the plaques behind the name (F-251): a dark ground, a thin edge, the word
+    r.badges = {}
+    for i = 1, 2 do
+        local b = CreateFrame("Frame", nil, r)
+        b:SetHeight(DT.BADGE_H)
+        b.bg = W.Flat(b, 0, 0, 0, 0)
+        b.edges = W.Border(b, 0, 0, 0, 0)
+        b.text = W.Text(b, T.FONT.text)
+        b.text:SetPoint("CENTER", 0, 0)
+        b:Hide()
+        r.badges[i] = b
+    end
     r.cells = {}
     for _, c in ipairs(ctx.cols) do
         local cell
-        if c.kind == "side" then
+        if c.kind == "side" or c.kind == "access" then
             cell = r:CreateTexture(nil, "ARTWORK")
-            cell:SetSize(DT.SIDE, DT.SIDE)
+            cell:SetSize(c.kind == "side" and DT.SIDE or DT.ACCESS, c.kind == "side" and DT.SIDE or DT.ACCESS)
         elseif c.kind == "act" then
             cell = W.IconButton(r, DT.ACT, hasFile(MAP_ART) and { file = MAP_ART } or {}, function(self)
                 if self:GetParent().item then ctx.action(self:GetParent().item) end
             end, "»")
             W.Tooltip(cell, CARD_TEXT.way, CARD_TEXT.wayTip)
         else
-            cell = W.Text(r, c.kind == "keys" and T.FONT.text or T.FONT.body)
+            cell = W.Text(r, T.FONT.body)
             cell:SetJustifyH(c.justify or "CENTER")
         end
         r.cells[c.key] = cell
@@ -2214,18 +2244,49 @@ local function buildTableRow(r, ctx)
     r.groupCount:SetPoint("RIGHT", -DT.GAP - 4, 0)
     r.groupCount:SetJustifyH("RIGHT")
     function r:Place(cols, nameW)
-        self.name:SetWidth(nameW)
-        self.sub:SetWidth(nameW)
+        self.nameW = nameW
+        self:PlaceName()
         for _, c in ipairs(cols) do
             local cell = self.cells[c.key]
             cell:ClearAllPoints()
-            if c.kind == "side" or c.kind == "act" then
+            if c.kind == "side" or c.kind == "act" or c.kind == "access" then
                 cell:SetPoint("CENTER", self, "LEFT", c.x + c.w / 2, 0)
             else
                 cell:SetWidth(c.w)
                 cell:SetPoint("LEFT", c.x, 0)
             end
         end
+    end
+    -- the name in the middle without a line under it, its plaques right behind it; when name and
+    -- plaques do not fit side by side, the plaques open the line under the name (its text after them)
+    -- and the name keeps its room (a name longer than the column shortens, the tooltip names it in full)
+    function r:PlaceName()
+        local nameW = self.nameW or 100
+        local room = 0
+        for _, b in ipairs(self.badges) do
+            if b:IsShown() then room = room + b:GetWidth() + DT.BADGE_GAP end
+        end
+        local sub = self.sub:GetText()
+        local full = self.name.GetUnboundedStringWidth and self.name:GetUnboundedStringWidth() or self.name:GetStringWidth() or 0
+        local beside = room == 0 or full + 2 + room <= nameW
+        local twoLines = (sub ~= nil and sub ~= "") or not beside
+        self.name:ClearAllPoints()
+        self.name:SetPoint("LEFT", DT.NAME_X, twoLines and DT.NAME_Y or 0)
+        local w = beside and math.max(40, math.min(full + 2, nameW - room)) or nameW
+        self.name:SetWidth(w)
+        local x, y = DT.NAME_X + w + DT.BADGE_GAP, twoLines and DT.NAME_Y or 0
+        if not beside then x, y = DT.NAME_X, DT.SUB_Y end
+        for _, b in ipairs(self.badges) do
+            if b:IsShown() then
+                b:ClearAllPoints()
+                b:SetPoint("LEFT", self, "LEFT", x, y)
+                x = x + b:GetWidth() + DT.BADGE_GAP
+            end
+        end
+        local subX = beside and DT.NAME_X or x
+        self.sub:ClearAllPoints()
+        self.sub:SetPoint("LEFT", subX, DT.SUB_Y)
+        self.sub:SetWidth(math.max(20, nameW - (subX - DT.NAME_X)))
     end
     r:SetScript("OnClick", function(self)
         local it = self.item
@@ -2258,9 +2319,13 @@ local function fillTableRow(r, it, ctx)
     r.artFrame:SetShown(not group)
     for _, f in ipairs({ r.name, r.sub }) do f:SetShown(not group) end
     for _, cell in pairs(r.cells) do cell:SetShown(not group) end
+    for _, b in ipairs(r.badges) do b:Hide() end
     if group then
         r.sign:SetTexture(it.open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
         r.groupName:SetText(it.label)
+        -- a raid size's group in its colour (F-251), else gold
+        local c = it.color or W.GOLD
+        r.groupName:SetTextColor(c[1], c[2], c[3])
         r.groupCount:SetText(it.countText)
         return
     end
@@ -2275,6 +2340,19 @@ local function fillTableRow(r, it, ctx)
     local name, sub, dim = ctx.texts(e)
     r.name:SetText(name)
     r.sub:SetText(sub or "")
+    for i, x in ipairs(badgesOf(e)) do
+        local b = r.badges[i]
+        if b then
+            local bg, edge, tc = DT[x[2] .. "_BG"], DT[x[2] .. "_EDGE"], DT[x[2] .. "_TEXT"]
+            b.bg:SetColorTexture(bg[1], bg[2], bg[3], bg[4])
+            W.SetBorderColor(b.edges, edge[1], edge[2], edge[3], edge[4])
+            b.text:SetText(x[1])
+            b.text:SetTextColor(tc[1], tc[2], tc[3])
+            b:SetWidth((b.text:GetStringWidth() or 20) + 2 * DT.BADGE_PAD)
+            b:Show()
+        end
+    end
+    r:PlaceName()
     r.art:SetDesaturated(dim and true or false)
     if dim then r.name:SetTextColor(0.56, 0.53, 0.64) else r.name:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3]) end
     -- the instance the character stands in and the chosen one: the brighter frame (D-72)
@@ -2285,11 +2363,10 @@ local function fillTableRow(r, it, ctx)
         local cell = r.cells[c.key]
         if c.kind == "side" then
             setSide(cell, instanceSide(e.key))
+        elseif c.kind == "access" then
+            cell:SetTexture(DT.ACCESS_TEX[(accessOf(e.key))])
         elseif c.kind == "act" then
             cell:SetEnabled(ns.DungeonEntrance(e.key) ~= nil)
-        elseif c.kind == "keys" then
-            local t = keyIcons(e.key)
-            cell:SetText(t ~= "" and t or (GREY .. "-|r"))
         else
             cell:SetText(ctx.cell(e, c.key) or "")
         end
@@ -2308,7 +2385,7 @@ local function buildTable(B, top, ctx)
     ctx.shut = ctx.shut or {}
     local tbl
     local heads = { { "name", 0, 100, ctx.nameLabel or CARD_TEXT.name } }
-    for _, c in ipairs(ctx.cols) do heads[#heads + 1] = { c.key, 0, 50, c.label, justify = c.kind ~= "keys" and "CENTER" or nil } end
+    for _, c in ipairs(ctx.cols) do heads[#heads + 1] = { c.key, 0, 50, c.label, justify = "CENTER" } end
     local function sortBy(key)
         if not ctx.sorts[key] then return end
         local st = state()
@@ -2372,10 +2449,10 @@ local function buildTable(B, top, ctx)
         else
             local byKey, order = {}, {}
             for i, e in ipairs(self.entries) do
-                local gk, label, rank = ctx.group(e)
+                local gk, label, rank, color = ctx.group(e)
                 local g = byKey[gk]
                 if not g then
-                    g = { key = gk, label = label, rank = rank or 0, list = {} }
+                    g = { key = gk, label = label, rank = rank or 0, color = color, list = {} }
                     byKey[gk] = g
                     order[#order + 1] = g
                 end
@@ -2397,7 +2474,7 @@ local function buildTable(B, top, ctx)
                 local n = #g.list
                 local open = not ctx.shut[g.key]
                 items[#items + 1] = { group = g.key, label = g.label, open = open, count = n,
-                    countText = ctx.countText(n) }
+                    countText = ctx.countText(n), color = g.color }
                 groups[#groups + 1] = { key = g.key, label = g.label, count = n }
                 if open then for _, x in ipairs(g.list) do items[#items + 1] = x.e end end
             end
@@ -2464,6 +2541,42 @@ local function openQuests(dkey)
         if st == "open" or st == "active" or st == "ready" then n = n + 1 end
     end
     return n
+end
+
+-- The quests of an instance for the table's column (F-251): done, all (but those no longer possible),
+-- open (to take, in the log or ready to hand in).
+local function questCount(dkey)
+    local done, all, open = 0, 0, 0
+    for _, q in ipairs((ns.DungeonQuests(dkey))) do
+        local st = ns.Dungeons.QuestState(q)
+        if st == "done" then
+            done, all = done + 1, all + 1
+        elseif st ~= "gone" then
+            all = all + 1
+            if st == "open" or st == "active" or st == "ready" then open = open + 1 end
+        end
+    end
+    return done, all, open
+end
+
+-- The quests' cell "2 / 5" (green once all are done), "-" without any.
+local function questCell(dkey)
+    local done, all = questCount(dkey)
+    if all == 0 then return GREY .. "-|r" end
+    return (done == all and GREEN or "") .. ("%d / %d"):format(done, all) .. (done == all and "|r" or "")
+end
+
+-- The lines the table's tooltip adds to an instance's (F-251): the access, the quests.
+local function addTableTip(e)
+    if not (e and e.key) then return end
+    local st, item = accessOf(e.key)
+    local line = CARD_TEXT.accessLine[st]
+    if st == "missing" then line = line:format(K.itemText(item)) end
+    GameTooltip:AddLine(line, st == "missing" and 1 or 0.85, st == "missing" and 0.4 or 0.85, st == "missing" and 0.4 or 0.85)
+    local done, all, open = questCount(e.key)
+    if all > 0 then GameTooltip:AddLine(CARD_TEXT.questsLine:format(done, all, open), 0.85, 0.85, 0.85) end
+    if isNew(e.key) then GameTooltip:AddLine(CARD_TEXT.newTip, DT.NEW_TEXT[1], DT.NEW_TEXT[2], DT.NEW_TEXT[3]) end
+    GameTooltip:Show()
 end
 
 -- The run's kills ("1/4" after the skull), the open quests (withQuests) and, unless noKeys, the keys.
@@ -2618,10 +2731,7 @@ local function dungeonTexts(e, ctx)
     local badge = runBadge(e, false, true)
     if badge ~= "" then parts[#parts + 1] = badge end
     if ctx.recommended == e.key then parts[#parts + 1] = GREEN .. CARD_TEXT.tag .. "|r" end
-    if e.computed then
-        parts[#parts + 1] = CARD_TEXT.values:format(e.upgrades, e.perRun > 0 and signed(e.perRun) or "0",
-            math.floor((e.chainValue or e.value) + 0.5))
-    end
+    -- the upgrades, the gain per run and the value stand in the row's tooltip (F-251)
     return name, table.concat(parts, " · "), e.fit == "high" or e.fit == "easy" or e.fit == "later"
 end
 
@@ -2713,19 +2823,19 @@ local function create(parent)
             { key = "level", label = CARD_TEXT.level },
             { key = "side", label = CARD_TEXT.side, kind = "side" },
             { key = "zone", label = CARD_TEXT.zone, justify = "LEFT" },
-            { key = "keys", label = CARD_TEXT.keys, kind = "keys" },
+            { key = "access", label = CARD_TEXT.access, kind = "access" },
             { key = "quests", label = CARD_TEXT.quests },
             { key = "act", label = CARD_TEXT.act, kind = "act" } },
         texts = function(e) return dungeonTexts(e, tctx) end,
         cell = function(e, key)
             if key == "level" then return levelText(e) end
             if key == "zone" then return select(2, instanceZone(e.key)) or (GREY .. "-|r") end
-            if key == "quests" then
-                local n = openQuests(e.key)
-                return n > 0 and tostring(n) or (GREY .. "-|r")
-            end
+            if key == "quests" then return questCell(e.key) end
         end,
-        tip = dungeonTip,
+        tip = function(row)
+            dungeonTip(row)
+            addTableTip(row.item)
+        end,
         pick = function(e)
             state().dungeon = e.key
             view = "detail"
@@ -2743,7 +2853,11 @@ local function create(parent)
             level = function(e) return (e.min or 0) * 100 + (e.max or 0) end,
             side = function(e) return sideRank[instanceSide(e.key) or "C"] end,
             zone = function(e) return select(2, instanceZone(e.key)) or "~" end,
-            quests = function(e) return openQuests(e.key) end,
+            access = function(e) return ({ ok = 1, unknown = 2, missing = 3 })[(accessOf(e.key))] end,
+            quests = function(e)
+                local done, all = questCount(e.key)
+                return all - done
+            end,
         } }
     B.table = buildTable(B, B.top, tctx)
     B.emptyGrid = B:Empty(nil, B.table)
@@ -3154,7 +3268,8 @@ end)
 
 -- the journal parts the page Raids shares (UI/Pages/RaidJournal.lua)
 ns.DungeonJournalKit = { buildArt = buildArt, fillArt = fillArt, buildDetail = buildDetail,
-    buildTable = buildTable, levelText = levelText, instanceZone = instanceZone, instanceSide = instanceSide, wishItems = wishItems, WISH_HINT = WISH_HINT, MAP_HINT = MAP_HINT, ACCESS_HINT = ACCESS_HINT,
+    buildTable = buildTable, levelText = levelText, questCell = questCell, questCount = questCount, accessOf = accessOf,
+    addTableTip = addTableTip, instanceZone = instanceZone, instanceSide = instanceSide, wishItems = wishItems, WISH_HINT = WISH_HINT, MAP_HINT = MAP_HINT, ACCESS_HINT = ACCESS_HINT,
     buildFilter = buildFilter, holdHere = holdHere, hereCtx = hereCtx, applyFilter = applyFilter, runBadge = runBadge, newHere = newHere, ART_H = ART_H, itemHint = DTEXT.itemHint, bossHint = DTEXT.bossHint, signed = signed,
     -- the bosses and the chosen one's loot (F-154)
     buildBossView = buildBossView, showBosses = showBosses, placeParts = placeParts }

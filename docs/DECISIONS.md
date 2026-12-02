@@ -4678,6 +4678,9 @@ neue Datendatei einen Eintrag in `DATA_HOME`, sonst weiß kein Bauer, wohin; am 
 das Modul), `tests/test_module_load.lua` (vier Teile, Reihenfolge, alter Raid-Ordner), `tests/test_modules.lua`,
 `tests/test_version.lua` (`rgdt`), `tools/tests/test_install_junctions.py`.
 
+**Geändert durch D-187 (2026-12-02):** Die Quests sind ein fünfter Teil, das Modul `Amisia_Quests`; Dungeons & Raids
+behält die Dungeon-Quests.
+
 **Nachtrag 2026-11-21 (Nutzer: "können wir das als Standard machen, dass nur das an ist, wenn man das Addon neu
 herunterlädt"):** Die drei Module tragen `## DefaultState: disabled` in ihren TOCs: bei einer frischen Installation ist
 nur der Kern an; wer ein Modul schon angeschaltet hat, behält das (der Client merkt es sich je Charakter).
@@ -5511,3 +5514,92 @@ Vorschau).
 Rezepte auf und zu, leere Zeile, Raid "??"), `tests/test_dungeons_review_ui.lua`, `tests/test_dungeons_page.lua`,
 `tools/tests/test_scan_ids.py` (R), `tools/tests/test_build_professions.py` (`PROF_DROPS`), die Layoutregeln (Aufnahme
 `dungeons-bosses-loot`).
+
+## D-185 Tabellen von Dungeons und Raids: Zugang, Quests "erledigt / alle", Plaketten, Größe in Farbe
+
+**Datum:** 2026-12-02
+**Entscheidung:** Teil 2 der Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` (F-251) ändert die Tabelle von D-74
+(Maße in `T.DTABLE`):
+- **Spalten:** Dungeons: Dungeon, Stufe, Gebiet, Zone, Zugang, Quests, Aktionen. Raids: Raid, Stufe, Größe, Zone, Zugang,
+  Quests, Aktionen. Die Spalte "Schlüssel" (bis zu zwei Item-Symbole) entfällt; ihre Item-Symbole stehen weiter im Teil
+  Zugang der Instanz.
+- **Zugang:** die Symbole des Bereitschaftschecks: Haken, wenn die Instanz keinen Schlüssel braucht oder jeder nötige
+  (nicht "optional") in Taschen, Bank oder Schlüsselbund ist; rotes X, wenn einer fehlt (der Tooltip nennt ihn); ein
+  Fragezeichen für Forevers eigene Instanzen, deren Schlüssel die Daten nicht kennen (Amisia weiß es dort nicht).
+  Sortiert: Haken, Fragezeichen, X.
+- **Quests:** "erledigt / alle" der Quests der Instanz (ohne die nicht mehr möglichen), grün, wenn alle erledigt sind,
+  "-" ohne Quests; der Tooltip nennt dazu die offenen. Sortiert nach den noch nicht erledigten.
+- **Plaketten** hinter dem Namen: "NEU" (grün) für die Instanzen, die es nur in WoW Forever gibt: Instanz-ID des Clients
+  ab 2000 (die alten enden unter 1000, Forevers eigene beginnen bei 2959); das Öffnungsdatum "ab 09.12." (gold) einer
+  Instanz, die noch nicht offen ist. Passen Name und Plaketten nicht nebeneinander, beginnen die Plaketten die Zeile
+  unter dem Namen (ihr Text dahinter), und der Name behält die ganze Breite der Spalte.
+- **Zeile unter dem Namen:** nur noch "Hier bist du", die Kills des Laufs, "Empfohlen" und die eigene Raid-ID; die
+  Upgrades, der Zuwachs je Lauf und der Wert (in der Kette ihr Wert) stehen im Tooltip. Ohne Zeile steht der Name mittig.
+- **Raids:** die Stufe als Zahl in den Farben des Questlogs (ohne Stufe in den Daten die Höchststufe), nicht mehr
+  "ab 09.12." (das steht auf der Plakette); die Größe und der Name ihrer Gruppe in Farbe: 10 grün, 20 blau, 40 lila.
+- **Zone:** weiter die Zone des Eingangs aus den Kartendaten. Für Hyjal Summit und Barrow Deeps kennt der Client
+  (1.60.1.71139) weder eine Karte noch einen Eingang: "-", bis er sie hat (keine Zone von Hand).
+**Grund:** Nutzer 2026-12-01 ("könne wir dungeons und raids auch so machen") mit Bildern; die Entscheidungen der Spec vom
+2026-12-02.
+**Durchgesetzt durch:** `tests/test_dungeon_table.lua` (Köpfe, Plakette hinter dem Namen, Zugang unter seinem Kopf),
+`tests/test_dungeons_page.lua` (Tooltip, "NEU", Quests, Zugang), `tests/test_raid_journal.lua` (Stufe, Farben, Plaketten,
+Zugang, Tooltip, ein Punkt am Satzende), `tests/test_journal_parts.lua` (X und Haken mit dem Schlüssel).
+
+## D-186 Ausrüstungsplaner: Platz-Filter über der Liste, alle Plätze nach Platz, "BiS" beim besten
+
+**Datum:** 2026-12-02
+**Entscheidung:** Teil 3 der Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` (F-252) ergänzt den Planer von D-77/D-80
+(Maße in `T.PLANNER`):
+- **Platz-Filter:** Auf dem Reiter Vorschläge (nicht beim Suchen, nicht bei den Sets der Leiste) steht über der Liste eine
+  Zeile: "Alle", dann je Platz das leere Platzbild des Charakterfensters (`SLOT_ART`), ein Symbol für beide Ringe und
+  eines für beide Schmuckstücke (15). Der gewählte Platz hat einen Goldrand, die anderen sind blasser (`SLOTS_DIM`); in
+  einem schmalen Fenster werden die Symbole kleiner (`SLOTS_ICON` bis `SLOTS_MIN`). Die Liste beginnt eine Zeile tiefer.
+  Ein Klick auf ein Symbol wählt den Platz wie ein Klick am Modell; beim Ring- oder Schmucksymbol bleibt der zweite Ring
+  oder das zweite Schmuckstück gewählt, wenn es das schon war.
+- **Alle Plätze:** "Alle" setzt `settings.bis.slotFilter = "all"`: die Liste zeigt je Platz einen Kopf (Platzbild im
+  Goldring, Name, "Klick: nur dieser Platz") und darunter die `ALL_N` (3) besten Items der Stufenauswahl; ein Klick
+  auf ein Item macht es zur eigenen Wahl dieses Platzes (bei Ringen und Schmuck der erste). Ein Klick auf einen Kopf,
+  einen Platz am Modell, ein Symbol oder einen Platz im Reiter Ziele nimmt den Filter wieder weg. Kein "Alle Plätze ▾"
+  als Auswahl (wie in der Spec gezeichnet): "Alle" und die Symbole sagen dasselbe in einer Zeile.
+- **BiS:** Das beste Item eines Platzes auf der Stufenauswahl (das erste der Rangliste, das kein epischer Weltdrop ist:
+  der ist nie ein Ziel, D-59 Nachtrag) trägt "BiS" in Gold vor seiner Zeile ("BiS · Stufe 58 · Stratholme - Baron
+  Totenschwur"), in beiden Ansichten.
+- **Schon da:** Name, Stufe und die Spezialisierung als Auswahl über dem Modell, der Qualitätsrand der Plätze, das "+"
+  eines Platzes ohne Verzauberung, je Zeile Zuwachs in Prozent, Symbol der Quellart und Stern (F-149, D-80); die Spec
+  wollte sie, sie bleiben, wie sie sind. Die Reiter bleiben (Entscheidung 5 der Spec).
+**Grund:** Nutzer 2026-12-01 ("könnne wir ausrüstung auch mehr so aussehen lass alles ordenlicher übersichtlicher") mit
+Bildern; die Entscheidungen der Spec vom 2026-12-02; Nutzer 2026-12-02 "Erst Teil 3 bauen".
+**Durchgesetzt durch:** `tests/test_gear_planner.lua` (die Zeile über der Liste, der Goldrand, "Alle" mit 15 Köpfen,
+Kopf-Klick, Ring-Symbol, "BiS", die Liste eine Zeile tiefer), die Layoutregeln (Aufnahme `planner`).
+
+## D-187 Quests als eigenes Modul "Amisia: Quests", standardmäßig aus
+
+**Datum:** 2026-12-02
+**Entscheidung:** Teil 4 der Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` (F-253) ändert D-158: Amisia hat
+fünf Teile; der fünfte ist **Quests** `Amisia_Quests/` (nur Forever, `## DefaultState: disabled` wie die anderen
+Module, Symbol `Amisia_Quests.tga` mit einer Schriftrolle).
+- **Was hinzieht:** die Seite Quests (`UI/Pages/Quests.lua`), der Quest-Tracker `Gear/Quests.lua`, die Quest-Items mit
+  ihrem Fenster (`Gear/QuestItems.lua`, `Gear/QuestItemsWindow.lua`), der Quest-Start (`Gear/QuestStart.lua`) und ihre
+  Daten (`Data/QuestData.lua`, `Data/QuestItemData.lua`); die Pfade im Ordner bleiben, die englischen Texte nur dieser
+  Dateien stehen in `Locales/enUS_quests.lua`.
+- **Was bleibt:** Dungeons & Raids zeigt die Dungeon-Quests je Dungeon weiter, mit Fraktion, Klasse, Volk und Beruf:
+  diese Fakten stehen in `Amisia_Dungeons/Gear/QuestFacts.lua` (`ns.QuestFacts`, `ns.QuestOpts`); ohne das Modul feuert
+  sie `QUESTS_CHANGED` selbst (die Questgeber auf der Karte hören darauf). Die Einstellungen der Dungeon-Quests
+  (`quests.groupShare`, `quests.hideDone`) stehen im neuen Abschnitt "Dungeon-Quests" (`dungeonquests`) von
+  Dungeons & Raids, die Schlüssel bleiben; der Abschnitt `quests` hat nur noch `quests.enabled`.
+- **Braucht Dungeons & Raids:** `## Dependencies: Amisia, Amisia_Dungeons`; der Client lädt Quests nur mit Dungeons & Raids.
+  Darum darf Quests den Code von Dungeons & Raids ohne Abfrage nutzen (`tools/modules.py`, `DEPENDS`), sonst gilt die
+  Richtung von D-130 weiter. Der Kern wartet nicht auf Quests, wenn Dungeons & Raids nicht lädt; die Zeile "Quests" im
+  Abschnitt Module sagt dann "braucht Dungeons & Raids".
+- **Versions-Hallo:** Buchstabe `q` (`rgdtq` alle); die Seite Amisia-Versionen zeigt Quests mit dem Symbol seiner Seite
+  (es hat keinen eigenen Reiter), vier Symbole passen in die Spalte. Ein Hallo von vor 2.122.0 nennt kein `q`: diese
+  Versionen hatten die Quests in Dungeons & Raids.
+- **Am PC:** nach dem Release einmal `tools/install_junctions.ps1` als Administrator (Verknüpfung `Amisia_Quests` in
+  `_forever_`), dann WoW ganz neu starten (ein neuer Addon-Ordner und ein neues Symbol kommen nicht mit `/reload`).
+**Grund:** Nutzer 2026-12-01 ("quest ein eigenes modul und standart mäßig aus"); die Entscheidungen der Spec vom
+2026-12-02; Nutzer 2026-12-02 "Erst Teil 4 bauen".
+**Durchgesetzt durch:** `tools/tests/test_module_deps.py` (`DEPENDS`, Quests nutzt Dungeons & Raids, Texte der
+Abhängigen), `tools/tests/test_contracts.py::test_the_toc_loads_the_forever_parts_on_forever_only` (die Dependencies),
+`tests/test_without_quests.lua` (jede Seite ohne das Modul, die Dungeon-Quests bleiben), `tests/test_without_dungeons.lua`
+(ohne Dungeons & Raids auch ohne Quests), `tests/test_module_load.lua` (Fall 9), `tests/test_modules.lua` (die Zeile, "braucht"),
+`tests/test_version.lua` (`rgdtq`), `tests/test_versions_page.lua` (das vierte Symbol).

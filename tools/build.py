@@ -692,7 +692,8 @@ def release_test_list(root, version):
 # ---------------------------------------------------------------- release
 def build_zip(root, out=None):
     """Amisia-Website/Amisia.zip from the tracked files of the addon folders (the core and its modules, one
-    top folder each: Amisia/, Amisia_Gear/, Amisia_Dungeons/, Amisia_Talents/), without dotfiles."""
+    top folder each: Amisia/, Amisia_Gear/, Amisia_Dungeons/, Amisia_Talents/,
+    Amisia_Quests/), without dotfiles."""
     out = out or os.path.join(root, 'Amisia-Website', 'Amisia.zip')
     n = 0
     os.makedirs(os.path.dirname(out), exist_ok=True)

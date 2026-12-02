@@ -40,7 +40,33 @@ local rows = rowsOf(P)
 assert(rows.barrow and rows.hyjal and rows.onyxia and #P.table.entries == 3, "three raids at level 16")
 assert(plain(rows.onyxia.cells.size:GetText()) == "40" and plain(rows.barrow.cells.size:GetText()) == "10"
     and plain(rows.hyjal.cells.size:GetText()) == "20", plain(rows.onyxia.cells.size:GetText()))
-assert(has(plain(rows.onyxia.cells.level:GetText()), "ab ") and has(P.next:GetText(), "Raids öffnen ab"), P.next:GetText())
+assert(plain(rows.onyxia.cells.level:GetText()) == "60" and has(P.next:GetText(), "Raids öffnen ab")
+    and not has(P.next:GetText(), ".."), P.next:GetText())
+-- F-251: the sizes in their group's colour, the plaques behind the name, the access, the quests
+assert(has(rows.barrow.cells.size:GetText(), "|cff1eff00") and has(rows.hyjal.cells.size:GetText(), "|cff3f99ff")
+    and has(rows.onyxia.cells.size:GetText(), "|cffba66ff"), rows.hyjal.cells.size:GetText())
+for _, it in ipairs(P.table.items) do
+    if it.group == "S10" then assert(it.color == NS.Theme.DTABLE.SIZE[10], "the group of 10 green") end
+end
+local function badges(r)
+    local out = {}
+    for _, b in ipairs(r.badges) do if b:IsShown() then out[#out + 1] = plain(b.text:GetText()) end end
+    return table.concat(out, ",")
+end
+assert(badges(rows.hyjal) == "NEU,ab 09.12." and badges(rows.barrow) == "NEU,ab 09.12." and badges(rows.onyxia) == "ab 09.12.",
+    badges(rows.hyjal) .. " / " .. badges(rows.onyxia))
+assert(rows.onyxia.cells.access.texture == NS.Theme.DTABLE.ACCESS_TEX.missing
+    and rows.hyjal.cells.access.texture == NS.Theme.DTABLE.ACCESS_TEX.unknown, "Onyxia's amulet missing, Hyjal unknown")
+assert(plain(rows.hyjal.cells.quests:GetText()) == "-" and plain(rows.hyjal.cells.zone:GetText()) == "-", "no quests, no entrance")
+-- no line under the name: the name in the middle with the plaques behind it, or, where both do not fit
+-- side by side, the name on top and the plaques under it (the name keeps its room)
+do
+    local DT, r = NS.Theme.DTABLE, rows.barrow
+    local nameY, b = select(5, r.name:GetPoint(1)), r.badges[1].points.LEFT
+    assert(plain(r.sub:GetText()) == "" and ((nameY == 0 and b.y == 0 and b.x > DT.NAME_X)
+        or (nameY == DT.NAME_Y and b.y == DT.SUB_Y and b.x == DT.NAME_X and r.name._w == r.nameW)),
+        "the name and its plaques: " .. tostring(nameY) .. " " .. tostring(b.x) .. "," .. tostring(b.y))
+end
 assert(rows.onyxia.name.textColor[1] < 0.6 and rows.onyxia.art.desaturated == true, "out of reach: dim")
 assert(rows.barrow.artFrame.edges[1].color[4] == 0.95 and not has(rows.barrow.sub:GetText(), "Empfohlen"), "the first raid chosen without a recommendation")
 -- the raids by size, the smaller first, each a group row before its raids
@@ -60,7 +86,16 @@ rows = rowsOf(P)
 assert(NS.RaidNext() == nil and not has(rows.onyxia.sub:GetText(), "Empfohlen")
     and (rows.onyxia.name.textColor[1] < 0.6) == (rows.onyxia.item.fit ~= "fit"),
     "no recommendation while the raids open later; dim unless it fits now")
-assert(plain(rows.onyxia.sub:GetText()):find("%d+ Upgrades · .- je Lauf · Wert %d+$"), "[" .. plain(rows.onyxia.sub:GetText()) .. "] " .. tostring(rows.onyxia.item.upgrades) .. tostring(rows.onyxia.item.computed))
+-- the values in the row's tooltip (F-251), the access and the plaque's day there too
+assert(not has(rows.onyxia.sub:GetText(), "Upgrades"), rows.onyxia.sub:GetText())
+do
+    local lines, realAdd = {}, GameTooltip.AddLine
+    GameTooltip.AddLine = function(_, text) lines[#lines + 1] = plain(text) end
+    rows.onyxia:GetScript("OnEnter")(rows.onyxia)
+    GameTooltip.AddLine = realAdd
+    local all = table.concat(lines, "|")
+    assert(all:find("%d+ Upgrades, je Lauf .-, Wert %d+") and has(all, "Zugang: es fehlt"), all)
+end
 pick(P, "onyxia")
 assert(P.bossView:IsShown() and P.back:IsShown() and P.art:IsShown() and not P.table:IsShown() and not P.next:IsShown(), "the detail view")
 assert(AmisiaDB.settings.bis.raid == "onyxia")

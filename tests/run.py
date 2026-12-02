@@ -30,7 +30,7 @@ the addon, ADDON_LOADED). The test text itself runs in a director runtime of its
   BUS.count(filter)    sent messages matching filter (prefix, kind, chan, sender, target, from, to
                        (stub clock), or a function)
 
-Modules (F-202, D-130; F-228, D-158): a test file with a line "--[[without gear]]" (or dungeons, talents) in
+Modules (F-202, D-130; F-228, D-158): a test file with a line "--[[without gear]]" (or dungeons, talents, quests) in
 its first lines runs without the files of that module (tools/modules.py), as a client where it is switched
 off. In a multi-client test "--[[without gear for Kim_Eisherz Lia_Weide]]" takes it away from those clients
 only.
@@ -170,9 +170,10 @@ def file_game(source):
     return m.group(1) if m else None
 
 
-# "--[[without gear]]" (or dungeons, talents) in the first lines: the module is not installed or switched off (F-202,
-# D-130); the runtime loads none of its files (tools/modules.py says which)
-WITHOUT_LINE = re.compile(r'^--\[\[without (gear|dungeons|talents)\]\]\s*$', re.M)
+# "--[[without gear]]" (or dungeons, talents, quests) in the first lines: the module is not installed or switched off
+# (F-202, D-130); the runtime loads none of its files (tools/modules.py says which), nor those of the modules
+# that need it (modules.DEPENDS, F-253: the client loads Quests only with Dungeons & Raids)
+WITHOUT_LINE = re.compile(r'^--\[\[without (gear|dungeons|talents|quests)\]\]\s*$', re.M)
 
 
 def file_without(source):
@@ -181,7 +182,7 @@ def file_without(source):
 
 
 # "--[[without gear for Kim_Eisherz]]": in a multi-client test, those clients only lack the module
-WITHOUT_FOR_LINE = re.compile(r'^--\[\[without (gear|dungeons|talents) for ([^\]\n]+)\]\]\s*$', re.M)
+WITHOUT_FOR_LINE = re.compile(r'^--\[\[without (gear|dungeons|talents|quests) for ([^\]\n]+)\]\]\s*$', re.M)
 
 
 def clients_without(source):
@@ -231,10 +232,16 @@ def fresh(source='', player=None, setup=None, locale=None, without=None):
     without = without or file_without(source)
     # the modules this client has (F-202): the stub's C_AddOns answers for them, and the core waits for
     # the ADDON_LOADED of those it will load (Locales/Locale.lua); every module is Forever's only
-    present = [m for m in MODULE_PARTS if m != without and not game]
+    gone = {without} if without else set()
     for m in MODULE_PARTS:
+        if any(n in gone for n in modules.DEPENDS.get(m, ())):
+            gone.add(m)
+    present = [m for m in MODULE_PARTS if m not in gone and not game]
+    for m in MODULE_PARTS:
+        # switched off: its addon off; a module whose dependency is off: on but not loadable
         state = '{ loadable = true }' if m in present else (
-            '{ loadable = false, enabled = false }' if m == without else 'nil')
+            '{ loadable = false, enabled = false }' if m == without else
+            '{ loadable = false }' if m in gone else 'nil')
         lua.execute('STUB.addons["%s"] = %s' % (modules.FOLDERS[m], state))
     loader = lua.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
 

@@ -92,7 +92,7 @@ SV_KEEP = 5                     # auto/sv-* branches kept; older ones are delete
 SV_BRANCH = 'auto/sv-'
 SV_HEAD = 'Spielstand vom '     # first line of the block in amisia-data.txt
 TALENT_DATA = 'Amisia_Talents/Data/TalentData.lua'   # its build line names the client build (F-228: the module Talente's)
-SV_PATHS = ('Amisia/Data', 'Amisia_Gear/Data', 'Amisia_Dungeons/Data', 'Amisia_Talents/Data', 'tools',
+SV_PATHS = ('Amisia/Data', 'Amisia_Gear/Data', 'Amisia_Dungeons/Data', 'Amisia_Talents/Data', 'Amisia_Quests/Data', 'tools',
             'Amisia-Website')   # what a data build may change (F-228: every part's Data/)
 # what "new" counts: (archive, key, label); key "a/*" sums the dicts under a (one per locale)
 SV_COUNTS = (
