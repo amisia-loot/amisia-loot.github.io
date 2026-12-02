@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.123.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.123.0) (2026-12-02)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.122.0...v2.123.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(guildqueue): the folded guild queue bar keeps its buttons inside and its title on the left (F-227)
 
     Folded, the minimise and close buttons stuck out above the slim bar and the title sat against them. Now both

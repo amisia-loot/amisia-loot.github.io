@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.122.0",
+version="2.123.0",
 versions={
+{"2.123.0",{
+{"F-257","Ausrüstungsplaner für eine andere Klasse","Plan gear for another class in the gear planner","gear"},
+}},
 {"2.122.0",{
 {"F-253","Quests als eigenes Modul \"Amisia: Quests\"","Quests are a module of their own, off by default","dungeons"},
 {"F-252","Ausrüstung übersichtlicher: Platz-Filter, alle Plätze nach Platz, \"BiS\"","Slot filter and a list of every slot in the gear planner","gear"},
@@ -25,9 +28,6 @@ versions={
 }},
 {"2.119.0",{
 {"F-248","Berufs-Abklingzeiten: auch kurze ab einer Stunde","Show profession cooldowns from one hour on","forever"},
-}},
-{"2.118.0",{
-{"F-247","Roll-Runde: Taschen voll","Tell the loot lead who has full bags when a round starts","all"},
 }},
 },
 }
