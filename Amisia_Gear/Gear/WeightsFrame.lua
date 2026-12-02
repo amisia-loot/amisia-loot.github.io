@@ -7,8 +7,7 @@
 -- round: Speedrun, Hardcore, Raid, Eigene with a chosen set); the list of the weights per point: the role's first,
 -- then the set's other weights, then "Weitere Werte" (folded). A typed number counts 0.3 s after the last key (or
 -- on Enter); empty is 0. The window "Gewichte einfügen" (AmisiaWeightsPaste) reads a pasted text (OW.Parse) with
--- a preview before "Übernehmen", or shows the set's line to copy; "Als Pawn kopieren" there shows it as a Pawn scale
--- (F-256, D-183), "Als Amisia-Zeile" again Amisia's line. Nothing is sent.
+-- a preview before "Übernehmen", or shows the set's line to copy. Nothing is sent.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -18,7 +17,7 @@ local Gear = ns.Gear
 local OW = ns.OwnWeights
 local ORANGE, RED, GREEN = T.ORANGE, "|cffff5050", "|cff4fd06a"
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "
-local MAX_UNKNOWN = 12   -- unknown names the preview lists (a Pawn scale names many)
+local MAX_UNKNOWN = 12   -- unknown names the preview lists (a pasted scale line names many; F-256)
 
 local F, P            -- the window, the paste window
 local current         -- the name of the shown set
@@ -343,7 +342,6 @@ local function applyPaste()
     refresh()
 end
 
-local openPaste
 local function buildPaste()
     P = W.Window("AmisiaWeightsPaste", WT.PASTE_W, WT.PASTE_H, { title = L["Gewichte einfügen"], strata = "FULLSCREEN_DIALOG" })
     P:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
@@ -357,7 +355,7 @@ local function buildPaste()
     P.area:SetSize(inner, WT.BOX_H)
     P.area.box:SetMaxLetters(OW.MAX_TEXT + 1000)
     P.area.box:SetScript("OnTextChanged", function(self, user)
-        if P.mode ~= "paste" then
+        if P.mode == "copy" then
             if user then
                 self:SetText(P.line or "")
                 self:HighlightText()
@@ -376,50 +374,30 @@ local function buildPaste()
     P.apply:SetPoint("BOTTOMLEFT", pad, WT.BUTTON_Y)
     P.close = W.Link(P, L["Abbrechen"], function() P:Hide() end)
     P.close:SetPoint("LEFT", P.apply, "RIGHT", T.LAYOUT.ITEM_GAP, 0)
-    -- the copy window: the other form of the line (F-256)
-    P.formLink = W.Link(P, L["Als Pawn kopieren"], function() P.openForm(P.mode == "pawn" and "copy" or "pawn") end)
-    W.Tooltip(P.formLink, L["Als Pawn kopieren"], L["Die Gewichte als Pawn-Skala; in Pawn mit \"Import\" einfügen. \"Einfügen\" hier liest sie auch."])
-    P.formLink:Hide()
 end
 
--- Opens the paste window: mode "paste" (an empty box, the preview), "copy" (the set's line, marked) or "pawn" (the
--- set as a Pawn scale, marked; F-256).
-openPaste = function(mode)
+-- Opens the paste window: mode "paste" (an empty box, the preview) or "copy" (the set's line, marked).
+local function openPaste(mode)
     if not P then buildPaste() end
-    P.openForm = openPaste
     local class, spec = who()
     P.mode = mode
     P.res = nil
-    if mode == "copy" or mode == "pawn" then
+    if mode == "copy" then
         local set = current and OW.Get(class, spec, current)
         if not set then return end
-        local left = {}
-        if mode == "pawn" then
-            P.line, left = OW.ExportPawn(class, spec, current, set)
-            P.hint:SetText(L["Mit Strg+C kopieren und in Pawn mit \"Import\" einfügen; \"Einfügen\" liest die Zeile wieder."])
-        else
-            P.line = OW.Export(class, current, set)
-            P.hint:SetText(L["Mit Strg+C kopieren und in Discord oder mit der Gilde teilen; \"Einfügen\" liest die Zeile wieder."])
-        end
+        P.line = OW.Export(class, current, set)
         P:SetTitle(L["Gewichte kopieren"])
+        P.hint:SetText(L["Mit Strg+C kopieren und in Discord oder mit der Gilde teilen; \"Einfügen\" liest die Zeile wieder."])
         P.area.box:SetText(P.line)
-        local names = {}
-        for i, k in ipairs(left) do names[i] = Gear.OWN_LABELS[k] or k end
-        P.preview:SetText(#names > 0 and (ORANGE .. L["Ohne Pawn-Namen weggelassen: %s"]:format(table.concat(names, ", ")) .. "|r") or "")
+        P.preview:SetText("")
         P.apply:Hide()
         P.close:SetText(L["Schließen"])
         W.FitChip(P.close)
         P.close:ClearAllPoints()
         P.close:SetPoint("BOTTOMLEFT", T.WINDOW_PAD, WT.BUTTON_Y + 1)
-        P.formLink:SetText(mode == "pawn" and L["Als Amisia-Zeile"] or L["Als Pawn kopieren"])
-        W.FitChip(P.formLink)
-        P.formLink:ClearAllPoints()
-        P.formLink:SetPoint("LEFT", P.close, "RIGHT", T.LAYOUT.ITEM_GAP, 0)
-        P.formLink:Show()
     else
-        P.formLink:Hide()
         P:SetTitle(L["Gewichte einfügen"])
-        P.hint:SetText(L["Eine Liste Name=Zahl, die Gewichte-Zeile, die Simulationen und Guides zum Kopieren anbieten, oder eine Pawn-Skala."])
+        P.hint:SetText(L["Eine Liste Name=Zahl oder eine Skalen-Zeile in Klammern, wie Simulationen und Guides sie zum Kopieren anbieten."])
         P.area.box:SetText("")
         P.preview:SetText("")
         P.apply:Show()
@@ -432,7 +410,7 @@ openPaste = function(mode)
     P:Show()
     if P.Raise then P:Raise() end
     P.area.box:SetFocus()
-    if mode ~= "paste" then P.area.box:HighlightText() end
+    if mode == "copy" then P.area.box:HighlightText() end
 end
 
 ---------------------------------------------------------------------------
@@ -499,9 +477,9 @@ local function build()
     F.tplLink = W.Link(F, L["Vorlage"], templateMenu)
     W.Tooltip(F.tplLink, L["Vorlage"], L["Die Gewichte der WoWSims-Simulation für Forever (MIT) für deine Klasse. Ein Klick legt einen Satz \"<Name> (Sim)\" an. Ohne Vorlagen in den Daten bleibt das grau."])
     F.pasteLink = W.Link(F, L["Einfügen"], function() openPaste("paste") end)
-    W.Tooltip(F.pasteLink, L["Einfügen"], L["Eine Liste Name=Zahl (Deutsch oder Englisch), die Gewichte-Zeile, die Simulationen und Guides zum Kopieren anbieten, oder eine Pawn-Skala; vor dem Übernehmen eine Vorschau."])
+    W.Tooltip(F.pasteLink, L["Einfügen"], L["Eine Liste Name=Zahl (Deutsch oder Englisch) oder eine Skalen-Zeile in Klammern, wie Simulationen und Guides sie zum Kopieren anbieten; vor dem Übernehmen eine Vorschau."])
     F.copyLink = W.Link(F, L["Kopieren"], function() openPaste("copy") end)
-    W.Tooltip(F.copyLink, L["Kopieren"], L["Der gewählte Satz als eine Zeile zum Teilen, auch als Pawn-Skala."])
+    W.Tooltip(F.copyLink, L["Kopieren"], L["Der gewählte Satz als eine Zeile zum Teilen."])
     F.amisiaLink = W.Link(F, L["Amisias Zahlen übernehmen"], fromAmisia)
     W.Tooltip(F.amisiaLink, L["Amisias Zahlen übernehmen"], L["Füllt den Satz mit Amisias Gewichten der gerade gewählten Gewichtung auf deiner Stufe, je Punkt, als Startpunkt."])
     local acts = { F.tplLink, F.pasteLink, F.copyLink, F.amisiaLink }

@@ -26,10 +26,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
     A new line checks the client's item count against Amisia's own count of the stacks in your bags, so the
     counts for crafting, mage scrolls and the bank-or-bag hint can be trusted.
 
-- feat(gear): own weights read and copy the Pawn format (F-256, D-183)
+- feat(gear): own weights also read bracketed scale lines (F-256)
 
-    Pasting a Pawn scale keeps the stats Amisia knows and lists the others. "Copy as Pawn" in the copy window
-    shows your weights as a Pawn line to import there.
+    "Paste" in the weights window now also takes the bracketed scale lines that simulations, guides and weights
+    addons offer for copying, whatever word stands at their head. Amisia keeps the stats it knows, lists the
+    others in the preview, and of two names for the same stat the larger number counts.
 
 ## [v2.120.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.120.0) (2026-12-01)
 

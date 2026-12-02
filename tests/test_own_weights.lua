@@ -37,7 +37,7 @@ none, why = OW.Parse(table.concat(many, ","))
 assert(none == nil and has(why, "höchstens 40"), why)
 many[41] = nil
 assert(OW.Parse(table.concat(many, ",")).values.INT == 40, "40 weights are fine; named twice, the larger counts")
--- unknown entries (a Pawn scale's sockets and armour types) count up to 150
+-- unknown entries (a scale line's sockets and armour types) count up to 150
 many = {}
 for i = 1, 150 do many[i] = "F" .. i .. "=1" end
 many[1] = "Intellect=1"
@@ -209,40 +209,25 @@ assert(res.name == "Schatten (Sim)" and count(res.values) == count(set) and #res
 for k, v in pairs(set) do assert(res.values[k] == v, k) end
 
 ---------------------------------------------------------------------------
--- the Pawn format (F-256, D-183): its scale pasted, its names, a copy as a Pawn scale and back
+-- a bracketed scale line of another tool (F-256, D-183): any head word, its English names, the others listed
 ---------------------------------------------------------------------------
-res = assert(OW.Parse('( Pawn: v1: "Schatten": Class=Priest, Spec=3, Intellect=0.24, SpellDamage=1, HitRating=0.5, '
+res = assert(OW.Parse('( Skala: v1: "Schatten": Class=Priest, Spec=3, Intellect=0.24, SpellDamage=1, HitRating=0.5, '
     .. 'SpellHitRating=1.14, SpellCritRating=0.84, SpellHasteRating=0.7, TwoHandDps=2, Hp5=0.3, IsCloth=1, RedSocket=5, '
     .. 'MetaSocketEffect=36, FeralAp=0.1, IsPlate=-1000 )'))
 assert(res.name == "Schatten" and res.values.INT == 0.24 and res.values.SP == 1 and res.values.HIT == 1.14
     and res.values.CRIT == 0.84 and res.values.HASTE == 0.7 and res.values.DPS == 2 and res.values.HP5 == 0.3,
-    "Pawn names; of HitRating and SpellHitRating the larger")
+    "English names; of HitRating and SpellHitRating the larger")
 assert(table.concat(res.unknown, ",") == "IsCloth,RedSocket,MetaSocketEffect,FeralAp,IsPlate" and #res.bad == 0,
-    "Pawn-only stats listed as unknown, their numbers not checked: " .. table.concat(res.unknown, ","))
--- every own key has a Pawn name, read back as the same key
-for _, k in ipairs(Gear.OWN_KEYS) do
-    local n = OW.PAWN_NAME[k]
-    local r = n and OW.Parse(n .. "=1")
-    assert(r and r.values[k] == 1, "the Pawn name of " .. k)
+    "stats Amisia has no weight for listed as unknown, their numbers not checked: " .. table.concat(res.unknown, ","))
+-- another head word reads the same
+res = assert(OW.Parse('( Guide: v1: "Waffen": OneHandDps=1.5, Strength=2 )'))
+assert(res.name == "Waffen" and res.values.DPS == 1.5 and res.values.STR == 2 and #res.unknown == 0)
+-- the extra English names, each to its weight
+for name, k in pairs({ OneHandDps = "DPS", TwoHandDps = "DPS", MeleeDps = "DPS", SpellHitRating = "HIT",
+        SpellCritRating = "CRIT", SpellHasteRating = "HASTE", HitRating = "HIT", RangedDps = "RDPS" }) do
+    local r = OW.Parse(name .. "=1")
+    assert(r and r.values[k] == 1, "the English name " .. name)
 end
--- a caster: hit, crit and haste under both names; back the same numbers
-local shadow = { INT = 0.24, SP = 1, SP_SHADOW = 1, HIT = 1.14, CRIT = 0.8412, HASTE = 0.7, SPI = -0.1 }
-local pawn, left = OW.ExportPawn("PRIEST", "shadow", "Schatten (Sim)", shadow)
-assert(pawn:sub(1, 33) == '( Pawn: v1: "Schatten (Sim)": Cla' and pawn:sub(-2) == " )" and #left == 0, pawn)
-assert(has(pawn, "HitRating=1.14, SpellHitRating=1.14") and has(pawn, "SpellCritRating=0.8412") and has(pawn, "SpellHasteRating=0.7")
-    and has(pawn, "ShadowSpellDamage=1") and has(pawn, "Spirit=-0.1") and has(pawn, "Class=Priest"), pawn)
-res = assert(OW.Parse(pawn))
-assert(res.name == "Schatten (Sim)" and count(res.values) == count(shadow) and #res.unknown == 0, pawn)
-for k, v in pairs(shadow) do assert(res.values[k] == v, k) end
--- a warrior: the weapon names only
-pawn = OW.ExportPawn("WARRIOR", "arms", "Waffen", { STR = 2, HIT = 1.5, DPS = 3 })
-assert(has(pawn, "HitRating=1.5") and not has(pawn, "SpellHitRating") and has(pawn, "MeleeDps=3"), pawn)
--- a key without a Pawn name (a stat of this client only) is left out and named
-local keepName = OW.PAWN_NAME.RES
-OW.PAWN_NAME.RES = nil
-pawn, left = OW.ExportPawn("WARRIOR", "arms", "Waffen", { STR = 2, RES = 1 })
-OW.PAWN_NAME.RES = keepName
-assert(not has(pawn, "Resilience") and #left == 1 and left[1] == "RES", pawn)
 
 ---------------------------------------------------------------------------
 -- the saved data's check
@@ -370,31 +355,19 @@ assert(has(copied, '"Eingefügt"') and has(copied, "HitRating=1.2"), copied)
 P.area.box:SetText("tippen")
 P.area.box:GetScript("OnTextChanged")(P.area.box, true)
 assert(P.area.box:GetText() == copied, "the copied line cannot be changed")
--- "Als Pawn kopieren": the set as a Pawn scale, back with "Als Amisia-Zeile"
-assert(P.formLink:IsShown() and P.formLink:GetText() == "Als Pawn kopieren" and not P.apply:IsShown())
-P.formLink:Click()
-local pawnLine = P.area.box:GetText()
-assert(P.mode == "pawn" and pawnLine:sub(1, 25) == '( Pawn: v1: "Eingefügt":' and has(pawnLine, "SpellHitRating=1.2"), pawnLine)
-assert(P.formLink:GetText() == "Als Amisia-Zeile" and has(P.hint:GetText(), "Pawn") and P.preview:GetText() == "")
-P.area.box:SetText("tippen")
-P.area.box:GetScript("OnTextChanged")(P.area.box, true)
-assert(P.area.box:GetText() == pawnLine, "the Pawn line cannot be changed either")
-P.formLink:Click()
-assert(P.mode == "copy" and P.area.box:GetText() == copied, "back to Amisia's line")
 OW.Rename("PRIEST", "shadow", "Eingefügt", "Alt")
 P = NS.WeightsOpenPaste("paste")
 P.area.box:SetText(copied)
 P.area.box:GetScript("OnTextChanged")(P.area.box, true)
 STUB.tick(0.4)
 assert(has(P.preview:GetText(), "Neuer Satz \"Eingefügt\""), P.preview:GetText())
-assert(not P.formLink:IsShown(), "no form link while pasting")
 P.apply:Click()
 for k, v in pairs(OW.Get("PRIEST", "shadow", "Alt")) do assert(OW.Get("PRIEST", "shadow", "Eingefügt")[k] == v, k) end
--- a Pawn scale with many unknown names: twelve listed, the rest counted
+-- a scale line with many unknown names: twelve listed, the rest counted
 P = NS.WeightsOpenPaste("paste")
 local scale = { "Intellect=1" }
 for i = 1, 15 do scale[#scale + 1] = "Socket" .. i .. "=1" end
-P.area.box:SetText('( Pawn: v1: "Viele": ' .. table.concat(scale, ", ") .. " )")
+P.area.box:SetText('( Skala: v1: "Viele": ' .. table.concat(scale, ", ") .. " )")
 P.area.box:GetScript("OnTextChanged")(P.area.box, true)
 STUB.tick(0.4)
 assert(has(P.preview:GetText(), "Socket12 und 3 weitere") and not has(P.preview:GetText(), "Socket13"), P.preview:GetText())

@@ -7,9 +7,9 @@
 -- copying), from a template of the simulation (GEAR_WEIGHTS.SIM, "<Name> (Sim)") or from Amisia's own numbers.
 -- Pasted text is untrusted (D-26): at most 4000 characters read, 40 values, numbers only as digits with one
 -- decimal mark, -10 .. 100, names without colour codes and control characters, 32 characters; nothing runs.
--- Nothing is sent: a set is shared by copying its line (OW.Export, or OW.ExportPawn as a Pawn scale; F-256, D-183).
--- A Pawn scale pastes as it is: its wrapper is the bracketed line, its stat names are read, the ones Amisia has no
--- weight for are listed; at most 150 entries are read, 40 of them weights.
+-- Nothing is sent: a set is shared by copying its line (OW.Export).
+-- A bracketed scale line of another tool pastes as it is (F-256, D-183): its head word does not matter, its English
+-- stat names are read, the ones Amisia has no weight for are listed; at most 150 entries are read, 40 of them weights.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -19,7 +19,7 @@ local OW = {}
 ns.OwnWeights = OW
 
 local MAX_TEXT, MAX_VALUES, MIN, MAX, MAX_SETS, MAX_NAME = 4000, 40, -10, 100, 20, 32
-local MAX_PAIRS = 150       -- entries of a pasted text read at most (a Pawn scale names sockets and armour types too)
+local MAX_PAIRS = 150       -- entries of a pasted text read at most (a scale line names sockets and armour types too)
 OW.MAX_TEXT, OW.MAX_VALUES, OW.MIN, OW.MAX, OW.MAX_SETS, OW.MAX_NAME = MAX_TEXT, MAX_VALUES, MIN, MAX, MAX_SETS, MAX_NAME
 OW.MAX_PAIRS = MAX_PAIRS
 local CLASSES = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true, PRIEST = true, SHAMAN = true, MAGE = true,
@@ -406,10 +406,10 @@ local META = { [norm("Class")] = true, [norm("Spec")] = true, [norm("Klasse")] =
 
 -- Reads a pasted text, untrusted (D-26): the first 4000 characters, two forms:
 --   1. Name=Zahl, separated by commas, semicolons or lines (Intelligenz=0,24, Spell Power=1, HitRating=1.14);
---   2. that list in brackets with a head, as simulations, guides and Pawn offer it for copying:
---      ( Pawn: v1: "Name": Class=Priest, Intellect=0.24, ... ); the name in quotes is the set's name.
+--   2. that list in brackets with a head of any word, as simulations, guides and weights addons offer it for copying:
+--      ( Word: v1: "Name": Class=Priest, Intellect=0.24, ... ); the name in quotes is the set's name.
 -- Comma and point both are a decimal mark (no thousands). A weight named twice (HitRating and SpellHitRating of a
--- Pawn scale are both Trefferwertung) keeps the larger number. Returns { name (form 2, cleaned, or nil), values =
+-- scale line are both Trefferwertung) keeps the larger number. Returns { name (form 2, cleaned, or nil), values =
 -- { [key] = number }, known = { key, ... } in the text's order, unknown = { name, ... }, bad = { text, ... },
 -- cut = the text was longer } or nil and the reason (nothing recognised, more than 150 entries or 40 weights).
 -- Nothing runs.
@@ -488,34 +488,6 @@ function OW.Export(class, name, set)
         if type(v) == "number" and v ~= 0 then parts[#parts + 1] = LINE_NAME[k] .. "=" .. lineNum(v) end
     end
     return ("( Amisia: v1: \"%s\": %s )"):format(OW.CleanName(name) or "?", table.concat(parts, ", "))
-end
-
--- The stat names of a Pawn scale (F-256, D-183; a public format, no numbers taken): the names of the copied line;
--- a key without one is left out of OW.ExportPawn and named. A caster's or healer's hit, crit and haste stand under
--- the spell names too, as the items of this client carry either.
-local PAWN_NAME = {}
-for k, n in pairs(LINE_NAME) do PAWN_NAME[k] = n end
-OW.PAWN_NAME = PAWN_NAME
-local PAWN_SPELL = { HIT = "SpellHitRating", CRIT = "SpellCritRating", HASTE = "SpellHasteRating" }
-
--- A set as a Pawn scale: ( Pawn: v1: "Name": Class=Priest, Intellect=0.24, ... ). Returns the line and the keys
--- left out (no Pawn name), in Gear.OWN_KEYS order.
-function OW.ExportPawn(class, spec, name, set)
-    local sp = Gear.SpecInfo and Gear.SpecInfo(class, spec)
-    local spell = sp and Gear.OwnSpellSide(sp.model)
-    local parts, left = { "Class=" .. (CLASS_WORD[class] or tostring(class)) }, {}
-    for _, k in ipairs(Gear.OWN_KEYS) do
-        local v = type(set) == "table" and set[k]
-        if type(v) == "number" and v ~= 0 then
-            if PAWN_NAME[k] then
-                parts[#parts + 1] = PAWN_NAME[k] .. "=" .. lineNum(v)
-                if spell and PAWN_SPELL[k] then parts[#parts + 1] = PAWN_SPELL[k] .. "=" .. lineNum(v) end
-            else
-                left[#left + 1] = k
-            end
-        end
-    end
-    return ("( Pawn: v1: \"%s\": %s )"):format(OW.CleanName(name) or "?", table.concat(parts, ", ")), left   -- l10n-ok: the format's head
 end
 
 -- The weights of a set as "Label Zahl" texts, the largest first ("Warum diese Gewichte").

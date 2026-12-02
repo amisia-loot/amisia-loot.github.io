@@ -38,13 +38,13 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Andere Zeilen innerhalb eines Eintrags sind ein Fehler (der Test nennt die Zeile).
 
 ## Addon: Grundlagen
-### F-256 Eigene Gewichte im Pawn-Format einfügen und kopieren
+### F-256 Eigene Gewichte: Skalen-Zeilen einfügen
 - Version: 2.121.0
 - Status: gebaut
-- Prüfung: Wenn du im Fenster "Gewichte" auf "Einfügen" klickst und eine Pawn-Zeile wie `( Pawn: v1: "Schatten": Class=Priest, Intellect=0.24, SpellDamage=1, SpellHitRating=1.14, IsCloth=1, RedSocket=5 )` einfügst, dann nennt die Vorschau drei erkannte Werte (Intelligenz, Zaubermacht, Trefferwertung) und "unbekannt: IsCloth, RedSocket", und "Übernehmen" legt den Satz "Schatten" an.
-- Prüfung: Wenn du bei einem gewählten Satz "Kopieren" und im Fenster "Gewichte kopieren" "Als Pawn kopieren" klickst, dann steht im Feld eine Zeile, die mit `( Pawn: v1: "` beginnt, und Pawn nimmt sie mit "Import" an (bitte melden, wenn Pawn einen Wert nicht kennt).
-- Prüfung: Wenn du dort "Als Amisia-Zeile" klickst, dann steht wieder die Zeile `( Amisia: v1: ...`; beide Zeilen liest "Einfügen" mit denselben Zahlen.
-- Notiz: DECISIONS D-183 (Ausnahme zu D-05: "Pawn" steht in der Kopier-Aktion, ihrem Hinweis und im Kopf der Zeile). Das Format ist öffentlich, keine Daten übernommen. Bei Zauberern und Heilern schreibt Amisia Treffer-, Krit- und Tempowertung zusätzlich als `SpellHitRating`, `SpellCritRating`, `SpellHasteRating`; beim Einfügen zählt bei zwei Namen für einen Wert der größere. Ein Wert ohne Pawn-Namen bleibt draußen und steht unter der Zeile (heute hat jeder der 31 Werte einen).
+- Prüfung: Wenn du im Fenster "Gewichte" auf "Einfügen" klickst und eine Skalen-Zeile wie `( Skala: v1: "Schatten": Class=Priest, Intellect=0.24, SpellDamage=1, SpellHitRating=1.14, IsCloth=1, RedSocket=5 )` einfügst, dann nennt die Vorschau drei erkannte Werte (Intelligenz, Zaubermacht, Trefferwertung) und "unbekannt: IsCloth, RedSocket", und "Übernehmen" legt den Satz "Schatten" an.
+- Prüfung: Wenn du dieselbe Zeile mit einem anderen Wort am Anfang (statt `Skala`) einfügst, dann liest Amisia sie genauso.
+- Prüfung: Wenn eine eingefügte Zeile mehr als 12 unbekannte Namen hat, dann nennt die Vorschau die ersten 12 und "und N weitere".
+- Notiz: DECISIONS D-183. Nur Einfügen; "Kopieren" gibt weiter nur Amisias eigene Zeile `( Amisia: v1: ...`. Das Wort am Anfang der Klammer zählt nicht. Bei zwei Namen für einen Wert (`HitRating` und `SpellHitRating`) zählt der größere; dazu `OneHandDps` und `TwoHandDps` als Waffen-DPS.
 
 ### F-255 Selbsttest: Anzahl eines Gegenstands in den Taschen
 - Version: 2.121.0

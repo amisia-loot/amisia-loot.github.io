@@ -1363,12 +1363,6 @@ S.WINDOWS = {
         STUB.tick(0.4)
         return P
     end },
-    -- the copy window with the set as a Pawn scale (F-256)
-    { key = "weightspawn", view = "raider", open = function()
-        NS.WeightsOpenPaste("copy")
-        local P = NS.WeightsOpenPaste("pawn")
-        return P
-    end },
     -- the dungeon bar (F-168), last (it stands in a dungeon): every segment, then each list open
     { key = "dungeonbar", view = "raider", open = function() return S.dungeonBar() end },
     { key = "dungeonbar-bosses", view = "raider", open = function() return S.dungeonBar("bosses") end },
@@ -1379,7 +1373,7 @@ S.WINDOWS = {
 -- The module of each side window (F-202, D-130; F-228, D-158): by the start of its key; the others are
 -- the core's. A run without the module (tests/test_without_*.lua) leaves its windows out.
 local WINDOW_MODULE = {
-    gearframe = "gear", weightsframe = "gear", weightspaste = "gear", weightspawn = "gear", talentframe = "talents", runtimer = "dungeons", routebar = "dungeons",
+    gearframe = "gear", weightsframe = "gear", weightspaste = "gear", talentframe = "talents", runtimer = "dungeons", routebar = "dungeons",
     questitems = "dungeons", queststart = "dungeons", targetwin = "dungeons", dungeonbar = "dungeons",
 }
 for _, w in ipairs(S.WINDOWS) do

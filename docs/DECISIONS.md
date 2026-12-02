@@ -5458,27 +5458,24 @@ und es bleibt wie vorher). Eine Kreatur, die aus einer anderen Kopie mitkommt, w
 Objekte, andere Karte, geheimer Wert, neue Kopie über Plakette und Beute, Zeile des Clients, `/reload`, gespeichertes
 Feld, Weltwechsel, Kloster, Raid, offene Welt), `tests/test_selftest.lua` (die Zeile).
 
-## D-183 Pawn-Skalen für die eigenen Gewichte; "Pawn" darf dort stehen
+## D-183 Skalen-Zeilen anderer Werkzeuge für die eigenen Gewichte einfügen, keine Kopie in deren Format
 
 **Datum:** 2026-12-02
-**Entscheidung:** F-256 ergänzt D-161: `OW.Parse` liest eine Pawn-Skala (`( Pawn: v1: "Name": Stat=Zahl, ... )`, die
-Klammerzeile von D-161) mit Pawns Namen der Werte; dazu `OneHandDps` und `TwoHandDps` als Waffen-DPS. Namen ohne Gewicht
-bei Amisia (Sockel, Rüstungsarten, `FeralAp`, `OffHandDps` ...) stehen als "unbekannt" in der Vorschau (höchstens 12,
-der Rest gezählt), ihre Zahlen werden nicht geprüft. Gelesen werden höchstens 150 Einträge, davon 40 Gewichte (vorher
-40 Einträge: eine Pawn-Skala nennt mehr). Nennt ein Text ein Gewicht zweimal (`HitRating` und `SpellHitRating` sind
-beide Trefferwertung), zählt die größere Zahl. `OW.ExportPawn` schreibt den Satz als Pawn-Skala mit `Class=`; bei
-Zauberern und Heilern (`Gear.OwnSpellSide`) stehen Treffer-, Krit- und Tempowertung zusätzlich als `SpellHitRating`,
-`SpellCritRating`, `SpellHasteRating`, weil die Items dieses Clients die eine oder die andere tragen und Amisia beide
-zählt. Ein Wert ohne Pawn-Namen (`OW.PAWN_NAME`) bleibt draußen und steht unter der Zeile; heute hat jeder der 31 Werte
-einen. Das Fenster "Gewichte kopieren" hat "Als Pawn kopieren" und zurück "Als Amisia-Zeile".
-**Ausnahme zu D-05:** "Pawn" steht genau dort, wo der Nutzer es zum Verstehen braucht: in der Aktion "Als Pawn
-kopieren", ihren Hinweisen, den Hinweisen des Einfügens ("oder eine Pawn-Skala"), im Kopf der kopierten Zeile (Pawn
-liest nur diesen Kopf), in der Notiz des Changelogs (F-256) und in Kommentaren. Das Format und die Namen der Werte sind öffentlich; keine Zahlen und kein Code
-übernommen.
-**Grund:** Nutzer 2026-12-02 auf den Punkt 4 der Beobachtung vom 2026-11-30 ("Pawn scale import and export").
-**Durchgesetzt durch:** `tests/test_own_weights.lua` (Pawn-Skala mit unbekannten Namen, jeder Pawn-Name zurück zum
-selben Wert, Ausgabe für Zauberer und Krieger, Hin und zurück, Wert ohne Pawn-Namen, 150 Einträge, das Fenster mit
-"Als Pawn kopieren"), `tests/ui_scene.lua` (`weightspawn`).
+**Entscheidung:** F-256 ergänzt D-161: `OW.Parse` liest die Klammerzeile von D-161 mit beliebigem Wort am Anfang
+(`( <Wort>: v1: "Name": Stat=Zahl, ... )`), wie Simulationen, Guides und Gewichte-Addons sie zum Kopieren anbieten, mit
+deren englischen Namen der Werte; dazu `OneHandDps` und `TwoHandDps` als Waffen-DPS. Namen ohne Gewicht bei Amisia
+(Sockel, Rüstungsarten, `FeralAp`, `OffHandDps` ...) stehen als "unbekannt" in der Vorschau (höchstens 12, der Rest
+gezählt), ihre Zahlen werden nicht geprüft. Gelesen werden höchstens 150 Einträge, davon 40 Gewichte (vorher 40
+Einträge: eine solche Zeile nennt mehr). Nennt ein Text ein Gewicht zweimal (`HitRating` und `SpellHitRating` sind beide
+Trefferwertung), zählt die größere Zahl. "Kopieren" gibt nur Amisias eigene Zeile (`OW.Export`, Kopf `Amisia`).
+**Keine Kopie im fremden Format:** Der Nutzer hat am 2026-12-02 entschieden, dass der Name eines verbreiteten
+Gewichte-Addons nirgends steht (D-05 gilt ohne Ausnahme): nicht in Texten, Hinweisen, Kommentaren, Bezeichnern, Tests
+oder Dokumenten. Eine Zeile in dessen Format trüge den Namen im Kopf; darum gibt es sie nicht. Das Einfügen nennt nur
+"eine Skalen-Zeile in Klammern". Das Format und die Namen der Werte sind öffentlich; keine Zahlen und kein Code übernommen.
+**Grund:** Nutzer 2026-12-02 auf den Punkt 4 der Beobachtung vom 2026-11-30 (Skalen einfügen) und am selben Tag zum Namen.
+**Durchgesetzt durch:** `tests/test_own_weights.lua` (Skalen-Zeile mit unbekannten Namen, ein anderes Wort am Anfang,
+die zusätzlichen englischen Namen, der größere von zwei Namen, 150 Einträge, höchstens 12 unbekannte Namen in der
+Vorschau).
 
 ## D-184 Boss-Beute: Stufe aus der Instanz, Typ und Rang aus dem NPC-Scan, Chance nur wo bekannt, Rezepte aus den Berufsdaten
 
