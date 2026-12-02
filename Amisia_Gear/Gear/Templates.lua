@@ -26,8 +26,8 @@ TP.MAX_TEXT, TP.MAX_LINES = 8000, 200
 local function ownLevel() return math.max(1, math.min(tonumber(UnitLevel("player")) or 1, Gear.Cap())) end
 
 -- The levels of the menu after "Aktuelle Stufe (N)": the fixed ones below the level cap, without the own.
-function TP.Levels()
-    local out, own = {}, ownLevel()
+function TP.Levels(skip)
+    local out, own = {}, skip or ownLevel()
     for _, lv in ipairs(TP.LEVELS) do
         if lv < Gear.Cap() and lv ~= own then out[#out + 1] = lv end
     end
@@ -86,9 +86,9 @@ function TP.Sets()
     return mine
 end
 
--- The number of own picks of the spec in use.
+-- The number of own picks of the spec in use (in a plan's scope the plan's, F-257).
 function TP.PickCount()
-    local c = ns.BisChar()
+    local c = ns.BisPlanEntry()
     local t = c and type(c.pick) == "table" and c.pick[ns.BisSpec() or ""]
     local n = 0
     for _ in pairs(type(t) == "table" and t or {}) do n = n + 1 end
@@ -240,7 +240,8 @@ function TP.Apply(map, replace, label)
         ns.msg(replace and L["Vorlage \"%s\": kein Item für deine Plätze."]:format(label) or L["Kein Platz ohne eigene Wahl."])
         return
     end
-    local function go()
+    -- the answer to the question comes later: it keeps the plan in scope now (F-257)
+    local go = ns.BisPlanBound(function()
         local n, refused = ns.BisSetPicks(map, replace)
         if not n then
             ns.msg(tostring(refused))
@@ -258,7 +259,7 @@ function TP.Apply(map, replace, label)
             text = text .. " " .. ORANGE .. L["Passt nicht: %s"]:format(table.concat(names, ", ")) .. "|r"
         end
         ns.msg(text)
-    end
+    end)
     local have = TP.PickCount()
     if replace and have > 0 then
         W.Confirm(L["Vorlage übernehmen"], L["%d eigene Wahlen durch \"%s\" ersetzen?"]:format(have, label), L["Ersetzen"], go)
@@ -283,7 +284,7 @@ local function preview()
         P.apply:SetEnabled(false)
         return
     end
-    parsed = TP.Parse(text)
+    parsed = P.run(TP.Parse, text)
     local lines = { L["%d erkannt, %d nicht erkannt"]:format(parsed.n, #parsed.unknown + #parsed.refused) }
     for _, sl in ipairs(Gear.SLOTS) do
         local id = parsed.map[sl.key]
@@ -340,7 +341,7 @@ local function buildPaste()
         preview()
         if not (parsed and parsed.n > 0) then return end
         P:Hide()
-        TP.Apply(parsed.map, true, L["Eingefügte Liste"])
+        P.run(TP.Apply, parsed.map, true, L["Eingefügte Liste"])
     end)
     W.FitChip(P.apply, TT.BUTTON_W)
     P.apply:SetPoint("BOTTOMLEFT", pad, TT.BUTTON_Y)
@@ -348,9 +349,10 @@ local function buildPaste()
     P.close:SetPoint("LEFT", P.apply, "RIGHT", T.LAYOUT.ITEM_GAP, 0)
 end
 
--- Opens the window with an empty box.
+-- Opens the window with an empty box; it reads and sets the picks of the plan in scope now (F-257).
 function TP.OpenPaste()
     if not P then buildPaste() end
+    P.run = ns.BisPlanBound(function(fn, ...) return fn(...) end)
     P.area.box:SetText("")
     parsed, P.tries = nil, 0
     preview()
@@ -367,32 +369,35 @@ function TP._preview() preview() end
 -- The menu
 ---------------------------------------------------------------------------
 
--- The entries of the menu "Vorlagen" for W.Menu.
+-- The entries of the menu "Vorlagen" for W.Menu; each runs in the plan in scope now (F-257).
 function TP.MenuEntries()
     local out = {}
-    out[#out + 1] = { L["Leere Plätze füllen"], function() TP.Apply(TP.Fill(), false, L["Leere Plätze füllen"]) end,
+    local bound = ns.BisPlanBound
+    local planned = ns.BisPlanClass() ~= nil
+    out[#out + 1] = { L["Leere Plätze füllen"], bound(function() TP.Apply(TP.Fill(), false, L["Leere Plätze füllen"]) end),
         tip = L["Jeder Platz ohne eigene Wahl bekommt, was Amisia dort gerade vorschlägt. Deine Wahlen bleiben."] }
     out[#out + 1] = { L["Plan erstellen"], head = true }
-    local own = ownLevel()
+    -- a plan's "current level" is the planner's level range's top
+    local own = planned and ns.BisOpts().level or ownLevel()
     local function plan(label, level, preraid)
-        out[#out + 1] = { label, function()
+        out[#out + 1] = { label, bound(function()
             TP.Apply((TP.Plan(level, preraid)), true, label)
-        end, tip = preraid and L["Das beste erreichbare Item je Platz auf Stufe 60 ohne Raid-Drops, mit deinen Quellen und deinem Waffenplan."]
+        end), tip = preraid and L["Das beste erreichbare Item je Platz auf Stufe 60 ohne Raid-Drops, mit deinen Quellen und deinem Waffenplan."]
             or L["Das beste erreichbare Item je Platz bis zu dieser Stufe, mit deinen Quellen und deinem Waffenplan."] }
     end
     plan(L["Aktuelle Stufe (%d)"]:format(own), own)
-    for _, lv in ipairs(TP.Levels()) do plan(L["Stufe %d##Vorlage"]:format(lv), lv) end
+    for _, lv in ipairs(TP.Levels(own)) do plan(L["Stufe %d##Vorlage"]:format(lv), lv) end
     plan(L["Pre-Raid (BiS)"], Gear.Cap(), true)
     local sets = TP.Sets()
     if #sets > 0 then
         out[#out + 1] = { L["Bekannte Sets"], head = true }
         for _, s in ipairs(sets) do
             local label = L["WoWSims Forever: %s"]:format(L[s.name])
-            out[#out + 1] = { label, function() TP.Apply(s.items, true, label) end,
+            out[#out + 1] = { label, bound(function() TP.Apply(s.items, true, label) end),
                 tip = L["Ein Set aus der WoWSims-Simulation für Forever (MIT). Wird zu deinen Wahlen; du kannst danach jeden Platz ändern."] }
         end
     end
-    out[#out + 1] = { L["Liste einfügen ..."], function() TP.OpenPaste() end,
+    out[#out + 1] = { L["Liste einfügen ..."], bound(function() TP.OpenPaste() end),
         tip = L["Eine BiS-Liste aus Discord, Icy Veins oder Wowhead hineinkopieren; vor dem Übernehmen eine Vorschau."] }
     return out
 end

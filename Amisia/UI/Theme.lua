@@ -961,6 +961,11 @@ T.PLANNER = {
         "Troll", "Scourge" }, W = { 256, 62 }, H = { 255, 128 },
         COORDS = { { 0, 1, 0, 255 / 256 }, { 0, 62 / 64, 0, 255 / 256 }, { 0, 1, 0, 1 }, { 0, 62 / 64, 0, 1 } } },
     SPEC_W = 124, WHO_GAP = 6,
+    OFF_ALPHA = 0.5,   -- Ziele and Wunschliste while the page plans another class (F-257)
+    -- the small arrow after the name (F-257: a click lists the classes): the client's dropdown arrow, on a client
+    -- without that atlas the chat's scroll arrow
+    WHO_ARROW = "common-dropdown-a-button-shadowless", WHO_ARROW_OLD = "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up",
+    WHO_ARROW_SIZE = 8,
     -- the doll (UI/GearDoll.lua buildDoll): 8 slots left and right as on the character frame (the
     -- shirt and the tabard only show what is worn), the model between, the weapons under it with their
     -- enchant squares above them; DOLL_W at the narrowest panel (SetDollWidth follows the panel)

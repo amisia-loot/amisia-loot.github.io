@@ -557,4 +557,12 @@ L["Alle Plätze"] = "All slots"
 L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz: nur seine Vorschläge."] = "The best items of every slot, by slot. Click a slot: only its suggestions."
 L["Keine Vorschläge auf dieser Stufe."] = "No suggestions at this level."
 L["Klick: nur dieser Platz, mit allen Vorschlägen."] = "Click: this slot only, with all suggestions."
+
+-- UI/Pages/Planner.lua: the plan of another class (F-257)
+L["Klick: für eine andere Klasse planen, ohne deinen Besitz; ihre Wahlen bleiben für alle deine Charaktere."] = "Click: plan for another class, without your own items; its choices stay for all your characters."
+L["Meine (%s)"] = "Mine (%s)"
+L["Nur für deinen Charakter."] = "Only for your own character."
+L["Plan für eine Klasse"] = "Plan for a class"
+L["Plan für: %s · %s"] = "Plan for: %s · %s"
+L["gewählt"] = "chosen"
 end)

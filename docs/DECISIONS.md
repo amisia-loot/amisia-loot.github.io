@@ -5603,3 +5603,31 @@ Abhängigen), `tools/tests/test_contracts.py::test_the_toc_loads_the_forever_par
 `tests/test_without_quests.lua` (jede Seite ohne das Modul, die Dungeon-Quests bleiben), `tests/test_without_dungeons.lua`
 (ohne Dungeons & Raids auch ohne Quests), `tests/test_module_load.lua` (Fall 9), `tests/test_modules.lua` (die Zeile, "braucht"),
 `tests/test_version.lua` (`rgdtq`), `tests/test_versions_page.lua` (das vierte Symbol).
+
+## D-188 Ausrüstungsplaner für eine andere Klasse, in einem Plan-Bereich
+
+**Datum:** 2026-12-02
+**Entscheidung:** Der Ausrüstungsplaner plant auch für eine andere Klasse (F-257, Spec
+`docs/specs/2026-12-02-planer-andere-klasse.md`).
+- **Wo:** Ein Klick auf den eigenen Namen oben links (oder seinen Pfeil) zeigt "Meine (Name)" und die acht anderen Klassen in
+  ihren Farben; die eigene Klasse steht nicht in der Liste, ihr Plan ist der eigene. Die Spezialisierung daneben zeigt die
+  Specs der gewählten Klasse (ohne "aus den Talenten"). Gewählt bleibt die Klasse nur im Speicher: nach `/reload` und wenn
+  eine andere Stelle den Planer öffnet (`ns.ShowPlanner`) wieder der eigene Charakter.
+- **Rechnung:** `ns.BisWithPlan(class, level, fn)` öffnet einen Bereich, in dem `ns.BisOpts`, `ns.BisSpec`, die Wahlen
+  (`ns.BisPick`, `ns.BisSetPick`, `ns.BisSetPicks`, `ns.BisCanPick`), der Waffenplan und die Ziele (`ns.BisTargets`) die
+  Klasse auf der Obergrenze des Stufenbereichs meinen: eigene Fraktion und Quellenschalter, alle Berufe, keine
+  Ausschlüsse, kein Spielstil, keine Trefferobergrenze, kein Modell (es liest den eigenen Charakterbogen). Die Wahlen
+  der Klasse stehen für das, was sie "trägt": gegen sie zählt der Zuwachs, in der Liste heißen sie "gewählt"; Taschen
+  und Bank hat ein Plan nicht. Nur der Planer öffnet den Bereich (seine Seite, seine Klicks, Menüs und Vorlagen,
+  `ns.BisPlanBound` für Antworten und Fenster, die später kommen); Tooltips, Beute-Hinweis und die Seite Ausrüstung
+  laufen außerhalb und sehen den eigenen Charakter. Eine Änderung im Bereich feuert `BIS_PLAN_CHANGED` (nur der
+  Planer hört es), nie `BIS_CHANGED`.
+- **Gespeichert:** `AmisiaDB.bis.plans[CLASS] = { spec, plan, pick }` für alle Charaktere des Accounts (wie
+  `bis.chars[name].pick` gebaut).
+- **Was im Plan fehlt:** Ziele und Wunschliste (grau, "Nur für deinen Charakter."), die Wertung unter dem Modell, der
+  Schalter Ziele | Angelegt | Wunsch, die Verzauberungs-Quadrate, die Sterne, das Rechtsklick-Menü, Spielstil und Gewichte
+  unter "Optionen". Das Modell trägt nur die Ziele des Plans. Die Vorlagen gehen und füllen die Wahlen des Plans.
+**Grund:** Nutzer 2026-12-02 ("können wir hier die ganzen klassen auswählen", "Andere Klasse planen"), Spec freigegeben
+mit "Passt, so bauen".
+**Durchgesetzt durch:** `tests/test_planner_class.lua` (Menü, Plan, Wahl, eigene Wahl unverändert, Vorlage, X, zurück,
+Twink, Magier ohne Platte, Migration), `tests/test_gear_planner.lua` (der Kopf mit Pfeil).

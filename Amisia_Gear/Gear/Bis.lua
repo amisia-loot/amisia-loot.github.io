@@ -100,6 +100,22 @@ local function cleanRun(r)
     return r
 end
 
+-- The own picks (F-112, D-55): { [spec] = { [slot of Gear.SLOTS] = item id } }; an empty spec table falls away,
+-- at most PICK_SPECS specs; nil when none is left.
+local function cleanPicks(pick)
+    if pick == nil then return nil end
+    pick = fixSet(pick, function(k) return (type(k) == "string" and k:find("^%a+$")) and k or nil end, function(t)
+        if type(t) ~= "table" then return nil end
+        fixSet(t, function(k) return PICK_SLOT[k] and k or nil end, numKey)
+        return next(t) and t or nil
+    end)
+    local specs = {}
+    for k in pairs(pick) do specs[#specs + 1] = k end
+    table.sort(specs)
+    for i = PICK_SPECS + 1, #specs do pick[specs[i]] = nil end
+    return next(pick) and pick or nil
+end
+
 local function cleanChar(c)
     c.run = cleanRun(c.run)
     c.wish = fixSet(c.wish, numKey, cleanWish)
@@ -126,20 +142,22 @@ local function cleanChar(c)
     if c.class ~= nil and type(c.class) ~= "string" then c.class = nil end
     -- the weapon plan: auto | 2H | DW | SHIELD
     if c.plan ~= nil and not ns.BIS_PLANS[c.plan] then c.plan = "auto" end
-    -- the own picks (F-112, D-55): { [spec] = { [slot of Gear.SLOTS] = item id } }; an empty spec
-    -- table falls away, at most PICK_SPECS specs
-    if c.pick ~= nil then
-        local pick = fixSet(c.pick, function(k) return (type(k) == "string" and k:find("^%a+$")) and k or nil end, function(t)
-            if type(t) ~= "table" then return nil end
-            fixSet(t, function(k) return PICK_SLOT[k] and k or nil end, numKey)
-            return next(t) and t or nil
-        end)
-        local specs = {}
-        for k in pairs(pick) do specs[#specs + 1] = k end
-        table.sort(specs)
-        for i = PICK_SPECS + 1, #specs do pick[specs[i]] = nil end
-        c.pick = next(pick) and pick or nil
-    end
+    c.pick = cleanPicks(c.pick)
+end
+
+-- The plans of other classes (F-257, D-188): { [CLASS] = { spec, plan, pick } } for every character of the
+-- account; an unknown class, a spec that is no word, a plan Amisia does not know go, the picks as above.
+local PLAN_CLASSES = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true, PRIEST = true, SHAMAN = true,
+    MAGE = true, WARLOCK = true, DRUID = true }
+local function cleanPlans(plans)
+    if type(plans) ~= "table" then return nil end
+    return fixSet(plans, function(k) return PLAN_CLASSES[k] and k or nil end, function(e)
+        if type(e) ~= "table" then return nil end
+        if e.spec ~= nil and not (type(e.spec) == "string" and e.spec:find("^%a+$")) then e.spec = nil end
+        if e.plan ~= nil and not ns.BIS_PLANS[e.plan] then e.plan = nil end
+        e.pick = cleanPicks(e.pick)
+        return (e.spec or e.plan or e.pick) and e or nil
+    end)
 end
 
 -- Settings of the TBC data that WoW Forever has no use for: the content phase, and the source
@@ -169,6 +187,7 @@ function ns.BisMigrate(root)
         if type(k) ~= "string" or type(c) ~= "table" then drop[#drop + 1] = k else cleanChar(c) end
     end
     for _, k in ipairs(drop) do b.chars[k] = nil end
+    b.plans = cleanPlans(b.plans)
     if b.guild ~= nil then
         if type(b.guild) ~= "table" or b.guild.game ~= "forever" then
             b.guild = nil
@@ -196,6 +215,76 @@ local function hasSpec(class, key)
         if sp.key == key then return true end
     end
     return false
+end
+
+---------------------------------------------------------------------------
+-- The plan of another class (F-257, D-188): the planner shows and keeps it in a scope of its own
+---------------------------------------------------------------------------
+
+-- While the planner works for another class (ns.BisWithPlan) these name it and its level; everything else (tooltips,
+-- the loot notice, the gear page) runs outside and sees the own character.
+local planFor, planLevel
+
+-- The entry of the plan in scope ({ spec, plan, pick } in AmisiaDB.bis.plans, made when create), else the own
+-- character's (ns.BisChar).
+local function planEntry(create)
+    if not planFor then return ns.BisChar() end
+    local b = db()
+    if not b then return nil end
+    if create and type(b.plans) ~= "table" then b.plans = {} end
+    local e = type(b.plans) == "table" and b.plans[planFor] or nil
+    if not e and create then
+        e = {}
+        b.plans[planFor] = e
+    end
+    return e
+end
+
+local function pack(...) return { n = select("#", ...), ... } end
+
+-- Runs fn(...) for the plan of class at level (nil, or the own class: the own character) and returns what it
+-- returns; an error goes on after the scope is closed.
+function ns.BisWithPlan(class, level, fn, ...)
+    local _, own = UnitClass("player")
+    if not PLAN_CLASSES[class] or class == own then class = nil end
+    level = class and math.max(1, math.min(tonumber(level) or Gear.Cap(), Gear.Cap())) or nil
+    if class == planFor and level == planLevel then return fn(...) end
+    local pc, pl = planFor, planLevel
+    planFor, planLevel = class, level
+    local r = pack(pcall(fn, ...))
+    planFor, planLevel = pc, pl
+    if not r[1] then error(r[2], 0) end
+    return unpack(r, 2, r.n)
+end
+
+-- fn bound to the plan in scope now (a menu entry, a question answered later); fn itself without one.
+function ns.BisPlanBound(fn)
+    local class, level = planFor, planLevel
+    if not class then return fn end
+    return function(...) return ns.BisWithPlan(class, level, fn, ...) end
+end
+
+-- The class of the plan in scope, nil for the own character; and its entry (nil before its first choice).
+function ns.BisPlanClass() return planFor end
+function ns.BisPlanEntry() return planEntry() end
+ns.BIS_PLAN_CLASSES = PLAN_CLASSES
+
+-- A change of the own spec, plan or picks (BIS_CHANGED); in a plan's scope only the planner hears it
+-- (BIS_PLAN_CHANGED), the own targets stay.
+local function changed(kind)
+    if planFor then
+        bump()
+        ns.Fire("BIS_PLAN_CHANGED", kind)
+    else
+        ns.Fire("BIS_CHANGED", kind)
+    end
+end
+
+-- The class and level a pick is checked for: the plan's, else the own.
+local function pickFor()
+    if planFor then return planFor, planLevel end
+    local _, class = UnitClass("player")
+    return class, math.max(1, math.min(tonumber(UnitLevel("player")) or 1, Gear.Cap()))
 end
 
 -- The entry of the logged-in character, made on first use; its spec starts as the Forever planner's
@@ -271,6 +360,13 @@ end
 
 -- The spec in use and whether it is guessed.
 function ns.BisSpec()
+    if planFor then
+        -- a plan: its chosen spec, else the class's first (nothing to guess from)
+        local e = planEntry()
+        if e and e.spec and hasSpec(planFor, e.spec) then return e.spec, false end
+        local first = Gear.Specs(planFor)[1]
+        return first and first.key or nil, false
+    end
     local _, class = UnitClass("player")
     local c = ns.BisChar()
     if c and c.spec and hasSpec(class, c.spec) then return c.spec, false end
@@ -280,20 +376,20 @@ end
 
 -- Chooses a spec (nil: guess again).
 function ns.BisSetSpec(key)
-    local c = ns.BisChar()
+    local c = planEntry(true)
     if not c then return end
     c.spec = key
-    guess = nil
-    ns.Fire("BIS_CHANGED")
+    if not planFor then guess = nil end
+    changed()
 end
 
 -- The weapon plan of the own character (ns.BIS_PLANS); true, or nil and the reason.
 function ns.BisSetPlan(plan)
-    local c = ns.BisChar()
+    local c = planEntry(true)
     if not c then return nil, L["Amisia ist noch nicht geladen."] end
     if not ns.BIS_PLANS[plan] then return nil, L["Waffenplan: auto, 2H, DW oder SHIELD."] end
     c.plan = plan
-    ns.Fire("BIS_CHANGED")
+    changed()
     return true
 end
 
@@ -363,6 +459,18 @@ local ownPicks
 -- exclusions, the weapon plan, the scoring switches, (bis.hitCap) the hit still useful per row and
 -- the own picks of the spec (own = { [slot] = id } in use, ownUnused = { [slot] = code }).
 function ns.BisOpts()
+    if planFor then
+        -- a plan (F-257): its class, spec, weapon plan and picks at the plan's level, the own faction and source
+        -- switches, every profession; no ownership, exclusions, play style or hit cap (they are the own character's)
+        local e = planEntry()
+        local o = { class = planFor, spec = (ns.BisSpec()), guessed = false, kind = ns.Get("bis.kind") or "Speedrun",   -- l10n-ok: setting key
+            faction = ns.OwnFaction(), level = planLevel, sources = sourceState(), prof = "all", plan = e and e.plan or "auto",
+            planFor = planFor }
+        scoringOpts(o)
+        o.worldEpic = ns.Get("bis.epicWorld") ~= false   -- l10n-ok: setting key
+        o.own, o.ownUnused = ownPicks(e, o)
+        return o
+    end
     local c = ns.BisChar()
     local _, class = UnitClass("player")
     local spec, guessed = ns.BisSpec()
@@ -443,7 +551,26 @@ end
 ---------------------------------------------------------------------------
 
 local wornCache   -- { links = { [inv] = link }, ids = { [id] = inv } }, nil = read again
+local planWornKey, planWornCache
 local function worn()
+    if planFor then
+        -- a plan (F-257): its picks of the spec in use stand for what is worn (bare item strings)
+        local e = planEntry()
+        local spec = ns.BisSpec()
+        local key = table.concat({ planFor, tostring(spec), stamp }, "|")
+        if key == planWornKey then return planWornCache end
+        local w = { links = {}, ids = {} }
+        local picks = e and type(e.pick) == "table" and spec and e.pick[spec] or {}
+        for _, sl in ipairs(Gear.SLOTS) do
+            local id = picks[sl.key]
+            if type(id) == "number" then
+                w.links[sl.inv] = "item:" .. id
+                w.ids[id] = sl.inv
+            end
+        end
+        planWornKey, planWornCache = key, w
+        return w
+    end
     if wornCache then return wornCache end
     local w = { links = {}, ids = {} }
     if GetInventoryItemLink then
@@ -476,6 +603,8 @@ function ns.BisOwned(item)
     local id = tonumber(item) or ns.ItemID(item)
     if not id then return nil end
     if worn().ids[id] then return "worn" end
+    -- a plan has no bags: its picks are what it "wears"
+    if planFor then return nil end
     local c = ns.BisChar()
     if c and c.bag[id] then return "bag" end
     if c and c.bank[id] then return "bank" end
@@ -623,9 +752,10 @@ end
 
 -- Scores of what is worn, per slot, for one weighting: kept until the gear or the weighting changes.
 local ctxCache, ctxKey
+local planScore   -- set below: the score of a plan's pick in its row (F-257)
 local function context(o)
     local key = table.concat({ tostring(ns.Data("GEAR")), stamp, tostring(o.class), tostring(o.spec), tostring(o.kind), tostring(o.level),
-        capKey(o.cap) }, "|")
+        capKey(o.cap), tostring(planFor) }, "|")
     if ctxKey == key then return ctxCache end
     local w = worn()
     local ctx, partial = { slot = {} }, false
@@ -633,7 +763,8 @@ local function context(o)
         local link = w.links[sl.inv]
         local v = 0
         if link then
-            v = Gear.ScoreLink(link, sl.key, o)
+            -- a plan's pick by the data's stats (the client may not have the item yet)
+            if planFor then v = planScore(sl.key, ns.ItemID(link), o) else v = Gear.ScoreLink(link, sl.key, o) end
             if not v then v, partial = 0, true end
         end
         ctx.slot[sl.key] = v
@@ -843,7 +974,7 @@ end
 -- The own pick of a row for a spec (default the one in use), also one the options do not use; nil
 -- without.
 function ns.BisPick(slotKey, spec)
-    local c = ns.BisChar()
+    local c = planEntry()
     spec = spec or ns.BisSpec()
     local t = c and type(c.pick) == "table" and spec and c.pick[spec]
     return type(t) == "table" and t[slotKey] or nil
@@ -853,7 +984,7 @@ end
 -- lifts it. true, or nil and the reason (German): the item must fit the row and the character
 -- must be able to wear it. A ring or trinket is the pick of one of its two rows only.
 function ns.BisSetPick(slotKey, item)
-    local c = ns.BisChar()
+    local c = planEntry(true)
     if not c then return nil, L["Amisia ist noch nicht geladen."] end
     if not PICK_SLOT[slotKey] then return nil, L["Unbekannter Slot."] end
     local spec = ns.BisSpec()
@@ -864,16 +995,15 @@ function ns.BisSetPick(slotKey, item)
             t[slotKey] = nil
             if not next(t) then c.pick[spec] = nil end
             if not next(c.pick) then c.pick = nil end
-            ns.Fire("BIS_CHANGED", "pick")
+            changed("pick")
         end
         return true
     end
     local id = type(item) == "number" and item or ns.ItemID(item)
     if not id and type(item) == "string" then id = tonumber(item:match("^%s*(%d+)%s*$")) end
     if not id or id <= 0 or id % 1 ~= 0 then return nil, L["Kein Item."] end
-    local _, class = UnitClass("player")
-    local ok, why = pickFits(slotKey, id, { class = class, spec = spec,
-        level = math.max(1, math.min(tonumber(UnitLevel("player")) or 1, Gear.Cap())) })
+    local class, level = pickFor()
+    local ok, why = pickFits(slotKey, id, { class = class, spec = spec, level = level })
     if not ok then return nil, why end
     c.pick = type(c.pick) == "table" and c.pick or {}
     c.pick[spec] = type(c.pick[spec]) == "table" and c.pick[spec] or {}
@@ -881,7 +1011,7 @@ function ns.BisSetPick(slotKey, item)
     local twin = PICK_TWIN[slotKey]
     if twin and t[twin] == id then t[twin] = nil end
     t[slotKey] = id
-    ns.Fire("BIS_CHANGED", "pick")
+    changed("pick")
     return true
 end
 
@@ -890,11 +1020,10 @@ end
 -- it; mh: the group of the weapon hand's item beside it (a two-hander leaves no shield hand). true, or nil and the
 -- reason (German).
 function ns.BisCanPick(slotKey, id, mh)
-    local _, class = UnitClass("player")
-    local ok, why = pickFits(slotKey, id, { class = class, spec = ns.BisSpec(),
-        level = math.max(1, math.min(tonumber(UnitLevel("player")) or 1, Gear.Cap())) })
+    local class, level = pickFor()
+    local ok, why = pickFits(slotKey, id, { class = class, spec = ns.BisSpec(), level = level })
     if not ok then return nil, why end
-    local c = ns.BisChar()
+    local c = planEntry()
     local plan = c and c.plan or "auto"
     local g = ns.BisGroup(id)
     local notPlan = L["Passt nicht zum Waffenplan"]
@@ -914,7 +1043,7 @@ end
 -- nothing fits (then no BIS_CHANGED). Returns the count set and { { slot, id, why } } of the refused, or nil and
 -- the reason.
 function ns.BisSetPicks(map, replace)
-    local c = ns.BisChar()
+    local c = planEntry(true)
     if not c then return nil, L["Amisia ist noch nicht geladen."] end
     local spec = ns.BisSpec()
     if not spec then return nil, L["Keine Gewichtung."] end
@@ -941,7 +1070,7 @@ function ns.BisSetPicks(map, replace)
     c.pick = type(c.pick) == "table" and c.pick or {}
     c.pick[spec] = next(t) and t or nil
     if not next(c.pick) then c.pick = nil end
-    ns.Fire("BIS_CHANGED", "pick")
+    changed("pick")
     return n, refused
 end
 
@@ -1062,6 +1191,8 @@ local function ownKey(o)
         tostring(ns.Data("GEAR")) }, "|")
 end
 local function ownOf(o, specKey)
+    -- the model reads the own character sheet: not for a plan (F-257)
+    if planFor then return nil end
     local Model = ns.Model
     if not (Model and Model.Available()) or not o.class or not specKey then return nil end
     -- own weights (F-230, D-161) count linearly: no model, the gain against the worn item's score
@@ -1085,6 +1216,7 @@ end
 
 local sizeStamp, sizeValue
 ownSize = function()
+    if planFor then return nil end
     if sizeStamp == stamp then return sizeValue end
     local ok, o = pcall(ns.BisOpts)
     local c = ok and o and ownOf(o, o.spec)
@@ -1493,6 +1625,14 @@ local function ownEntry(slotKey, id, o, list)
     return e
 end
 
+-- A plan's pick scored in its row as an own pick is (F-257); nil while the client has no stats for it.
+planScore = function(slotKey, id, o)
+    if not id then return nil end
+    local e = ownEntry(slotKey, id, o, nil)
+    if e.loading then return nil end
+    return e[2]
+end
+
 -- An own pick stays its row's target when the play style leaves it out (F-124), marked outside.
 local function markOwn(e, o)
     if o.style and e[1] and ns.PlayStyle.Blocks(e[1], o) then e.outside = true end
@@ -1568,13 +1708,13 @@ local targetOwnStamp   -- the stamp at which targetRes was made with the own opt
 -- best first; r.state[slot] "done" (option 1 worn), "bag"/"bank" (option 1 owned, not worn),
 -- "switch", "upgrade", "none" or nil (no option); r.mine[slot] the worn score; r.upgrades; the
 -- weapon plan as Gear.Best has it. Kept until anything it depends on changes.
-function ns.BisTargets(opts)
+local function targetsOf(opts)
     if not Gear.Available() then return emptyResult() end
     local o = opts or ns.BisOpts()
     if not o.class then return emptyResult() end
-    local key = optsKey(o)
+    local key = optsKey(o) .. "|" .. tostring(planFor)
     if key == targetKey then
-        if not opts then targetOwnStamp = stamp end
+        if not opts and not planFor then targetOwnStamp = stamp end
         return targetRes
     end
     -- read only below: the annotations go into new tables. Kept only when no item was still
@@ -1636,7 +1776,21 @@ function ns.BisTargets(opts)
         r.state[sl.key] = state
     end
     targetKey, targetRes = key, r
-    targetOwnStamp = (not opts) and stamp or nil
+    -- a plan's targets are never the own ones the tooltips ask for (ns.BisTargetsCached)
+    targetOwnStamp = (not opts and not planFor) and stamp or nil
+    return r
+end
+
+-- A plan (F-257) keeps its targets in caches of its own: the own ones stay for the tooltips and the gear page.
+local planCache = {}
+function ns.BisTargets(opts)
+    if not planFor then return targetsOf(opts) end
+    local keep = { targetKey, targetRes, bestKey, bestRes, bestWaits, targetOwnStamp }
+    targetKey, targetRes, bestKey, bestRes, bestWaits = planCache[1], planCache[2], planCache[3], planCache[4], planCache[5]
+    local ok, r = pcall(targetsOf, opts)
+    planCache = { targetKey, targetRes, bestKey, bestRes, bestWaits }
+    targetKey, targetRes, bestKey, bestRes, bestWaits, targetOwnStamp = unpack(keep, 1, 6)
+    if not ok then error(r, 0) end
     return r
 end
 

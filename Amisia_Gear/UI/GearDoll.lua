@@ -97,6 +97,8 @@ end
 -- What a slot of the doll shows: { id, link (worn), target (an option of the targets), wish } or nil.
 local function shownItem(res, key, m, wishes)
     local target = res[key] and res[key][1]
+    -- the plan of another class (F-257): only its targets, nothing of what the own character wears
+    if m == "plan" then return target and { id = target.id, target = target } or nil end
     local link = wornLink(key)
     if m == "goals" and target then return { id = target.id, target = target } end
     if m == "goals" and key == "OFFHAND" and res.plan == "2H" then return nil end
@@ -170,7 +172,8 @@ local function slotButton(parent, key, P, d)
     b:SetScript("OnClick", function(self, button)
         local item = self.item
         if button == "RightButton" then
-            if item and item.target then W.Menu(self, K.menuEntries(item.target, ns.BisOpts())) end
+            -- the menu acts on the own character: not on a plan's doll (F-257)
+            if item and item.target and not d.noMenu then W.Menu(self, K.menuEntries(item.target, ns.BisOpts())) end
             return
         end
         if item and item.id and K.modifiedClick(item.id) then return end
@@ -371,7 +374,7 @@ local function dress(d, res, m)
     if not model then return end
     local wishes = m == "wish" and wishSlots() or nil
     local links, key = {}, { m }
-    for _, k in ipairs(d.extras or {}) do
+    for _, k in ipairs(m ~= "plan" and d.extras or {}) do
         local link = wornLink(k)
         if link then
             links[#links + 1] = { link }
@@ -419,7 +422,7 @@ local function fillDoll(d, res, m, chosen)
         end
         local st = p.slot[key]
         local hasTarget = res[key] and res[key][1]
-        if m == "goals" and hasTarget and st == "done" and key ~= chosen then
+        if (m == "goals" or m == "plan") and hasTarget and st == "done" and key ~= chosen then
             local c = PL.STATE_COLOR.done
             setRing(b, c[1], c[2], c[3])
         end

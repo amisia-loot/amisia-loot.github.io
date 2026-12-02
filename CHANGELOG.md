@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(gear): plan gear for another class in the gear planner (F-257)
+
+    A click on your name at the top left of the gear planner lists the other classes. With one chosen, the planner
+    shows that class's suggestions without your own items, under "Plan for: <class> · <spec>"; a click makes an item
+    that class's choice, kept for all your characters, and the model wears its targets. Goals and wish list stay
+    your own and are grey meanwhile; "Mine" brings your character back.
+
 ## [v2.122.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.122.0) (2026-12-02)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.121.0...v2.122.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

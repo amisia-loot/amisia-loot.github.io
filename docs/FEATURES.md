@@ -38,6 +38,16 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Andere Zeilen innerhalb eines Eintrags sind ein Fehler (der Test nennt die Zeile).
 
 ## Addon: Grundlagen
+### F-257 Ausrüstungsplaner für eine andere Klasse
+- Version: 2.123.0
+- Status: gebaut
+- Prüfung: Wenn du im Ausrüstungsplaner oben links auf deinen Namen (oder den Pfeil daneben) klickst, dann stehen "Meine (Name)" und die anderen acht Klassen in ihren Farben da; mit "Krieger" und daneben "Schutz" steht über der Liste "Plan für: Krieger · Schutz" in Kriegerfarbe.
+- Prüfung: Wenn du "Magier" wählst, dann steht kein Plattenteil in der Liste, und das Modell trägt nur die Ziele des Magiers, nichts von deiner Ausrüstung.
+- Prüfung: Wenn du dort einen Vorschlag anklickst, dann steht er oben als "Deine Wahl" und in seiner Zeile "gewählt", das Modell trägt ihn, und nach `/reload` (auch auf einem Twink) mit derselben Klasse steht die Wahl wieder da.
+- Prüfung: Wenn du "Meine (Name)" wählst, dann zeigt der Planer wieder deinen Charakter mit "angelegt", Wertung und deinen Wahlen, unverändert.
+- Prüfung: Wenn eine andere Klasse gewählt ist, dann sind Ziele und Wunschliste grau mit dem Tooltip "Nur für deinen Charakter.", und ein Item-Tooltip in den Taschen zeigt weiter deine eigenen Upgrades.
+- Notiz: Spec `docs/specs/2026-12-02-planer-andere-klasse.md`, DECISIONS D-188. Gespeichert in `AmisiaDB.bis.plans` (für alle Charaktere); die gewählte Klasse nur bis `/reload`.
+
 ### F-256 Eigene Gewichte: Skalen-Zeilen einfügen
 - Version: 2.121.0
 - Status: gebaut
