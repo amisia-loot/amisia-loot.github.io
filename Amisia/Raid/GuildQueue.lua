@@ -579,10 +579,56 @@ local function fillRow(r, row)
     r:Show()
 end
 
+-- A frame's anchors, to set them back later.
+local function pointsOf(fr)
+    local out = {}
+    for i = 1, (fr.GetNumPoints and fr:GetNumPoints() or 0) do out[i] = { fr:GetPoint(i) } end
+    return out
+end
+local function setPoints(fr, pts)
+    fr:ClearAllPoints()
+    for _, p in ipairs(pts) do fr:SetPoint(unpack(p)) end
+end
+
+-- Folded, the bar's parts: the title FOLD_TEXT_X from the left, left-aligned, up to the "-"; the "-" and the x
+-- inside the bar, centred in its height, FOLD_PAD from the right edge. Open: where the client's frame put them
+-- (kept at the first fold).
+local function foldParts(on)
+    local close, min, title = F.CloseButton, F.minBtn, F.TitleContainer
+    local text = title and title.TitleText
+    if not (close and min and title and text) then return end
+    local keep = F.openPoints
+    if not keep then
+        keep = { close = pointsOf(close), min = pointsOf(min), title = pointsOf(title), text = pointsOf(text),
+            justify = text.GetJustifyH and text:GetJustifyH() or "CENTER" }
+        F.openPoints = keep
+    end
+    if on then
+        close:ClearAllPoints()
+        close:SetPoint("RIGHT", F, "RIGHT", -S.FOLD_PAD, 0)
+        min:ClearAllPoints()
+        min:SetPoint("RIGHT", close, "LEFT", 0, 0)
+        title:ClearAllPoints()
+        title:SetPoint("LEFT", F, "LEFT", S.FOLD_TEXT_X, 0)
+        title:SetPoint("RIGHT", min, "LEFT", -S.FOLD_PAD, 0)
+        text:ClearAllPoints()
+        text:SetPoint("LEFT", title, "LEFT", 0, 0)
+        text:SetPoint("RIGHT", title, "RIGHT", 0, 0)
+        if text.SetJustifyH then text:SetJustifyH("LEFT") end
+    else
+        setPoints(close, keep.close)
+        setPoints(min, keep.min)
+        setPoints(title, keep.title)
+        setPoints(text, keep.text)
+        if text.SetJustifyH then text:SetJustifyH(keep.justify) end
+    end
+end
+
 -- Folded, the client's window frame cannot shrink to its title bar: its corners are higher than FOLD_H and
 -- the side edges turn over, far above and below the bar. So the folded window lies on a slim ground of its
 -- own (the tooltip's, as the layer window's bar), the frame comes back when it opens.
 local function foldLook(on)
+    foldParts(on)
     if not F.NineSlice then return end
     if not F.foldBack then
         local ok, b = pcall(CreateFrame, "Frame", nil, F, "TooltipBackdropTemplate")

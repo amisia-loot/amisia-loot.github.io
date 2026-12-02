@@ -271,7 +271,7 @@ ns.BIS_PLAN_CLASSES = PLAN_CLASSES
 
 -- A change of the own spec, plan or picks (BIS_CHANGED); in a plan's scope only the planner hears it
 -- (BIS_PLAN_CHANGED), the own targets stay.
-local function changed(kind)
+local function planChanged(kind)
     if planFor then
         bump()
         ns.Fire("BIS_PLAN_CHANGED", kind)
@@ -380,7 +380,7 @@ function ns.BisSetSpec(key)
     if not c then return end
     c.spec = key
     if not planFor then guess = nil end
-    changed()
+    planChanged()
 end
 
 -- The weapon plan of the own character (ns.BIS_PLANS); true, or nil and the reason.
@@ -389,7 +389,7 @@ function ns.BisSetPlan(plan)
     if not c then return nil, L["Amisia ist noch nicht geladen."] end
     if not ns.BIS_PLANS[plan] then return nil, L["Waffenplan: auto, 2H, DW oder SHIELD."] end
     c.plan = plan
-    changed()
+    planChanged()
     return true
 end
 
@@ -995,7 +995,7 @@ function ns.BisSetPick(slotKey, item)
             t[slotKey] = nil
             if not next(t) then c.pick[spec] = nil end
             if not next(c.pick) then c.pick = nil end
-            changed("pick")
+            planChanged("pick")
         end
         return true
     end
@@ -1011,7 +1011,7 @@ function ns.BisSetPick(slotKey, item)
     local twin = PICK_TWIN[slotKey]
     if twin and t[twin] == id then t[twin] = nil end
     t[slotKey] = id
-    changed("pick")
+    planChanged("pick")
     return true
 end
 
@@ -1070,7 +1070,7 @@ function ns.BisSetPicks(map, replace)
     c.pick = type(c.pick) == "table" and c.pick or {}
     c.pick[spec] = next(t) and t or nil
     if not next(c.pick) then c.pick = nil end
-    changed("pick")
+    planChanged("pick")
     return n, refused
 end
 

@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(guildqueue): the folded guild queue bar keeps its buttons inside and its title on the left (F-227)
+
+    Folded, the minimise and close buttons stuck out above the slim bar and the title sat against them. Now both
+    buttons sit inside the bar at its right end and the title starts at its left; opened again, the window looks
+    as before.
+
 - feat(gear): plan gear for another class in the gear planner (F-257)
 
     A click on your name at the top left of the gear planner lists the other classes. With one chosen, the planner

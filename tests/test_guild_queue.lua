@@ -120,9 +120,18 @@ C(K, "STUB.combat = false")
 C(V, "NS.GuildQueue.Fold(true)")
 assert(C(V, "AmisiaGuildQueue:GetHeight() == 30 and AmisiaGuildQueue.foldBack:IsShown() and not AmisiaGuildQueue.NineSlice:IsShown()"),
     "folded: the slim ground, not the frame")
+-- the bar's parts inside it: the x and the "-" centred at the right, the title left-aligned at the left
+assert(C(V, [[local F = AmisiaGuildQueue
+    local p, rel, rp, x, y = F.CloseButton:GetPoint(1)
+    local tp, trel, _, tx = F.TitleContainer:GetPoint(1)
+    return p == "RIGHT" and rel == F and rp == "RIGHT" and y == 0 and tp == "LEFT" and trel == F and tx == NS.Theme.BGQUEUE.FOLD_TEXT_X
+        and F.TitleContainer.TitleText.justifyH == "LEFT"]]), "the folded bar's parts")
 C(V, "NS.GuildQueue.Fold(false)")
 assert(C(V, "AmisiaGuildQueue:GetHeight() > 30 and not AmisiaGuildQueue.foldBack:IsShown() and AmisiaGuildQueue.NineSlice:IsShown()"),
     "open: the frame again")
+assert(C(V, [[local F = AmisiaGuildQueue
+    local p = F.CloseButton:GetPoint(1)
+    return p == "TOPRIGHT" and F.TitleContainer.TitleText.justifyH ~= "LEFT"]]), "open: the client's places again")
 C(V, "AmisiaGuildQueue:Hide()")
 assert(C(V, "NS.GuildQueue.Shown()") == false)
 BUS.tick(2)
