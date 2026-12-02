@@ -12,7 +12,7 @@
 local _, ns = ...
 
 ns.BIS = {
-    built = "2026-12-01", gamedata = "1.60.1.71139",
+    built = "2026-12-02", gamedata = "1.60.1.71139",
     SC = {
     },
     FX = {
