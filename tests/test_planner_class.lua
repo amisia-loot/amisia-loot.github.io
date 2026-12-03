@@ -160,9 +160,11 @@ STUB.player = "Zweitchar"
 f.whoBtn:Click()
 clickMenu("Paladin")
 assert(f.list.items[1].stored == 401, "the plan is the account's")
--- a mage: no plate in the list, the cloth cap
-f.whoBtn:Click()
-clickMenu("Magier")
+-- a mage by its crest over the list: no plate in the list, the cloth cap; its crest framed
+local mageCrest
+for _, b in ipairs(f.classIcons) do if b.class == "MAGE" then mageCrest = b end end
+mageCrest:Click()
+assert(mageCrest.on and not f.classIcons[1].on, "the mage's crest framed")
 assert(has(ids(), "430") and not has(ids(), "402") and not has(ids(), "401"), "the mage's list: " .. ids())
 -- the migration keeps a plan and drops what is wrong
 AmisiaDB.bis.plans.NOCLASS = { spec = "x" }

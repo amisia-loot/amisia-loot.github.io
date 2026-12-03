@@ -45,8 +45,13 @@ local function againstMe(e)
     return f.l, f.w
 end
 
--- The lines about a player: { text, r, g, b } each. opts.class: the class when the duels know none
--- (from a unit).
+-- The colours read from the own side: green good for you, red bad for you, gold even.
+local GOOD, BAD, EVEN = { 0.4, 1, 0.4 }, { 1, 0.5, 0.4 }, { 1, 0.82, 0 }
+local function tone(c) return c[1], c[2], c[3] end
+
+-- The lines about a player: { text, r, g, b } each, the colours for the own character (your lead green, a foe on a
+-- losing streak green, one on a winning streak red; the own lines as they are for you); you yourself as "du" where
+-- you are his nemesis or favourite foe. opts.class: the class when the duels know none (from a unit).
 function I.Lines(name, opts)
     opts = opts or {}
     local lines = {}
@@ -64,13 +69,20 @@ function I.Lines(name, opts)
     end
     add(L["%d Duelle, %d - %d (%s)"]:format(e.g, e.w, e.l, pct(e.w, e.g)))
     local w, l = againstMe(e)
-    if w then add(L["Du gegen ihn: %d - %d"]:format(w, l), 1, 0.82, 0) end
+    if w then add(L["Du gegen ihn: %d - %d"]:format(w, l), tone(w > l and GOOD or w < l and BAD or EVEN)) end
+    local me = ns.UnitFullName("player")
+    local own = me ~= nil and ns.SameName(e.name, me)
     local streak = I.StreakText(e)
-    if streak then add(L["Serie: %s"]:format(streak), e.streak > 0 and 0.4 or 1, e.streak > 0 and 1 or 0.5, 0.4) end
+    if streak then
+        -- the own streak as it is for you; another player's the other way round (his losses are good for you)
+        local good = (e.streak > 0) == own
+        add((own and L["Serie: %s"] or L["Seine Serie: %s"]):format(streak), tone(good and GOOD or BAD))
+    end
     if e.best >= 3 then add(L["Beste Serie: %d Siege"]:format(e.best)) end
     local nemesis, favourite = ns.Duels.Rivals(e)
-    if nemesis then add(L["Erzfeind: %s (%d - %d)"]:format(nemesis.name, nemesis.w, nemesis.l)) end
-    if favourite then add(L["Lieblingsgegner: %s (%d - %d)"]:format(favourite.name, favourite.w, favourite.l)) end
+    local function who(f) return (me and ns.SameName(f.name, me)) and L["du"] or f.name end
+    if nemesis then add(L["Erzfeind: %s (%d - %d)"]:format(who(nemesis), nemesis.w, nemesis.l)) end
+    if favourite then add(L["Lieblingsgegner: %s (%d - %d)"]:format(who(favourite), favourite.w, favourite.l)) end
     return lines
 end
 

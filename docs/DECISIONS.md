@@ -5631,3 +5631,28 @@ Abhängigen), `tools/tests/test_contracts.py::test_the_toc_loads_the_forever_par
 mit "Passt, so bauen".
 **Durchgesetzt durch:** `tests/test_planner_class.lua` (Menü, Plan, Wahl, eigene Wahl unverändert, Vorlage, X, zurück,
 Twink, Magier ohne Platte, Migration), `tests/test_gear_planner.lua` (der Kopf mit Pfeil).
+
+## D-189 Einstellungen: die Reiter wieder von A bis Z
+
+**Datum:** 2026-12-02
+**Entscheidung:** Ändert D-166 (nur die Reihenfolge der Reiter). Die Reiter unter "Einstellungen" stehen nach ihrem
+Namen in der gezeigten Sprache von A bis Z, Umlaute wie ihr Vokal (`ns.Fold`): auf Deutsch Allgemein, Ausrüstung,
+Berufe, Dungeons & Raids, Gilde, Raid, Talente. Die Abschnitte in einem Reiter bleiben in ihrer `order`, und welcher
+Abschnitt in welchem Reiter steht, bleibt wie in D-166.
+**Grund:** Nutzer 2026-12-02 ("können wir das nach dem alphabet sortieren die einstellungenen").
+**Durchgesetzt durch:** `tests/test_settings_pages.lua` (die Seitenleiste), `tests/test_style.lua` (die Leisten aller
+Reiter).
+
+## D-190 Ausrüstungsplaner: Klassen-Wappen statt der Platz-Leiste
+
+**Datum:** 2026-12-02
+**Entscheidung:** Ändert D-186 und ergänzt D-188. Die Reihe über der Liste (Reiter Vorschläge) zeigt keine Symbole je
+Platz mehr, sondern die neun Klassen-Wappen (die runden Klassensymbole des Clients, `W.SetClassIcon`): die eigene
+Klasse vorne, die übrigen in der Reihenfolge der Seite Talente, das gezeigte Wappen mit Goldrand, die anderen blasser.
+Ein Klick plant für diese Klasse (D-188), das eigene Wappen zeigt wieder den eigenen Charakter. "Alle Plätze" steht am
+rechten Ende derselben Reihe; ein zweiter Klick zeigt wieder den gewählten Platz. Einen Platz wählt man am Modell (oder
+mit dem Kopf einer Gruppe in "Alle Plätze"). Die Wahl über den eigenen Namen bleibt.
+**Grund:** Nutzer 2026-12-02 ("warum sind die klassen nicht in roten bereich", "Klassen-Wappen dazu", "ich will die slot
+bar nicht").
+**Durchgesetzt durch:** `tests/test_gear_planner.lua` (die Reihe, "Alle Plätze", die Plätze am Modell),
+`tests/test_planner_class.lua` (das Wappen des Magiers).

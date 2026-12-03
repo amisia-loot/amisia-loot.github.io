@@ -1006,10 +1006,10 @@ T.PLANNER = {
     GAIN_W = 52, SRC = 18, STAR = 16, END = 6,
     MIN_ROWS = 4,
     RANK_N = 40,          -- the suggestions of a slot at most (the slot's ranking)
-    -- the slot filter over the list (F-252): "Alle" and a symbol per slot (one for both rings, one
-    -- for both trinkets), each SLOTS_ICON square at most (SLOTS_MIN at least, smaller in a narrow
-    -- window) SLOTS_GAP apart, the chosen one in a gold frame, the others dimmed to SLOTS_DIM; the list
-    -- one row (and a gap) lower; with "Alle" the list by slot, ALL_N items each
+    -- the row over the list (F-257, D-190): the class crests, each SLOTS_ICON square at most (SLOTS_MIN at least,
+    -- smaller in a narrow window) SLOTS_GAP apart, the chosen one in a gold frame, the others dimmed to SLOTS_DIM, and
+    -- "Alle Plätze" at its right end; the list one row (and a gap) lower; with "Alle Plätze" the list by slot (F-252),
+    -- ALL_N items each
     SLOTS_ICON = 20, SLOTS_MIN = 12, SLOTS_GAP = 2, SLOTS_DIM = 0.55, ALL_N = 3,
     QUEST_MARK = "|cffffd100!|r",          -- after the name of a quest reward
     STAR_OFF = { 0.42, 0.42, 0.42 },       -- the star of an item not on the wish list

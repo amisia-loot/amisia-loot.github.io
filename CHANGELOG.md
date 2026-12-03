@@ -5,6 +5,24 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(gear): class crests over the gear planner's list instead of the slot symbols (F-257, F-252)
+
+    The row over the suggestions now shows the nine class crests, your own class first: a click plans for that
+    class, your own crest brings your character back, the shown one has a gold frame. The row of slot symbols is
+    gone; you choose a slot on the model as before. "All slots" stands at the right end of the row, and a second
+    click shows the chosen slot again.
+
+- fix(settings): the settings' tabs stand A to Z by name (F-200)
+
+    Under "Settings" the tabs are sorted by their name again (in German: Allgemein, Ausrüstung, Berufe, Dungeons &
+    Raids, Gilde, Raid, Talente; in English by the English names). The sections inside a tab keep their order.
+
+- fix(duels): the duel card's colours read from your side (F-116, F-118)
+
+    Green now means good for you and red bad for you: "You vs him" is green while you lead and red while you
+    are behind, and another player's streak is called "His streak", green while he keeps losing and red while
+    he keeps winning. Where you are his nemesis or favourite foe the line says "you" instead of your name.
+
 ## [v2.123.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.123.0) (2026-12-02)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.122.0...v2.123.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

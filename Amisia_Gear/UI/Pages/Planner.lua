@@ -25,7 +25,7 @@
 -- section; a click shows that slot's suggestions. The side bar's marks are the catalog's set
 -- categories (Gear/Catalog.lua): one shows that category's sets in the list instead. State in
 -- settings.bis (planSlot, planTab, planLo, planHi, planFilter, planDoll, slotFilter: "all" for the list of
--- every slot, F-252); over the list on the tab Vorschläge "Alle" and a symbol per slot; the set category, the open
+-- every slot, F-252); over the list on the tab Vorschläge the class crests and "Alle Plätze" (D-190); the set category, the open
 -- set and the search text only in memory. Nothing is sent.
 -- F-257 (D-188): a click on the own name at the top left lists the nine classes; another class makes the page that
 -- class's plan (ns.BisWithPlan: its spec, weapon plan and picks in AmisiaDB.bis.plans, no ownership): the doll wears
@@ -1212,21 +1212,25 @@ local function fillSpecPicker(picker, o)
     picker:SetValue(o.spec)
 end
 
+-- Plans for class (nil: the own character, F-257).
+local function choosePlan(class)
+    if class ~= planClass then setCat, openSet, query = nil, nil, "" end
+    planClass = class
+    ns.Refresh()
+end
+
 -- The menu of the name (F-257): the own character, then the nine classes in their colours; the one shown checked.
 local function classMenu(self)
     local _, mine = UnitClass("player")
     local name = ns.Plain(UnitName("player")) or "?"
     local out = { { (planClass == nil and CHECK or "") .. L["Meine (%s)"]:format(ns.ClassColored(name, mine)), function()
-        planClass = nil
-        ns.Refresh()
+        choosePlan(nil)
     end } }
     out[#out + 1] = { L["Plan für eine Klasse"], head = true }
     for _, class in ipairs(CLASSES) do
         if class ~= mine then
             out[#out + 1] = { (planClass == class and CHECK or "") .. ns.ClassColored(className(class), class), function()
-                planClass = class
-                setCat, openSet, query = nil, nil, ""
-                ns.Refresh()
+                choosePlan(class)
             end }
         end
     end
@@ -1318,30 +1322,35 @@ local function fillRange(f, lo, hi, title, res)
     f:Place(2, { f.room, { f.title, gap = PL.GAP, fill = true } }, { f.lvl, f.lo, f.dash, f.hi, f.mine, f.all })
 end
 
--- The slot filter over the list (F-252) on the tab Vorschläge (not while searching or showing sets):
--- "Alle", then a symbol per slot group, the chosen one in its gold frame, the others dimmed; the
--- symbols shrink in a narrow window. The list starts a row lower while it shows.
-local function placeSlotBar(f, on, chosen)
+-- The row over the list on the tab Vorschläge (not while searching or showing sets): the class crests (F-257: the own
+-- class first, the one planned for in its gold frame, the others dimmed) and at its right end "Alle Plätze" (F-252: every
+-- slot's best by slot; a slot is chosen on the model). The crests shrink in a narrow window. The list starts a row lower
+-- while it shows. (2.122.0 had a symbol per slot here, D-186; gone with D-190.)
+local function placeClassBar(f, on)
     f.slotAll:SetShown(on)
-    for _, b in ipairs(f.slotIcons) do b:SetShown(on) end
+    for _, b in ipairs(f.classIcons) do b:SetShown(on) end
     local lw = leftW()
     if on then
-        local all = allSlots()
-        f.slotAll:SetOn(all)
-        local n = #f.slotIcons
-        local room = (T.PAGE_W_NOW or T.PAGE_W) - lw - PL.GAP - T.SCROLL_ROOM - f.slotAll:GetWidth() - PL.GAP
+        f.slotAll:SetOn(allSlots())
+        local _, mine = UnitClass("player")
+        local shown = planClass or mine
+        local n = #f.classIcons
+        local right = (T.PAGE_W_NOW or T.PAGE_W) - T.SCROLL_ROOM
+        local room = right - lw - PL.GAP - f.slotAll:GetWidth() - PL.GAP
         local size = math.max(PL.SLOTS_MIN, math.min(PL.SLOTS_ICON, math.floor((room - (n - 1) * PL.SLOTS_GAP) / n)))
         local y = f.top
-        local items = { { f.slotAll, y = y - math.floor((LAY.ROW_H - T.CHIP_H) / 2) } }
-        for i, b in ipairs(f.slotIcons) do
+        local items = {}
+        for i, b in ipairs(f.classIcons) do
             b:SetSize(size, size)
-            local mine = not all and (NORM[chosen] or chosen) == b.key
-            b.on = mine
-            b.tex:SetAlpha(mine and 1 or PL.SLOTS_DIM)
-            for _, edge in ipairs(b.edges) do edge:SetShown(mine) end
-            items[#items + 1] = { b, gap = i == 1 and PL.GAP or PL.SLOTS_GAP, y = y - math.floor((LAY.ROW_H - size) / 2) }
+            local chosen = b.class == shown
+            b.on = chosen
+            b.tex:SetAlpha(chosen and 1 or PL.SLOTS_DIM)
+            for _, edge in ipairs(b.edges) do edge:SetShown(chosen) end
+            items[#items + 1] = { b, gap = i == 1 and 0 or PL.SLOTS_GAP, y = y - math.floor((LAY.ROW_H - size) / 2) }
         end
         W.Row(f, items, PL.SLOTS_GAP, lw + PL.GAP, y)
+        f.slotAll:ClearAllPoints()
+        f.slotAll:SetPoint("TOPRIGHT", f, "TOPLEFT", right, y - math.floor((LAY.ROW_H - T.CHIP_H) / 2))
     end
     local top = f.top - (on and (LAY.ROW_H + LAY.GAP) or 0)
     if f.listTop ~= top then
@@ -1557,33 +1566,38 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
         f:Footer({ { "help", help = true } })
         f.help:SetText(L["Klick auf einen Platz: seine Vorschläge. Klick auf eine Zeile: deine Wahl für den Platz, nochmal: aufheben. Stern: Wunschliste. Das Quadrat neben einem Platz: die Verzauberung."])
         f.list = W.List(f, PL.MIN_ROWS, PL.ROW_H, buildRow, fillRow)
-        -- the slot filter over the list (F-252): "Alle", a symbol per slot group
-        f.slotAll = W.Tab(f, L["Alle"], function()
-            state().slotFilter = "all"
+        -- over the list (F-257, D-190): the class crests, the own first, a click plans for that class; "Alle Plätze" at
+        -- the right end (F-252), a second click shows the chosen slot again
+        f.slotAll = W.Tab(f, L["Alle Plätze"], function()
+            local st = state()
+            st.slotFilter = (st.slotFilter ~= "all") and "all" or nil
             setCat, openSet, query = nil, nil, ""
             ns.Refresh()
         end)
         W.FitChip(f.slotAll)
-        W.Tooltip(f.slotAll, L["Alle Plätze"], L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz: nur seine Vorschläge."])
-        f.slotIcons = {}
-        for _, sl in ipairs(Gear.SLOTS) do
-            if not SECOND[sl.key] then
-                local b = CreateFrame("Button", nil, f)
-                b:SetSize(PL.SLOTS_ICON, PL.SLOTS_ICON)
-                b.key = sl.key
-                b.tex = b:CreateTexture(nil, "ARTWORK")
-                b.tex:SetAllPoints()
-                b.tex:SetTexture(PL.SLOT_ART[sl.key])
-                b.edges = W.Border(b, W.GOLD[1], W.GOLD[2], W.GOLD[3], 1)
-                -- the second ring or trinket stays chosen when its symbol is clicked again
-                b:SetScript("OnClick", function(self)
-                    local cur = state().planSlot
-                    choose((not allSlots() and NORM[cur] == self.key) and cur or self.key)
-                end)
-                W.Tooltip(b, sl.name, L["Klick: nur dieser Platz, mit allen Vorschlägen."])
-                b:Hide()
-                f.slotIcons[#f.slotIcons + 1] = b
+        W.Tooltip(f.slotAll, L["Alle Plätze"], L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz am Modell: nur seine Vorschläge."])
+        f.classIcons = {}
+        local _, mine = UnitClass("player")
+        local order = { mine }
+        for _, class in ipairs(CLASSES) do if class ~= mine then order[#order + 1] = class end end
+        for _, class in ipairs(order) do
+            local b = CreateFrame("Button", nil, f)
+            b:SetSize(PL.SLOTS_ICON, PL.SLOTS_ICON)
+            b.class = class
+            b.tex = b:CreateTexture(nil, "ARTWORK")
+            b.tex:SetAllPoints()
+            W.SetClassIcon(b.tex, class)
+            b.edges = W.Border(b, W.GOLD[1], W.GOLD[2], W.GOLD[3], 1)
+            b:SetScript("OnClick", function(self) choosePlan(self.class ~= mine and self.class or nil) end)
+            if class == mine then
+                W.Tooltip(b, L["Meine (%s)"]:format(ns.ClassColored(ns.Plain(UnitName("player")) or "?", mine)),
+                    L["Klick: dein Charakter mit deinem Besitz."])
+            else
+                W.Tooltip(b, ns.ClassColored(className(class), class),
+                    L["Klick: für diese Klasse planen, ohne deinen Besitz; ihre Wahlen bleiben für alle deine Charaktere."])
             end
+            b:Hide()
+            f.classIcons[#f.classIcons + 1] = b
         end
         f.slotAll:Hide()
         -- the split follows the page's width (D-71): the panel, the doll, the right half and its list
@@ -1600,7 +1614,7 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
             f.list:ClearAllPoints()
             f.list:SetPoint("TOPLEFT", lw + PL.GAP, f.listTop or f.top)
             f.list:SetWidth((T.PAGE_W_NOW or T.PAGE_W) - lw - PL.GAP - T.SCROLL_ROOM)
-            if f.slotAll:IsShown() then placeSlotBar(f, true, f.chosen) end
+            if f.slotAll:IsShown() then placeClassBar(f, true) end
         end
         layout()
         W.FollowWidth(f, function()
@@ -1641,7 +1655,7 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
         end
         fillRange(f, lo, hi, title, res)
         f.chosen = chosen
-        placeSlotBar(f, shownTab() == "suggest" and not setCat and not query:find("%S"), chosen)
+        placeClassBar(f, shownTab() == "suggest" and not setCat and not query:find("%S"))
         f.list.opts = o
         f.list:SetItems(rows)
     end),

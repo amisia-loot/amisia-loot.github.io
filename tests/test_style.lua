@@ -494,11 +494,13 @@ for _, g in ipairs({ "gear", "dungeons", "prof", "talents", "guild", "amisia" })
 local talentMarks = table.concat(tabsOf, " | "):match("| talents talents( [^|]*) |")
 assert(talentMarks == " class:WARRIOR class:PALADIN class:HUNTER class:ROGUE class:PRIEST class:SHAMAN class:MAGE class:WARLOCK"
     .. " class:DRUID slot:1 slot:2 live reset import export", tostring(talentMarks))
-assert(table.concat(tabsOf, " | "):gsub(talentMarks, "", 1):gsub(" L%d+", ""):gsub(" %d+", "") == "planner gear raid dungeon pvp craft world rep"
+local seen = table.concat(tabsOf, " | "):gsub(talentMarks, "", 1):gsub(" L%d+", ""):gsub(" %d+", "")
+-- (the settings' tabs A to Z by name, the first one, Allgemein, open with its sections, D-189)
+local settingsPart = seen:match(" | settings amisia [^|]-( gear prof dungeons guild raid talents about feedback)$")
+assert(seen:match("^(.-) | settings ") == "planner gear raid dungeon pvp craft world rep"
     .. " | dungeons raidjournal quests map | professions overview camp favor orders cooldowns | talents talents"
     .. " | members calls calendar bank duels versions" .. (NS.LayerWindow and " layer" or "") .. " bgqueue"
-    -- (the settings' tabs in the main window's order, "Allgemein" last; the first one open, D-166)
-    .. " | settings gear bis dungeons prof talents raid guild amisia about feedback", table.concat(tabsOf, " | "))
+    and settingsPart ~= nil, seen)
 NS.Set("ui.view", "officer")
 NS.ShowPage("overview")
 -- (DKP/EPGP: the page Punkte for officers; the roll window and the soft-reserve import under their pages)

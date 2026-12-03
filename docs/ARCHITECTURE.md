@@ -732,7 +732,7 @@ the loot rules' editor), it stores nothing through `ns.Set`. The floating window
 the start of the name, folded), for `/amisia einstellungen <word>` (it opens that section; another word is
 searched). Each section names its tab (`group`, a key of `ns.PANEL_GROUPS`; "amisia" reads "Allgemein") and the
 pages whose head button "Einstellungen" opens it (`pages`), D-49 (`tests/test_settings_pages.lua`):
-`ns.SettingsGroups()` (the visible sections by tab, the tabs in the main window's order `ns.PANEL_GROUPS` with "Allgemein" last, D-166; A to Z until then), `ns.SettingsSectionsOf(page)`, `ns.SectionChanged(sec)`,
+`ns.SettingsGroups()` (the visible sections by tab, the tabs A to Z by their name in the language shown, umlauts as their vowel, D-189; from D-166 to 2.123.0 in the main window's order `ns.PANEL_GROUPS` with "Allgemein" last, A to Z before), `ns.SettingsSectionsOf(page)`, `ns.SectionChanged(sec)`,
 `ns.ResetSections(list)` ("Zurücksetzen" of the page, `ui.resetAll` for every section after `W.Confirm`). The
 settings page (UI/Pages/Settings.lua) shows the chosen section (`ns.ShowSettingsSection(key)`, remembered in
 `settings.window.section`), the sections of a page (`ns.ShowSettingsFor(page)`, with "Zurück zu <Seite>") or,
@@ -767,8 +767,8 @@ the main window's page list what to mark. The settings page is built from the sc
 | `layerview` | Gear/Layer.lua ("Layer: Anzeige", everyone, tab Gilde, D-166: `layer.chip`, `layer.bar`, `layer.barOneLine`, `layer.barShade`; the keys stay `layer.*`) | `talents` | Amisia_Talents UI/Pages/Talents.lua ("Talente", tab Talente, page Talente, D-166: `ui.talentScale`, which sat in `ui` until then; the key stays) |
 
 The `order` of a section is unique over all sections and follows the tabs (spec
-`docs/specs/2026-10-13-einstellungen-abschnitte.md`, ranges since D-166); the settings' side bar shows the tabs in the
-main window's order, "Allgemein" last:
+`docs/specs/2026-10-13-einstellungen-abschnitte.md`, ranges since D-166); the settings' side bar shows the tabs A to Z by name
+(D-189); the table lists them in the main window's order:
 
 | Tab | Orders | Sections in order |
 |---|---|---|

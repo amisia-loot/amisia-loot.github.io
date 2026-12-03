@@ -205,23 +205,21 @@ assert(row:GetHeight() == PL.ROW_H - 1 and row.frame._w == PL.ROW_ICON, "rows " 
 -- the list fills the right half down to the page's bottom
 local x0 = LW + PL.GAP
 assert(f.list.points.TOPLEFT.x == x0 and f.list:GetWidth() == NS.Theme.PAGE_W - x0 - NS.Theme.SCROLL_ROOM, "the right half")
--- the slot filter over it (F-252): a row and a gap lower, the rows to the page's bottom
+-- the class row over it (F-257, D-190): a row and a gap lower, the rows to the page's bottom
 local LAY = NS.Theme.LAYOUT
-assert(f.list.points.TOPLEFT.y == f.top - LAY.ROW_H - LAY.GAP, "under the slot filter")
+assert(f.list.points.TOPLEFT.y == f.top - LAY.ROW_H - LAY.GAP, "under the class row")
 assert(f.list.rowCount == math.floor((NS.Theme.PAGE_H - 52 - LAY.ROW_H - LAY.GAP) / PL.ROW_H), "rows to the bottom: " .. f.list.rowCount)
 
 ---------------------------------------------------------------------------
--- the slot filter (F-252): "Alle" and a symbol per slot group, the head's in gold; "Alle" lists every slot
+-- the class crests (the own first, framed) and "Alle Plätze" at the right end (F-252): every slot by slot
 ---------------------------------------------------------------------------
-assert(f.slotAll:IsShown() and not f.slotAll.on and #f.slotIcons == 15, "Alle and 15 symbols")
-local headIcon, fingerIcon
-for _, b in ipairs(f.slotIcons) do
-    if b.key == "HEAD" then headIcon = b elseif b.key == "FINGER1" then fingerIcon = b end
-end
-assert(headIcon.on and headIcon.edges[1]:IsShown() and not fingerIcon.on, "the chosen slot's symbol framed")
-assert(f.slotIcons[15].points.TOPLEFT.x + f.slotIcons[15]:GetWidth() <= NS.Theme.PAGE_W - NS.Theme.SCROLL_ROOM, "the symbols in the right half")
+assert(f.slotAll:IsShown() and not f.slotAll.on and #f.classIcons == 9, "Alle Plätze and 9 crests")
+assert(f.classIcons[1].class == "WARRIOR" and f.classIcons[1].on and f.classIcons[1].edges[1]:IsShown()
+    and not f.classIcons[2].on, "the own class first, framed")
+assert(f.classIcons[9].points.TOPLEFT.x + f.classIcons[9]:GetWidth() <= f.slotAll.points.TOPRIGHT.x - f.slotAll:GetWidth(),
+    "the crests left of Alle Plätze")
 f.slotAll:Click()
-assert(AmisiaDB.settings.bis.slotFilter == "all" and f.slotAll.on and not headIcon.on and f.title:GetText() == "Alle Plätze", "every slot")
+assert(AmisiaDB.settings.bis.slotFilter == "all" and f.slotAll.on and f.title:GetText() == "Alle Plätze", "every slot")
 local heads, firstHead = 0, nil
 for _, e in ipairs(f.list.items) do
     if e.slotHead then heads = heads + 1 firstHead = firstHead or e end
@@ -231,9 +229,12 @@ assert(heads == 15 and firstHead.slotHead == "HEAD" and f.list.items[2].id == 40
 assert(plain(f.list.rows[1].name:GetText()) == "Kopf", "the group's head: " .. plain(f.list.rows[1].name:GetText()))
 f.list.rows[1]:Click()
 assert(AmisiaDB.settings.bis.slotFilter == nil and AmisiaDB.settings.bis.planSlot == "HEAD" and ids() == "pick,402,406", "the head alone again")
-fingerIcon:Click()
-assert(AmisiaDB.settings.bis.planSlot == "FINGER1" and fingerIcon.on, "the finger's symbol: the ring")
-headIcon:Click()
+f.slotAll:Click()
+f.slotAll:Click()
+assert(AmisiaDB.settings.bis.slotFilter == nil and ids() == "pick,402,406", "a second click: the chosen slot again")
+d.slots.FINGER1:Click()
+assert(AmisiaDB.settings.bis.planSlot == "FINGER1", "a slot on the model: the ring")
+d.slots.HEAD:Click()
 assert(AmisiaDB.settings.bis.planSlot == "HEAD" and ids() == "pick,402,406", "back to the head")
 
 ---------------------------------------------------------------------------

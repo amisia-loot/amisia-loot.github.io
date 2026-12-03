@@ -374,6 +374,17 @@ assert(has(tl, "Tuoppi Foreverpvp") and has(tl, "3 Duelle, 3 - 0") and has(tl, "
 local kl = joined(I.Lines("Kovu"))
 assert(has(kl, "Kovu Foreverpvp") and has(kl, "Du gegen ihn: 0 - 1"), "a first name alone finds the full name: " .. kl)
 assert(has(joined(I.Lines("Niemand", { class = "MAGE" })), "Noch kein Duell"), "a stranger")
+-- the colours from the own side: you behind against Kovu red; Tuoppi's winning streak red for you ("Seine Serie"),
+-- you yourself as "du" among his rivals (DuelInfo, 2.123.1)
+local function lineOf(lines, part)
+    for _, ln in ipairs(lines) do if has(ln[1], part) then return ln end end
+end
+local kv = I.Lines("Kovu")
+local vs = lineOf(kv, "Du gegen ihn")
+assert(vs[2] == 1 and vs[3] == 0.5, "behind: red " .. table.concat({ vs[2], vs[3], vs[4] }, ","))
+assert(has(joined(kv), "Lieblingsgegner: du (1 - 0)"), joined(kv))
+local ts = lineOf(I.Lines("Tuoppi Foreverpvp"), "Seine Serie: 3 Siege in Folge")
+assert(ts and ts[2] == 1 and ts[3] == 0.5, "his winning streak is bad for you")
 
 -- the line in a player's tooltip
 local got

@@ -369,7 +369,13 @@ function ns.SettingsGroups()
             shown[#shown + 1] = e
         end
     end
-    -- the tabs in the main window's order (ns.PANEL_GROUPS), "Allgemein" (the Amisia tab) last (D-166)
+    -- the tabs by their name, A to Z in the language shown, umlauts as their vowel (D-189; until 2.123.0 in the main
+    -- window's order, D-166)
+    table.sort(shown, function(a, b)
+        local fa, fb = ns.Fold(a.label), ns.Fold(b.label)
+        if fa ~= fb then return fa < fb end
+        return a.key < b.key
+    end)
     groupsKept, keptN = shown, #ns.schema
     return shown
 end

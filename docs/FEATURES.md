@@ -39,9 +39,9 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Grundlagen
 ### F-257 Ausrüstungsplaner für eine andere Klasse
-- Version: 2.123.0
+- Version: 2.123.1
 - Status: gebaut
-- Prüfung: Wenn du im Ausrüstungsplaner oben links auf deinen Namen (oder den Pfeil daneben) klickst, dann stehen "Meine (Name)" und die anderen acht Klassen in ihren Farben da; mit "Krieger" und daneben "Schutz" steht über der Liste "Plan für: Krieger · Schutz" in Kriegerfarbe.
+- Prüfung: Wenn du im Ausrüstungsplaner über der Liste auf das Wappen des Kriegers klickst (deine Klasse steht vorne, das gewählte Wappen hat einen Goldrand; dieselbe Wahl auch über deinen Namen oben links) und daneben "Schutz" wählst, dann steht über der Liste "Plan für: Krieger · Schutz" in Kriegerfarbe.
 - Prüfung: Wenn du "Magier" wählst, dann steht kein Plattenteil in der Liste, und das Modell trägt nur die Ziele des Magiers, nichts von deiner Ausrüstung.
 - Prüfung: Wenn du dort einen Vorschlag anklickst, dann steht er oben als "Deine Wahl" und in seiner Zeile "gewählt", das Modell trägt ihn, und nach `/reload` (auch auf einem Twink) mit derselben Klasse steht die Wahl wieder da.
 - Prüfung: Wenn du "Meine (Name)" wählst, dann zeigt der Planer wieder deinen Charakter mit "angelegt", Wertung und deinen Wahlen, unverändert.
@@ -81,14 +81,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du in Dungeons & Raids das Zahnrad öffnest, dann stehen "Meinen Dungeon-Queststand mit der Gruppe teilen" und "Erledigte Dungeon-Quests ausblenden" im Abschnitt "Dungeon-Quests" und haben ihren alten Stand.
 - Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 4, DECISIONS D-187: die Seite Quests, die Quest-Items mit ihrem Fenster, der Quest-Start und die Questdaten in `Amisia_Quests/`, beim ersten Start in der AddOn-Liste aus; die Dungeon-Quests bleiben bei Dungeons & Raids (`Gear/QuestFacts.lua`). Das Modul braucht Dungeons & Raids.
 
-### F-252 Ausrüstung übersichtlicher: Platz-Filter, alle Plätze nach Platz, "BiS"
-- Version: 2.122.0
+### F-252 Ausrüstung übersichtlicher: alle Plätze nach Platz, "BiS"
+- Version: 2.123.1
 - Status: gebaut
-- Prüfung: Wenn du Ausrüstung > Ausrüstungsplaner öffnest, dann steht über der Liste rechts "Alle" und eine Reihe von 15 Platz-Symbolen (Kopf bis Distanz, ein Symbol für beide Ringe und eines für beide Schmuckstücke); das Symbol des gewählten Platzes hat einen Goldrand, die anderen sind blasser.
-- Prüfung: Wenn du das Symbol "Kopf" anklickst, dann zeigt die Liste nur Kopfteile, das beste trägt in seiner Zeile "BiS · Stufe N · <Quelle>", jede Zeile rechts den Zuwachs in Prozent (oder "angelegt", "neu"), das Symbol der Quellart und den Stern.
-- Prüfung: Wenn du "Alle" anklickst, dann steht über der Liste "Alle Plätze" und darunter je Platz ein Kopf mit seinem Symbol und Namen und die drei besten Items; ein Klick auf ein Item macht es zu deiner Wahl für diesen Platz.
-- Prüfung: Wenn du dort auf einen Kopf wie "Hände" oder auf einen Platz am Modell klickst, dann zeigt die Liste wieder nur diesen Platz mit "Deine Wahl" oben, und das bleibt nach `/reload` so.
-- Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 3, DECISIONS D-186. Der Kopf des Modells mit Name, Stufe und der Spezialisierung als Auswahl, die Plätze mit Qualitätsrand und das "+" neben einem Platz ohne Verzauberung gab es schon (F-149, D-80); neu sind der Platz-Filter, die Liste aller Plätze und "BiS". Gemerkt in `settings.bis.slotFilter`.
+- Prüfung: Wenn du am Modell den Kopf anklickst, dann zeigt die Liste nur Kopfteile, das beste trägt in seiner Zeile "BiS · Stufe N · <Quelle>", jede Zeile rechts den Zuwachs in Prozent (oder "angelegt", "neu"), das Symbol der Quellart und den Stern.
+- Prüfung: Wenn du rechts über der Liste "Alle Plätze" anklickst, dann steht über der Liste "Alle Plätze" und darunter je Platz ein Kopf mit seinem Symbol und Namen und die drei besten Items; ein Klick auf ein Item macht es zu deiner Wahl für diesen Platz.
+- Prüfung: Wenn du dort auf einen Kopf wie "Hände", auf einen Platz am Modell oder noch einmal auf "Alle Plätze" klickst, dann zeigt die Liste wieder nur einen Platz mit "Deine Wahl" oben, und das bleibt nach `/reload` so.
+- Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 3, DECISIONS D-186. Der Kopf des Modells mit Name, Stufe und der Spezialisierung als Auswahl, die Plätze mit Qualitätsrand und das "+" neben einem Platz ohne Verzauberung gab es schon (F-149, D-80); neu sind die Liste aller Plätze und "BiS". Gemerkt in `settings.bis.slotFilter`.
+- Notiz: Die Reihe mit einem Symbol je Platz über der Liste (2.122.0) ist seit D-190 weg; dort stehen die Klassen-Wappen (F-257), "Alle Plätze" am rechten Ende.
 
 ### F-251 Dungeons und Raids als ruhigere Tabelle: Zugang, Quests, "NEU", Größe in Farbe
 - Version: 2.122.0
@@ -1040,14 +1040,15 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du als Raider (Ansicht "Raider") die Einstellungen öffnest, dann fehlen die Offiziersabschnitte, und auf einer Seite ohne eigene Einstellungen (z. B. Mitglieder) fehlt der Knopf; die Einstellungen der Seite Rolls zeigen auch Raidern "Wer braucht das?" und "Loot-Prio".
 - Notiz: Spec `docs/specs/2026-10-13-dungeons-einstellungen.md`, Teil B, D-49.
 
-### F-200 Einstellungen: Reiter in der Seitenleiste wie im Hauptfenster
-- Version: 2.108.0
+### F-200 Einstellungen: Reiter in der Seitenleiste von A bis Z
+- Version: 2.123.1
 - Status: gebaut
-- Prüfung: Wenn du Einstellungen öffnest, dann stehen darunter Ausrüstung, Dungeons & Raids, Berufe, Talente, Raid, Gilde, Allgemein in dieser Reihenfolge, wie die Reiter oben im Fenster (ohne ein Modul fehlt sein Reiter); Gildenaufträge stehen unter Berufe, Werkzeuge, Einladungen und Online-Meldung, Layer: Helfen und Layer: Anzeige unter Gilde, Gilden-Warteschlange und Duelle am Ende von Gilde, Drop-Daten und Quellen-Sammler unter Allgemein.
+- Prüfung: Wenn du Einstellungen öffnest, dann stehen darunter Allgemein, Ausrüstung, Berufe, Dungeons & Raids, Gilde, Raid, Talente in dieser Reihenfolge, von A bis Z (ohne ein Modul fehlt sein Reiter); Gildenaufträge stehen unter Berufe, Werkzeuge, Einladungen und Online-Meldung, Layer: Helfen und Layer: Anzeige unter Gilde, Gilden-Warteschlange und Duelle am Ende von Gilde, Drop-Daten und Quellen-Sammler unter Allgemein.
 - Prüfung: Wenn du auf den Seiten Talente, Ausrüstungsplaner, Werkzeuge oder Übersicht auf das Zahnrad oben rechts klickst, dann zeigen die Einstellungen "Talente" (Größe des Talentfensters), "Ausrüstung und Wünsche", "Drop-Daten" und "Werkzeuge" bzw. "Raid-Anmeldung" mit den anderen Abschnitten der Seite.
 - Prüfung: Wenn du in den Fenstern Layer, Gilden-Warteschlange, Würfeln, Raid-Notiz (entsperrt) oder Lauf-Zeiten auf den Link "Einstellungen" klickst oder auf der Dungeon-Leiste den Namen mit der rechten Maustaste, dann öffnet das Amisia-Fenster den Abschnitt dieses Fensters.
 - Prüfung: Wenn du im Amisia-Fenster oben "Ton" suchst, dann stehen die Treffer als "Abschnitt: Einstellung", z. B. "Gilden-Warteschlange: Ton, wenn jemand aus der Gilde in meine Warteschlange kommt".
 - Notiz: 2.85.0 sortierte die Reiter alphabetisch; seit 2.108.0 (D-166) in der Reihenfolge des Hauptfensters, Allgemein zuletzt, mit neu geordneten Abschnitten. Ohne Spec (Auswahl des Nutzers aus einem Paket "besser zu finden").
+- Notiz: D-189 (2026-12-02): wieder von A bis Z nach dem Namen; von D-166 bis 2.123.0 in der Reihenfolge des Hauptfensters.
 
 ## Addon: Raid und Loot
 
@@ -1798,6 +1799,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn dich jemand zum Duell fordert, dann steht unter dem Anfrage-Fenster eine Karte "Amisia · Duell-Anfrage" mit seinem Namen in Klassenfarbe, Klasse und Spezialisierung, seiner Bilanz, "Du gegen ihn: S - N" und seiner Serie (oder "Noch kein Duell von ihm aufgezeichnet.").
 - Prüfung: Wenn du die Anfrage annimmst oder ablehnst, dann verschwindet die Karte mit dem Fenster.
 - Notiz: Einstellung Duelle "Bilanz bei Duell-Anfragen zeigen" (an). Neue Datei UI/DuelInfo.lua: nach dem Release WoW ganz neu starten.
+- Notiz: Nachtrag 2026-12-02 (nach 2.123.0): die Farben der Karte und der Duell-Tooltips aus deiner Sicht: "Du gegen ihn" grün in Führung, rot im Rückstand, gold bei Gleichstand; "Seine Serie" grün, wenn er verliert, rot, wenn er gewinnt; "du" statt des eigenen Namens bei Erzfeind und Lieblingsgegner.
 
 ### F-117 Duelle: Bilanz im Spieler-Tooltip
 - Version: 2.42.0

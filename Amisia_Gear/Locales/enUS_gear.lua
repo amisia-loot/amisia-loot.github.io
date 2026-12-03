@@ -554,7 +554,6 @@ L["Vorlage \"%s\": nichts gesetzt, deine Wahlen bleiben."] = "Template \"%s\": n
 L["Passt nicht: %s"] = "Does not fit: %s"
 -- UI/Pages/Planner.lua: the slot filter and the list of every slot (F-252)
 L["Alle Plätze"] = "All slots"
-L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz: nur seine Vorschläge."] = "The best items of every slot, by slot. Click a slot: only its suggestions."
 L["Keine Vorschläge auf dieser Stufe."] = "No suggestions at this level."
 L["Klick: nur dieser Platz, mit allen Vorschlägen."] = "Click: this slot only, with all suggestions."
 
@@ -565,4 +564,7 @@ L["Nur für deinen Charakter."] = "Only for your own character."
 L["Plan für eine Klasse"] = "Plan for a class"
 L["Plan für: %s · %s"] = "Plan for: %s · %s"
 L["gewählt"] = "chosen"
+L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz am Modell: nur seine Vorschläge."] = "Every slot's best items, by slot. Click a slot on the model: only its suggestions."
+L["Klick: dein Charakter mit deinem Besitz."] = "Click: your own character with your own items."
+L["Klick: für diese Klasse planen, ohne deinen Besitz; ihre Wahlen bleiben für alle deine Charaktere."] = "Click: plan for this class, without your own items; its choices stay for all your characters."
 end)
