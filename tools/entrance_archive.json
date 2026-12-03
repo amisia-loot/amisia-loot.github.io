@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-03",
  "entrances": {
   "33": {
    "map": 1421,
@@ -8,6 +8,14 @@
    "name": "Burg Shadowfang",
    "kind": "party",
    "seen": 1794050773
+  },
+  "36": {
+   "map": 1415,
+   "x": 4068,
+   "y": 7958,
+   "name": "Todesminen",
+   "kind": "party",
+   "seen": 1796227579
   },
   "47": {
    "map": 1458,

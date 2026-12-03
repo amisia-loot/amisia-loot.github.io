@@ -59,6 +59,10 @@
    "party",
    "Maraudon"
   ],
+  "36": [
+   "party",
+   "Todesminen"
+  ],
   "389": [
    "party",
    "Ragefireabgrund"
@@ -2625,6 +2629,18 @@
    "o": "e8210148",
    "src": "G"
   },
+  "6ba583a2": {
+   "day": 335,
+   "diff": 1,
+   "enc": 2745,
+   "inst": 36,
+   "it": {
+    "5192": 1
+   },
+   "npc": 646,
+   "o": "e8210148",
+   "src": "G"
+  },
   "6c597de8": {
    "day": 324,
    "diff": 1,
@@ -3525,6 +3541,18 @@
    "o": "e8210148",
    "src": "G"
   },
+  "9b920901": {
+   "day": 335,
+   "diff": 1,
+   "enc": 2747,
+   "inst": 36,
+   "it": {
+    "5193": 1
+   },
+   "npc": 639,
+   "o": "e8210148",
+   "src": "G"
+  },
   "9beae6ef": {
    "day": 317,
    "diff": 1,
@@ -3631,6 +3659,18 @@
     "18734": 1
    },
    "npc": 10438,
+   "o": "e8210148",
+   "src": "G"
+  },
+  "a23b93cc": {
+   "day": 335,
+   "diff": 1,
+   "enc": 2746,
+   "inst": 36,
+   "it": {
+    "5198": 1
+   },
+   "npc": 645,
    "o": "e8210148",
    "src": "G"
   },
@@ -4171,6 +4211,19 @@
    "o": "e8210148",
    "src": "G"
   },
+  "c067c9c1": {
+   "day": 335,
+   "diff": 1,
+   "enc": 2742,
+   "inst": 36,
+   "it": {
+    "285292": 1,
+    "9777": 1
+   },
+   "npc": 642,
+   "o": "e8210148",
+   "src": "G"
+  },
   "c0961985": {
    "day": 308,
    "diff": 1,
@@ -4231,6 +4284,18 @@
     "18690": 1
    },
    "npc": 10503,
+   "o": "e8210148",
+   "src": "G"
+  },
+  "c51400f8": {
+   "day": 335,
+   "diff": 1,
+   "enc": 2743,
+   "inst": 36,
+   "it": {
+    "10402": 1
+   },
+   "npc": 4416,
    "o": "e8210148",
    "src": "G"
   },
@@ -5455,6 +5520,7 @@
   "10438": "Maleki der Leichenblasse",
   "10439": "Ramstein der Verschlinger",
   "10440": "Baron Rivendare",
+  "10495": "Lorekeeper Polkelt",
   "10502": "Lady Illucia Barov",
   "10503": "Jandice Barov",
   "10504": "Lord Alexei Barov",
@@ -5530,9 +5596,11 @@
   "3914": "Rotkralle",
   "3974": "Hundemeister Loksey",
   "3975": "Herod",
+  "3976": "Hochinquisitorin Weißsträhne",
   "3977": "Hochinquisitorin Weißsträhne",
   "4274": "Fenrus der Verschlinger",
   "4275": "Erzmagier Arugal",
+  "4416": "Gilnid",
   "4420": "Oberanführer Rammhauer",
   "4422": "Agathelos der Tobende",
   "4424": "Aggem Dornfluch",
@@ -5547,6 +5615,10 @@
   "5719": "Morphaz",
   "5720": "Wirker",
   "5721": "Wirker",
+  "639": "Edwin van Cleef",
+  "642": "Sneed",
+  "645": "Krümel",
+  "646": "Handlanger Pein",
   "6487": "Arkanist Doan",
   "6908": "Die verschollenen Zwerge",
   "6910": "Revelosh",
@@ -5571,6 +5643,7 @@
   "8440": "Avatar von Hakkar",
   "8567": "Nimmersatt",
   "8580": "Atal'alarion",
+  "8894": "General Zornesschmied",
   "8921": "Hundemeister Grebmar",
   "8983": "Golemlord Argelmach",
   "9016": "Bael'Gar",
