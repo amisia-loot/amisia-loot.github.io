@@ -7,7 +7,7 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.123.1",
+version="2.123.2",
 versions={
 {"2.123.1",{
 {"F-257","Ausrüstungsplaner für eine andere Klasse","Class crests over the gear planner's list instead of the slot symbols","gear"},

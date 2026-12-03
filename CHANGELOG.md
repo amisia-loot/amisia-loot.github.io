@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.123.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.123.2) (2026-12-03)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.123.1...v2.123.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - data(data): add the save file of 2026-12-03 17:18
 
     The latest save data is built in: 21 new item sources and 14 corrected ones, the guild's newest boss kills
