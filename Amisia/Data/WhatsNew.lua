@@ -7,14 +7,19 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.123.0",
+version="2.123.1",
 versions={
+{"2.123.1",{
+{"F-257","Ausrüstungsplaner für eine andere Klasse","Class crests over the gear planner's list instead of the slot symbols","gear"},
+{"F-252","Ausrüstung übersichtlicher: alle Plätze nach Platz, \"BiS\"","Class crests over the gear planner's list instead of the slot symbols","gear"},
+{"F-200","Einstellungen: Reiter in der Seitenleiste von A bis Z","The settings' tabs stand A to Z by name","all"},
+}},
 {"2.123.0",{
 {"F-257","Ausrüstungsplaner für eine andere Klasse","Plan gear for another class in the gear planner","gear"},
 }},
 {"2.122.0",{
 {"F-253","Quests als eigenes Modul \"Amisia: Quests\"","Quests are a module of their own, off by default","dungeons"},
-{"F-252","Ausrüstung übersichtlicher: Platz-Filter, alle Plätze nach Platz, \"BiS\"","Slot filter and a list of every slot in the gear planner","gear"},
+{"F-252","Ausrüstung übersichtlicher: alle Plätze nach Platz, \"BiS\"","Slot filter and a list of every slot in the gear planner","gear"},
 {"F-251","Dungeons und Raids als ruhigere Tabelle: Zugang, Quests, \"NEU\", Größe in Farbe","Calmer tables for Dungeons and Raids with access, quests and plaques","dungeons"},
 }},
 {"2.121.0",{
@@ -25,9 +30,6 @@ versions={
 }},
 {"2.120.0",{
 {"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Hyjal Summit and the Barrow Deeps list their bosses","dungeons"},
-}},
-{"2.119.0",{
-{"F-248","Berufs-Abklingzeiten: auch kurze ab einer Stunde","Show profession cooldowns from one hour on","forever"},
 }},
 },
 }
