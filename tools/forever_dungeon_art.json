@@ -142,6 +142,16 @@
   131863,
   "n"
  ],
+ "stand_in": {
+  "barrow": [
+   7963779,
+   "w"
+  ],
+  "hyjal": [
+   7963779,
+   "w"
+  ]
+ },
  "tables": {
   "LoadingScreens": "LoadingScreens.1.60.1.71139.csv",
   "Map": "Map.1.60.1.71139.csv"

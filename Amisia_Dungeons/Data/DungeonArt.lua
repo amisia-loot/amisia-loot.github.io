@@ -2,7 +2,9 @@
 -- (build 1.60.1.71139, kept in tools/forever_dungeon_art.json). Do not edit; rebuild instead.
 -- The client's own loading screen of every dungeon by its key: { file data id, kind }, kind "n" a
 -- 4:3 picture stored as a square texture, "w" a wide one with empty bands above and below. party
--- and raid: the general screens for a dungeon without its own.
+-- and raid: the general screens for a dungeon without its own; S: the screen of a related map that
+-- stands in until the tables show the dungeon's own; J: the client's journal pictures to try first
+-- (kind "b" the thumbnail, "l" the lore picture), the first file the client has wins (D-192).
 local _, ns = ...
 
 ns.DUNGEON_ART = {
@@ -43,5 +45,30 @@ ns.DUNGEON_ART = {
         ulda = { 131876, "n" },
         wc = { 131882, "n" },
         zf = { 131885, "n" },
+    },
+    S = {
+        barrow = { 7963779, "w" },
+        hyjal = { 7963779, "w" },
+    },
+    J = {
+        barrow = {
+            { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-BarrowDeeps", "b" },
+            { "Interface\\EncounterJournal\\UI-EJ-LoreBg-BarrowDeeps", "l" },
+        },
+        hyjal = {
+            { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-HyjalSummit", "b" },
+            { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-CavernsofTimeHyjal", "b" },
+            { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-BattleforMountHyjal", "b" },
+            { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-MountHyjal", "b" },
+            { "Interface\\EncounterJournal\\UI-EJ-LoreBg-HyjalSummit", "l" },
+            { "Interface\\EncounterJournal\\UI-EJ-LoreBg-CavernsofTimeHyjal", "l" },
+            { "Interface\\EncounterJournal\\UI-EJ-LoreBg-MountHyjal", "l" },
+        },
+        onyxia = {
+            { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-OnyxiasLair", "b" },
+            { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-OnxyiasLair", "b" },
+            { "Interface\\EncounterJournal\\UI-EJ-LoreBg-OnxyiasLair", "l" },
+            { "Interface\\EncounterJournal\\UI-EJ-LoreBg-OnyxiasLair", "l" },
+        },
     },
 }

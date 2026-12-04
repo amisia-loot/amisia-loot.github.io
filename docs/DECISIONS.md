@@ -5675,3 +5675,23 @@ schon bei jedem frischen Login (nicht nach `/reload`, D-175): nichts Neues.
 **Grund:** Nutzer 2026-12-04 ("können wir das machen", "Ja, beides bauen").
 **Durchgesetzt durch:** `tests/test_prof_cooldowns_study.lua`, `tests/test_prof_cooldowns_page.lua`,
 `tools/tests/test_build_professions.py` (`SELF`, `CDR`, die ausgelieferten Tabellen).
+
+## D-192 Raidbilder: Kompendiumbild, Ersatzbild eines verwandten Orts
+
+**Datum:** 2026-12-04
+**Entscheidung:** Ergänzt die Dungeonbilder aus Map und LoadingScreens (`build_dungeonart.py`). Die Raidliste zeigte für
+alle drei Raids dasselbe Bild: Onyxias Hort hat im Client nur den allgemeinen Raid-Ladebildschirm, und die Map-Zeilen von
+Barrow Deeps (3052) und Hyjal Summit (2981) fehlen in den Tabellen, solange der Client sie vor dem Start am 2026-12-09
+verschlüsselt. `ns.Dungeons.Art` wählt jetzt in dieser Reihenfolge: (1) der eigene Ladebildschirm, wenn er nicht der
+allgemeine seiner Art ist; (2) das erste Bild des Dungeonkompendiums des Clients aus der Handliste `JOURNAL` des Builders
+(`DUNGEON_ART.J`: das Vorschaubild `UI-EJ-DUNGEONBUTTON-*`, Art "b", dann das Lore-Bild `UI-EJ-LoreBg-*`, Art "l"), das
+`GetFileIDFromPath` findet, je Sitzung gemerkt; (3) der eigene, auch allgemeine Ladebildschirm; (4) der Ladebildschirm
+eines verwandten Orts aus `STAND_IN` (`DUNGEON_ART.S`: Barrow Deeps der der Starfall Barrow Den, Map 2817, Hyjal Summit
+der von Kalimdor, Map 1), nur solange die Tabellen keinen eigenen zeigen; (5) der allgemeine. Die Dateinamen des
+Kompendiums sind nicht aus einer Tabelle (JournalInstance fehlt dem Forever-Client auf wago.tools); eine Datei, die der
+Client nicht hat, wird übersprungen, und `/amisia selbsttest` nennt je Raid, welches Bild er zeigt ("Raidbilder"), damit
+falsche Namen auffallen. Keine Bilddatei kommt ins Addon, der Client zeichnet seine eigenen.
+**Grund:** Nutzer 2026-12-04 ("für jeden raid das richtige passende bild finden").
+**Durchgesetzt durch:** `tests/test_dungeon_journal.lua` (Reihenfolge, Ausschnitt der Arten "b" und "l"),
+`tools/tests/test_build_dungeonart.py` (`test_a_stand_in_screen_for_a_dungeon_the_tables_lack`,
+`test_the_journal_pictures_are_rendered_per_raid`).

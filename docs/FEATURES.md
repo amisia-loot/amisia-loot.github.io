@@ -1833,6 +1833,13 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Ausrüstung und Welt
 
+### F-259 Raidbilder: eigenes Bild je Raid
+- Version: 2.125.0
+- Status: gebaut
+- Prüfung: Wenn du auf Dungeons & Raids die Raidliste öffnest, dann zeigen Onyxias Hort, Hyjal Summit und Barrow Deeps nicht mehr alle dasselbe Drachenbild: Onyxia ihr Bild aus dem Dungeonkompendium des Spiels (falls der Client es hat), Hyjal und Barrow Deeps ihr Kompendiumbild oder bis zum Raidstart das Ladebild von Kalimdor.
+- Prüfung: Wenn du `/amisia selbsttest` machst, dann steht unter den Bildern die Zeile "Raidbilder" mit je Raid, woher sein Bild kommt (Dateiname des Kompendiumbilds, "eigenes Ladebild", "Ersatzbild" oder "allgemeines Bild"); bitte diese Zeile melden.
+- Notiz: DECISIONS D-192. Barrow Deeps und Hyjal Summit stehen vor dem 09.12. verschlüsselt in den Client-Tabellen; ihre eigenen Ladebilder kommen mit dem nächsten Datenbau danach von selbst.
+
 ### F-246 Dungeon-Quests: Ziele außerhalb der Instanz
 - Version: 2.117.0
 - Status: gebaut

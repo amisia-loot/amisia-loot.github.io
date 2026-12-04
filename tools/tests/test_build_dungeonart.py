@@ -64,6 +64,27 @@ def test_art_per_dungeon_from_map_and_loading_screens(tmp_path):
     assert art['party'] == [131838, 'n'] and art['raid'] == [131863, 'n']
 
 
+def test_a_stand_in_screen_for_a_dungeon_the_tables_lack(tmp_path):
+    den, kalimdor = (2817, '2817', 'Starfall Barrow Den', 1, 3), (3, 0, 11, 7963779)
+    write_tables(tmp_path, MAPS + [den], SCREENS + [kalimdor])
+    facts = FACTS + [{'key': 'barrow', 'inst': 3052}]
+    art = build_dungeonart.client_art(facts, [str(tmp_path)])
+    assert 'barrow' not in art['dungeons'] and art['stand_in']['barrow'] == [7963779, 'w']
+    # once the tables show its own row, the stand-in goes
+    write_tables(tmp_path, MAPS + [den, (3052, '3052', 'Barrow Deeps', 2, 142)], SCREENS + [kalimdor])
+    art = build_dungeonart.client_art(facts, [str(tmp_path)])
+    assert art['dungeons']['barrow'] == [131833, 'n'] and 'barrow' not in art['stand_in']
+
+
+def test_the_journal_pictures_are_rendered_per_raid():
+    text = build_dungeonart.render({'build': 'x', 'dungeons': {}, 'stand_in': {'barrow': [7963779, 'w']}})
+    assert '    S = {\n        barrow = { 7963779, "w" },' in text
+    assert '{ "Interface\\\\EncounterJournal\\\\UI-EJ-DUNGEONBUTTON-OnyxiasLair", "b" },' in text
+    for key in ('onyxia', 'hyjal', 'barrow'):
+        assert '        %s = {\n' % key in text.split('    J = {')[1]
+        assert all(kind in ('b', 'l') for _, kind in build_dungeonart.JOURNAL[key])
+
+
 def test_missing_tables_give_nothing(tmp_path):
     art = build_dungeonart.client_art(FACTS, [str(tmp_path / 'none')])
     assert art['dungeons'] == {} and art['tables'] == {}

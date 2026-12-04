@@ -14,6 +14,12 @@ With --wago the tables are read (default: the newest copy of each table, tools/c
 each table the first folder given that has one counts) and the result is kept in
 tools/forever_dungeon_art.json; without it that file is rendered as it is. The tables come from
 wago.tools (build.py tables, D-101) or tools/export_db2.ps1 -Tables Map,LoadingScreens.
+
+Two hand-kept additions (D-192): STAND_IN names a map of the Map table whose screen stands in for a
+dungeon the tables do not show yet (a raid whose Map row the client still keeps encrypted before its
+release), and JOURNAL lists per dungeon the client's journal pictures (Interface\\EncounterJournal, the
+thumbnail of an instance and its lore picture) the addon tries first where the dungeon has no screen of
+its own or only the general one: the first file the client has (GetFileIDFromPath) wins.
 """
 import argparse
 import csv
@@ -34,6 +40,26 @@ WAGO_DIRS = (os.path.expanduser('~/addons/_wago'), os.path.expanduser('~/addons/
 
 # The general screens of the client's LoadingScreens table (LoadScreenDungeon, LoadScreenRaid).
 FALLBACK_SCREENS = {'party': 23, 'raid': 61}
+
+# A map whose screen stands in for a dungeon without its own (its Map row missing from the tables):
+# Barrow Deeps the screen the client shows for the Starfall Barrow Den (2817), Hyjal Summit the one of
+# Kalimdor (1), where Mount Hyjal lies. Their own screens replace them once the tables show their rows.
+STAND_IN = {'barrow': 2817, 'hyjal': 1}
+
+EJ = 'Interface\\EncounterJournal\\'
+# The client's journal pictures per dungeon, tried in this order: kind "b" the instance's thumbnail
+# (UI-EJ-DUNGEONBUTTON, 175 x 95 in a 256 x 128 texture), "l" its lore picture (UI-EJ-LoreBg, 390 x 435
+# in 512 x 512). Names as the client spells them, the old typo "Onxyia" included; a name the client
+# lacks is skipped at runtime.
+JOURNAL = {
+    'onyxia': [('UI-EJ-DUNGEONBUTTON-OnyxiasLair', 'b'), ('UI-EJ-DUNGEONBUTTON-OnxyiasLair', 'b'),
+               ('UI-EJ-LoreBg-OnxyiasLair', 'l'), ('UI-EJ-LoreBg-OnyxiasLair', 'l')],
+    'hyjal': [('UI-EJ-DUNGEONBUTTON-HyjalSummit', 'b'), ('UI-EJ-DUNGEONBUTTON-CavernsofTimeHyjal', 'b'),
+              ('UI-EJ-DUNGEONBUTTON-BattleforMountHyjal', 'b'), ('UI-EJ-DUNGEONBUTTON-MountHyjal', 'b'),
+              ('UI-EJ-LoreBg-HyjalSummit', 'l'), ('UI-EJ-LoreBg-CavernsofTimeHyjal', 'l'),
+              ('UI-EJ-LoreBg-MountHyjal', 'l')],
+    'barrow': [('UI-EJ-DUNGEONBUTTON-BarrowDeeps', 'b'), ('UI-EJ-LoreBg-BarrowDeeps', 'l')],
+}
 
 
 def _int(v):
@@ -92,7 +118,14 @@ def client_art(facts, dirs=WAGO_DIRS):
         art = _screen(by_screen.get(screen_of_map[inst]))
         if art:
             out[e['key']] = art
-    art = {'build': build, 'tables': tables, 'dungeons': out}
+    stand = {}
+    for key, mid in STAND_IN.items():
+        if key in out or mid not in screen_of_map:
+            continue
+        a = _screen(by_screen.get(screen_of_map[mid]))
+        if a:
+            stand[key] = a
+    art = {'build': build, 'tables': tables, 'dungeons': out, 'stand_in': stand}
     for kind, sid in FALLBACK_SCREENS.items():
         art[kind] = _screen(by_screen.get(sid)) if sid in used else None
     return art
@@ -104,7 +137,9 @@ def render(art):
         '-- (build %s, kept in tools/forever_dungeon_art.json). Do not edit; rebuild instead.' % (art.get('build') or '?'),
         "-- The client's own loading screen of every dungeon by its key: { file data id, kind }, kind \"n\" a",
         '-- 4:3 picture stored as a square texture, "w" a wide one with empty bands above and below. party',
-        '-- and raid: the general screens for a dungeon without its own.',
+        '-- and raid: the general screens for a dungeon without its own; S: the screen of a related map that',
+        "-- stands in until the tables show the dungeon's own; J: the client's journal pictures to try first",
+        '-- (kind "b" the thumbnail, "l" the lore picture), the first file the client has wins (D-192).',
         'local _, ns = ...',
         '',
         'ns.DUNGEON_ART = {',
@@ -118,6 +153,18 @@ def render(art):
     for key in sorted(art.get('dungeons') or {}):
         fid, kind = art['dungeons'][key]
         lines.append('        %s = { %d, "%s" },' % (key, fid, kind))
+    lines.append('    },')
+    lines.append('    S = {')
+    for key in sorted(art.get('stand_in') or {}):
+        fid, kind = art['stand_in'][key]
+        lines.append('        %s = { %d, "%s" },' % (key, fid, kind))
+    lines.append('    },')
+    lines.append('    J = {')
+    for key in sorted(JOURNAL):
+        lines.append('        %s = {' % key)
+        for name, kind in JOURNAL[key]:
+            lines.append('            { "%s%s", "%s" },' % (EJ.replace('\\', '\\\\'), name, kind))
+        lines.append('        },')
     lines.append('    },')
     lines.append('}')
     return '\n'.join(lines) + '\n'

@@ -36,12 +36,48 @@ assert(fid == A.D.thanes[1] and kind == "w", "Forever's own wide screen")
 fid, kind = Dn.Art("drowned")
 assert(fid == A.D.drowned[1] and kind == "w", "the Drowned City's own screen (Map and LoadingScreens of 1.60.1.70888, D-101)")
 assert(Dn.Art("no-such-dungeon") == A.party[1], "a dungeon the client has no screen for: the general dungeon screen")
-assert(Dn.Art("barrow") == A.raid[1], "a raid without its own: the general raid screen")
 assert(Dn.Art("no-such-dungeon") == A.party[1])
 local saved = NS.DUNGEON_ART
 NS.DUNGEON_ART = nil
 assert(Dn.Art("deadmines") == nil, "no art data: no image")
 NS.DUNGEON_ART = saved
+
+-- the raids (D-192): a journal picture the client has comes first where the own screen is missing or
+-- only the general one; else the own screen, the stand-in of a related map, the general raid screen
+do
+    local keepFind = GetFileIDFromPath
+    local function art(files, key, own)
+        GetFileIDFromPath = function(path) return files[path:match("[^\\]+$")] end
+        local D = { onyxia = own or { 131863, "n" } }
+        NS.DUNGEON_ART = { raid = { 131863, "n" }, party = { 131838, "n" }, D = D,
+            S = { barrow = { 7963779, "w" } },
+            J = { onyxia = { { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-OnyxiasLair", "b" },
+                             { "Interface\\EncounterJournal\\UI-EJ-LoreBg-OnxyiasLair", "l" } },
+                  barrow = { { "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-BarrowDeeps", "b" } } } }
+        return Dn.Art(key)
+    end
+    local f, k, src = art({}, "onyxia")
+    assert(f == 131863 and k == "n" and src == "own", "no journal picture: Onyxia's own screen, the general one")
+    f, k, src = art({ ["UI-EJ-LoreBg-OnxyiasLair"] = 5 }, "onyxia")
+    assert(has(f, "LoreBg-OnxyiasLair") and k == "l" and src == "journal", "the lore picture where the thumbnail is missing")
+    f, k, src = art({ ["UI-EJ-DUNGEONBUTTON-OnyxiasLair"] = 4, ["UI-EJ-LoreBg-OnxyiasLair"] = 5 }, "onyxia")
+    assert(has(f, "DUNGEONBUTTON-OnyxiasLair") and k == "b" and src == "journal", "the thumbnail first")
+    f, k, src = art({ ["UI-EJ-DUNGEONBUTTON-OnyxiasLair"] = 4 }, "onyxia", { 999, "w" })
+    assert(f == 999 and k == "w" and src == "own", "an own screen that is not the general one beats the journal")
+    f, k, src = art({}, "barrow")
+    assert(f == 7963779 and k == "w" and src == "stand", "Barrow Deeps without its own: the stand-in screen")
+    f, k, src = art({ ["UI-EJ-DUNGEONBUTTON-BarrowDeeps"] = 6 }, "barrow")
+    assert(src == "journal" and k == "b", "a journal picture beats the stand-in")
+    f, k, src = art({}, "hyjal")
+    assert(f == 131863 and src == "general", "nothing else: the general raid screen")
+    GetFileIDFromPath = nil
+    f, k, src = art({}, "onyxia")
+    assert(src == "own", "without GetFileIDFromPath no journal picture")
+    GetFileIDFromPath = keepFind
+    NS.DUNGEON_ART = saved
+    f, k, src = Dn.Art("barrow")
+    assert(src == "stand" or src == "journal", "the generated data: Barrow Deeps has a stand-in")
+end
 
 -- the crop: the middle of the picture at the banner's proportions (a 4:3 picture shown from a square
 -- texture, a wide one of 2992 x 1684)
@@ -51,6 +87,15 @@ for _, k in ipairs({ "n", "w" }) do
     assert(l >= 0 and r <= 1 and t >= 0 and b <= 1 and l < r and t < b, k)
     assert(near(aspect * (r - l) / (b - t), 600 / 48, 1e-3), "the proportions are kept: " .. k)
     assert(t > 0.25 and b < 0.8, "inside the picture, away from the frame and the empty bands: " .. k)
+end
+-- a journal picture: only the part of its texture that holds it (thumbnail 175 x 95 of 256 x 128, lore
+-- picture 390 x 435 of 512 x 512), proportions kept
+for k, box in pairs({ b = { 0.68359375, 0.7421875, 2 }, l = { 0.76171875, 0.849609375, 1 } }) do
+    for _, size in ipairs({ { 84, 32 }, { 600, 48 }, { 100, 100 } }) do
+        local l, r, t, b = Dn.ArtCoords(k, size[1], size[2])
+        assert(l >= 0 and r <= box[1] + 1e-9 and t >= 0 and b <= box[2] + 1e-9 and l < r and t < b, k)
+        assert(near(box[3] * (r - l) / (b - t), size[1] / size[2], 1e-3), "the proportions are kept: " .. k)
+    end
 end
 -- a tall banner never leaves the picture: the width is cut instead
 local l, r, t, b = Dn.ArtCoords("w", 100, 100)

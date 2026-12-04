@@ -2055,26 +2055,59 @@ local TEXT = {
     preFor = L["%s (Vorquest für %s)"],
 }
 
--- The client's own loading screen of a dungeon (DungeonArt.lua): file data id, kind ("n" a 4:3
--- picture in a square texture, "w" a wide one); the general screen of its kind without its own; nil
--- without the art data.
+-- The first journal picture of a dungeon the client has (DungeonArt.lua J, GetFileIDFromPath), kept per
+-- art table: { path, kind } or false.
+local journalHit, journalFor = {}, nil
+local function journalArt(A, key)
+    if journalFor ~= A then journalHit, journalFor = {}, A end
+    local hit = journalHit[key]
+    if hit == nil then
+        hit = false
+        local list = type(A.J) == "table" and A.J[key] or nil
+        if type(list) == "table" and GetFileIDFromPath then
+            for _, c in ipairs(list) do
+                if type(c) == "table" and type(c[1]) == "string" and GetFileIDFromPath(c[1]) then
+                    hit = c
+                    break
+                end
+            end
+        end
+        journalHit[key] = hit
+    end
+    return hit or nil
+end
+
+-- The picture of a dungeon (DungeonArt.lua, D-192): file (data id or path), kind ("n" a 4:3 loading
+-- screen in a square texture, "w" a wide one, "b" a journal thumbnail, "l" a journal lore picture) and
+-- where it came from: "own" its own loading screen, "journal" the client's journal picture (tried first
+-- where the own screen is missing or only the general one), "stand" the screen of a related map,
+-- "general" the general screen of its kind. nil without the art data.
 function D.Art(key)
     local A = ns.DUNGEON_ART
     if type(A) ~= "table" then return nil end
-    local a = type(A.D) == "table" and A.D[key] or nil
-    if type(a) ~= "table" then
-        local e = factOf(key)
-        a = (e and e.kind == "raid") and A.raid or A.party
-    end
+    local e = factOf(key)
+    local general = (e and e.kind == "raid") and A.raid or A.party
+    local own = type(A.D) == "table" and A.D[key] or nil
+    if type(own) ~= "table" or type(own[1]) ~= "number" then own = nil end
+    local isGeneral = own and type(general) == "table" and own[1] == general[1]
+    if own and not isGeneral then return own[1], own[2] == "w" and "w" or "n", "own" end
+    local j = journalArt(A, key)
+    if j then return j[1], (j[2] == "l") and "l" or "b", "journal" end
+    if own then return own[1], own[2] == "w" and "w" or "n", "own" end
+    local a, src = type(A.S) == "table" and A.S[key] or nil, "stand"
+    if type(a) ~= "table" or type(a[1]) ~= "number" then a, src = general, "general" end
     if type(a) ~= "table" or type(a[1]) ~= "number" then return nil end
-    return a[1], a[2] == "w" and "w" or "n"
+    return a[1], a[2] == "w" and "w" or "n", src
 end
 
--- The picture's proportions as the client shows it and the band of the texture that holds the
--- picture (a 4:3 screen has the client's frame above and below, a wide one empty bands).
+-- The picture's proportions as the client shows it (aspect: the whole texture, 0..1 both ways) and the
+-- part of the texture that holds the picture (a 4:3 screen has the client's frame above and below, a
+-- wide one empty bands, a journal picture sits in the top left corner of its texture).
 local ART_SHAPE = {
     n = { aspect = 4 / 3, cy = 0.5, top = 0.2, bottom = 0.8 },
     w = { aspect = 2992 / 1684, cy = 0.5, top = 0.16, bottom = 0.84 },
+    b = { aspect = 2, cy = 0.37, top = 0, bottom = 0.7421875, left = 0, right = 0.68359375 },
+    l = { aspect = 1, cy = 0.35, top = 0, bottom = 0.849609375, left = 0, right = 0.76171875 },
 }
 
 -- The texture coordinates (left, right, top, bottom) of the middle of a picture of kind for a
@@ -2082,14 +2115,16 @@ local ART_SHAPE = {
 -- picture is not tall enough, the middle of the width.
 function D.ArtCoords(kind, w, h)
     local s = ART_SHAPE[kind] or ART_SHAPE.n
+    local left, right = s.left or 0, s.right or 1
     local want = w / h
-    local du, dv = 1, s.aspect / want
+    local du = right - left
+    local dv = du * s.aspect / want
     local room = s.bottom - s.top
     if dv > room then
         dv = room
         du = want * dv / s.aspect
     end
-    local l = (1 - du) / 2
+    local l = (left + right - du) / 2
     local t = math.max(s.top, math.min(s.cy - dv / 2, s.bottom - dv))
     return l, l + du, t, math.min(t + dv, s.bottom)
 end

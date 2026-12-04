@@ -120,7 +120,7 @@ share (their `Module.lua`). Every file also uses
 | `Data/QuestItemData.lua` | generated (`build_questitems.py`, the module Quests', F-253), lazy `QUEST_ITEMS`: `I = { [item] = "<kind><quest>,..." }` the quests of a quest-class item (at most 8, by id), kind S starts it (client table ItemSparse), O seen by Amisia on the author's account (`tools/quest_item_archive.json`), D AllTheThings (provider, `qi`/`qis`, objectives; F-173) | - | LazyData |
 | `Data/TalentData.lua` | generated (`build_talents.py`), lazy | - | LazyData |
 | `Data/MageScrollData.lua` | generated (`build_magescrolls.py`), lazy | - | LazyData |
-| `Data/DungeonArt.lua` | generated (`build_dungeonart.py`) | - | - |
+| `Data/DungeonArt.lua` | generated (`build_dungeonart.py`): the loading screen per dungeon (`D`), the general screens (`party`, `raid`), the stand-in screen of a related map (`S`) and the journal pictures to try (`J`, D-192); `ns.Dungeons.Art` picks one | - | - |
 | `Data/ScanLists.lua` | generated (`build_scan_lists.py`), lazy `SCAN_LISTS`: the quest ids of QuestV2 (`Q`), the NPC ids of our data (phase A, `NA`), the ranges of phase B (`NB`), `gm` "count.sum" of the ids `GearData.lua` asks the gear scan for beyond its items (`M`; only when there are any) | - | LazyData |
 | `Data/ScanNames.lua` | generated (`build_scan_lists.py`), lazy `SCAN_NAMES`: the quest titles and NPC names the scans by id found, per language but English; `R = { [npc] = "rank/kind" }` the tooltip's rank and kind of the data's bosses and rares (F-250, D-184) | - | LazyData |
 | `Data/ScanDone.lua` | generated (`build_scan_archive.py`), lazy `SCAN_DONE`: what `tools/scan_archive.json` holds | - | LazyData |

@@ -706,6 +706,7 @@ local function sectionArt(R)
         end
     end
     for _, a in pairs(A.D) do take(a) end
+    for _, a in pairs(type(A.S) == "table" and A.S or {}) do take(a) end
     take(A.party)
     take(A.raid)
     table.sort(ids)
@@ -731,6 +732,20 @@ local function sectionArt(R)
         add(R, "WERT", L["Dungeonbilder"], L["%d Dateien, SetTexture ohne Antwort"]:format(#ids))
     else
         add(R, "OK", L["Dungeonbilder"], L["%d von %d vorhanden"]:format(found, #ids))
+    end
+    -- which picture each raid shows (D-192): a journal picture by its file name, else where it came from
+    local Dn = ns.Dungeons
+    if Dn and Dn.Art and Dn.Facts then
+        local SRC = { own = L["eigenes Ladebild"], stand = L["Ersatzbild"], general = L["allgemeines Bild"] }
+        local parts = {}
+        for _, e in ipairs(Dn.Facts() or {}) do
+            if type(e) == "table" and e.kind == "raid" then
+                local file, _, src = Dn.Art(e.key)
+                local label = src == "journal" and (tostring(file):match("[^\\]+$") or "?") or SRC[src] or "-"
+                parts[#parts + 1] = ("%s: %s"):format(e.name or e.key, label)
+            end
+        end
+        if #parts > 0 then add(R, "WERT", L["Raidbilder"], table.concat(parts, ", ")) end
     end
     check(R, L["Bossmodell"], function()
         -- made once per session, as the template frames
