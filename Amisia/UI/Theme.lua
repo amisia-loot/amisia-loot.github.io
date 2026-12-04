@@ -216,6 +216,7 @@ T.NAV_ICONS = {
     raidlog = own("raidlog"),
     points = own("points"),
     stats = own("stats"),
+    lootlog = own("lootlog"),
     raids = own("raids"),
     export = own("export"),
     planner = own("planner"),

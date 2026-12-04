@@ -583,12 +583,16 @@ function ns.SetLateTime(text)
     return (ns.Set("record.lateAt", text)) or nil
 end
 
-ns.RegisterSettings{ key = "record", label = L["Aufnahme"], order = 10, group = "raid", pages = { "raidlog", "overview" }, items = {
+ns.RegisterSettings{ key = "record", label = L["Aufnahme"], order = 10, group = "raid", pages = { "raidlog", "overview", "lootlog" }, items = {
     { key = "record.enabled", type = "toggle", label = L["Aufnahme im Raid"], default = true,
       tip = L["Zeichnet in Raidinstanzen mit Raidgruppe Anwesenheit und Loot auf."],
       onChange = function() evaluate() end },
     { key = "record.lateAt", type = "time", allowOff = true, label = L["Raidbeginn (zu spät ab)"], default = 20 * 60,
       tip = L["Wer danach zum ersten Mal im Raid steht, wird als zu spät vermerkt. \"aus\" schaltet es ab."] },
+    -- the loot log (Raid/LootLog.lua, F-261)
+    { key = "record.lootLog", type = "choice", label = L["Beute aufzeichnen"], default = "raid",
+      values = { { "raid", L["In Raids"] }, { "dungeon", L["In Raids und Dungeons"] }, { "always", L["Immer"] } },
+      tip = L["Wo die Seite Beute blaue und bessere Items mitschreibt, die jemand plündert (die letzten 200). Nur für dich, nichts wird gesendet."] },
     { key = "record.keepSessions", type = "slider", label = L["Raids aufbewahren"], default = 60, min = 10, max = 200, step = 10, tip = L["So viele Raids bleiben gespeichert, die ältesten gehen zuerst. In der Offiziersansicht bleibt ein Raid, den die Website noch nicht hat (bis zu 200 Raids)."] },
     { key = "record.exportWarn", type = "toggle", label = L["An nicht exportierte Raids erinnern"], default = true, officer = true, forever = true,
       tip = L["Am Ende einer Aufnahme und wenn mehr Raids bleiben als eingestellt: wie viele Raids die Website noch nicht hat. Aus, wenn ein anderer Offizier exportiert."] },

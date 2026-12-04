@@ -84,6 +84,7 @@ share (their `Module.lua`). Every file also uses
 | `Raid/RaidLog.lua` | Boss attempts from encounter events, presence at kills `ns.PlainNumber`/`ns.PlainText` (also GroupRolls). | - | Sync, Awards |
 | `Raid/Bench.lua` | Bench per raid, `!bench` | `benchNext` | Sync, Trust, LootAnnounce, RaidLog |
 | `Raid/GroupRolls.lua` | Group loot roll log (R lines) | `groupRolls` | RaidLog |
+| `Raid/LootLog.lua` | The loot log (F-261, D-194, `ns.LootLog`): the rare and better items anyone looted in chat (`LOOT_ITEM`, `LOOT_ITEM_MULTIPLE`, `LOOT_ITEM_SELF`, `LOOT_ITEM_SELF_MULTIPLE`; never the pushed lines), where `record.lootLog` says (raids, raids and dungeons, always), with the boss of a kill in the same instance at most 300 s before; `LL.List`, `LL.Clear`, `LL.Mode`, `LL.Matches`, `LL.CSV`. Local only, never sent. Its page `UI/Pages/LootLog.lua` ("Beute", key `lootlog`, tab Raid, everyone) | `lootLog` | Record (`ns.MIN_QUALITY`, `ns.IGNORE`), Core (`ns.BuildMatcher`) |
 | `Raid/Sync.lua` | Raid sync: keeper, snapshots SP/SO, wishes OP, OK/NO/NW/ST/RQ A public-only apply (officer rank in the raider view) keeps the awards' note/orig/manual and marks the state `sync.pub`: in the officer view it asks for the officer part, a new keeper gathers against one revision lower, and a pub state is offered to a gathering only when it is really newer (audit 2026-11-07). Since D-167 `ns.SyncNowSay()` (the body of `/amisia sync jetzt`) and `ns.SyncNowPossible(s)` (officer view, sync ready, s the running raid) for the link "Jetzt abgleichen" after the sync line of the page Vergaben. | - (per raid `s.sync`) | Comm, Trust, Awards, Bench, RaidLog, LootAnnounce |
 | `Raid/LootPrio.lua` | Loot council prio (site paste, local edits, LV/LQ/LC share). Since D-167 `ns.AskClearLootPrio()` (the question of `/amisia prio löschen`) and the settings button `prio.clear` ("Prioliste löschen", officers). | `prio` | Comm, Trust, Sync, Awards, Alts |
 | `Raid/Points.lua` | DKP/EPGP standings, earnings, costs, PS/PE/PA/PX lines `ns.PointsEntryOf(map, name)` (also PointsRounds, PointsSync). Since D-167 `ns.PointsRaidCounts()` (the running raid counts: true/false, nil when there is nothing to switch) and `ns.PointsRaidSwitch(on)` (with its chat line), for `/amisia punkteraid` and the chip "Zählt für Punkte" of the page Punkte. | `points` | Alts, PointsSync, Awards, Sync, Chat |
@@ -672,6 +673,7 @@ saved structure that crosses parts (a setting moved to another section first of 
 | `srAliases` | `[lower list name] = fixed name`; the name fixes of the soft-reserves and of the lineup (one list for both; the lineup adds none once 300 are stored) | SoftRes.lua, Lineup.lua | `ns.MigrateSoftRes` |
 | `benchNext` | bench gathered before tonight's first recording | Bench.lua | earlier night falls away |
 | `groupRolls` | `{runs = ...}` group loot outside raids | GroupRolls.lua | caps MAX_RUNS/ITEMS/PLAYERS |
+| `lootLog` | the loot log (F-261, D-194): `{v = 1, list = {{t, who, id, n, q, nm = item name of the loot line, boss, zone}}}`, oldest first, 200 at most | LootLog.lua | shaped on first use: bad entries dropped, texts cut to 64 (item name 100) bytes, a broken value starts afresh |
 | `sync` | `{v = 1, seen = {[name] = {v, p, mp, flags, k, o, at, m, lc}}}` versions seen (`m` the modules, `lc` the client language of the hello, F-209) | Version.lua | 30 days, 300 entries |
 | `prio` | `{site, edits, shared}` loot council | LootPrio.lua | entries checked on load |
 | `points` | `{site, adj, shared, ...}` DKP/EPGP | Points.lua, PointsSync.lua | dropped by "forget points" |
@@ -741,7 +743,7 @@ the main window's page list what to mark. The settings page is built from the sc
 
 | Section | File | Section | File |
 |---|---|---|---|
-| `record` | Core/Core.lua | `signup` | Raid/Signup.lua (everyone; tab Gilde, pages Kalender and, D-166, Übersicht for `signup.card`) |
+| `record` | Core/Core.lua (`record.lootLog` "Beute aufzeichnen": raid / dungeon / always, default raid, F-261; pages Raid-Log, Übersicht, Beute) | `signup` | Raid/Signup.lua (everyone; tab Gilde, pages Kalender and, D-166, Übersicht for `signup.card`) |
 | `raidlog` | Raid/RaidLog.lua (item added by GroupRolls) | `bis` | Gear/Bis.lua (pages Ausrüstung and, D-166, Ausrüstungsplaner; items since D-166: the weighting `bis.kind` first, then scoring, tooltip, drop notice, planner; since 2.32.0 with `bis.kind` "Speedrun", "Hardcore" or, F-225, "Raid", or, F-230, "Eigene" (the own weights' chosen set; their editor is the planner's window "Gewichte", no section of its own), and `bis.upgradeDot`; `bis.noSource` the planner's gear without a known source, F-175) |
 | `bench` | Raid/Bench.lua (officers) | `wishes` | Gear/GuildWishes.lua (officers) |
 | `discord` | Raid/RaidText.lua (officers) | `drops` | Collect/Drops.lua (tab Allgemein since D-166, pages Dungeons, Raids, Werkzeuge) |

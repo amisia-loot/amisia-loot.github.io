@@ -5737,3 +5737,21 @@ nach `ClearModel` keine ID mehr nennt; sonst nimmt der nächste Boss ein neues. 
 abgelehnt, abgeblendet), `tests/test_portrait_load.lua` (der Weg ohne Bilder), `tests/test_dungeon_journal.lua` (das
 Kopfbild), `tools/tests/test_build_dungeons.py` (`test_observed_kill_names_fill_a_boss_npc_no_other_source_names`,
 `test_every_boss_of_the_committed_facts_has_its_npc`).
+
+## D-194 Beute-Liste: lokal, nur echte Beute ab Selten, Boss aus dem letzten Kill
+
+**Datum:** 2026-12-04
+**Entscheidung:** Die Seite "Beute" (F-261, Spec `docs/specs/2026-12-04-beute-liste.md`) schreibt jede Beutezeile im Chat
+mit einem Item ab Qualität Selten mit (ohne `ns.IGNORE`), unabhängig von der Raid-Aufnahme, wo `record.lootLog` es sagt
+("raid" ab Werk, "dungeon", "always"). Nur die Zeilen "erhält Beute" des Clients zählen, nie die "bekommt"-Zeilen von
+Questbelohnungen, Käufen oder Herstellen; geheime Zeilen (Bosskampf auf Forever) werden übersprungen. Der Boss ist der
+letzte Kill (ENCOUNTER_END mit Erfolg, BOSS_KILL) derselben Instanz, höchstens 300 s vorher, sonst keiner. Die Liste
+(`AmisiaDB.lootLog`) behält 200 Einträge, bleibt lokal und wird nie gesendet; CSV gibt es als Feld zum Kopieren.
+**Grund:** Nutzer 2026-12-04 mit dem Bild eines anderen Addons ("können wir das bei uns auch einbauen", "Ja, Spec +
+bauen"). Ohne Grünes und Questbelohnungen füllt auch "Immer" die 200 Plätze nur mit Items, nach denen jemand fragt; ein
+Abgleich brächte eine Nachricht und Vertrauensfragen für eine Liste, die jeder selbst sieht. Ein Addon kann keine
+Datei schreiben.
+**Folge:** Ein Item, das ein Plündermeister mehr als fünf Minuten nach dem Kill vergibt, steht ohne Boss (mit der
+Instanz grau). Die Raid-Aufnahme und das Raid-Archiv bleiben, wie sie sind.
+**Durchgesetzt durch:** `tests/test_loot_log.lua` (Orte je Einstellung, Boss und Zeitfenster, keine grünen,
+geschobenen, Entzauberungs- und geheimen Zeilen, Deckel, Formen der gespeicherten Liste, Suche, Qualität, CSV, Leeren).

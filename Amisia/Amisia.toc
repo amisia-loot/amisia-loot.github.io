@@ -64,6 +64,7 @@ Raid\LootAnnounce.lua
 Raid\RaidLog.lua
 Raid\Bench.lua
 Raid\GroupRolls.lua
+Raid\LootLog.lua
 Raid\Sync.lua
 Raid\LootPrio.lua
 Raid\Points.lua
@@ -110,6 +111,7 @@ UI\Pages\Rolls.lua
 UI\Pages\RaidNote.lua
 UI\Pages\Awards.lua
 UI\Pages\Stats.lua
+UI\Pages\LootLog.lua
 UI\Pages\Points.lua
 UI\Pages\SoftRes.lua
 UI\SoftResImport.lua

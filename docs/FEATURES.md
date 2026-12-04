@@ -1079,6 +1079,16 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn ein Raider ohne Offiziersrang, der weder Raidleiter noch Assistent ist, die Seite öffnet, dann kann er die Raid-Notiz nicht senden; ein Assistent kann es.
 - Notiz: Spec `docs/specs/2026-11-13-raid-notiz.md`.
 
+### F-261 Beute-Liste: Loot in Raids, Dungeons oder überall aufzeichnen
+- Version: -
+- Status: geplant
+- Prüfung: Wenn du in einem Raid ein blaues oder besseres Item plünderst (oder ein anderer im Raid), dann steht es auf der Seite Raid, Beute mit Uhrzeit, Spieler, Item und, kurz nach einem Bosskill, dem Boss.
+- Prüfung: Wenn "Beute aufzeichnen" (Einstellungen, Aufnahme) auf "In Raids" steht und du in einem Dungeon ein blaues Item plünderst, dann kommt nichts dazu; auf "In Raids und Dungeons" steht es danach in der Liste, auf "Immer" auch draußen.
+- Prüfung: Wenn du in das Suchfeld einen Spielernamen tippst oder "Episch und besser" wählst, dann zeigt die Liste nur die passenden Items, und die Zeile darüber nennt "N von M Items".
+- Prüfung: Wenn du "CSV" klickst, dann steht statt der Liste ein Feld mit der Kopfzeile "Wann,Spieler,Item,ItemID,Anzahl,Qualität,Boss,Instanz" und den gezeigten Zeilen, das sich mit Strg+A, Strg+C kopieren lässt; "Liste" bringt die Liste zurück.
+- Prüfung: Wenn du "Leeren" klickst und bestätigst, dann ist die Liste leer ("Noch keine Beute").
+- Notiz: Spec `docs/specs/2026-12-04-beute-liste.md`; DECISIONS D-194. Lokal, nichts wird gesendet; die letzten 200 Items ab Selten.
+
 ### F-013 Raid-Aufnahme (Anwesenheit, Bosse, Loot)
 - Version: 2.57.0
 - Status: gebaut

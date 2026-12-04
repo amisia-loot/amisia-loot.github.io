@@ -484,7 +484,7 @@ end
 assert(MF.sideTabs == nil and MF.clampInsets == nil, "nothing hangs out of the frame")
 NS.Set("ui.view", "raider")
 NS.ShowPage("overview")
-assert(navAll() == "overview softres raidnote awards raidlog stats", navAll())
+assert(navAll() == "overview softres raidnote awards raidlog stats lootlog", navAll())
 assert(MF.navHead.name:GetText() == "Raid" and MF.navHead.icon:IsShown() and MF.navHead.name.font == "GameFontNormalLarge")
 local tabsOf = {}
 for _, g in ipairs({ "gear", "dungeons", "prof", "talents", "guild", "amisia" }) do NS.ShowTab(g); tabsOf[#tabsOf + 1] = navAll() end
@@ -504,7 +504,7 @@ assert(seen:match("^(.-) | settings ") == "planner gear raid dungeon pvp craft w
 NS.Set("ui.view", "officer")
 NS.ShowPage("overview")
 -- (DKP/EPGP: the page Punkte for officers; the roll window and the soft-reserve import under their pages)
-assert(navAll() == "overview softres softres raidnote rolls rolls awards raidlog points stats raids export", navAll())
+assert(navAll() == "overview softres softres raidnote rolls rolls awards raidlog points stats lootlog raids export", navAll())
 NS.Set("ui.expert", true)
 NS.ShowTab("guild")
 assert(navAll() == "members calls calendar bank duels versions tools" .. (NS.LayerWindow and " layer" or "") .. " bgqueue", navAll())
