@@ -21,7 +21,8 @@ assert(Dn.BossNpc("thanes", "Infurnus") == 261316 and Dn.BossNpc("thanes", "Magm
 assert(Dn.BossNpc("ulda", "The Lost Dwarves") == 6906, "a group: Baelog stands for it")
 assert(Dn.BossNpc("brd", "Ring of Law") == 10096, "an encounter by its first creature")
 assert(Dn.BossNpc("rfk", "NPC 4442") == 4442, "the id of a nameless NPC of the item data")
-assert(Dn.BossNpc("scholo", "Lady Illucia Barov") == nil, "no source names her")
+assert(Dn.BossNpc("scholo", "Lady Illucia Barov") == 10502, "named by the guild's observed kills (D-193)")
+assert(Dn.BossNpc("scholo", "Lady Nobody") == nil, "no source names her")
 assert(Dn.BossNpc("nowhere", "Zul'Alai") == nil and Dn.BossNpc("smgy", nil) == nil)
 
 ---------------------------------------------------------------------------
