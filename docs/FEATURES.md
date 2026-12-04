@@ -1843,6 +1843,15 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Ausrüstung und Welt
 
+### F-263 Suchfeld auf der Seite Ausrüstung
+- Version: -
+- Status: geplant
+- Prüfung: Wenn du auf der Seite Ausrüstung oben rechts in "Alle Items suchen ..." einen Teil eines Itemnamens tippst (z. B. "helm"), dann zeigt die Liste statt der Ansicht alle passenden Items mit Platz, Quelle, Zuwachs und dem Knopf "Wunsch", die besten Upgrades zuerst; darunter steht "Suche: N Treffer".
+- Prüfung: Wenn du bei einem Treffer "Wunsch" klickst, dann steht er auf deiner Wunschliste und der Knopf heißt "Wunsch weg"; ein Rechtsklick öffnet das Menü mit Ausschließen, Karte und Link.
+- Prüfung: Wenn du bei Fokus im Feld ein Item mit Shift-Klick verlinkst oder eine Item-ID tippst, dann steht genau dieses Item in der Liste.
+- Prüfung: Wenn du Escape drückst oder auf Ziele, Hier oder Wunschliste klickst, dann ist das Feld leer und die Ansicht wieder da.
+- Notiz: Keine Spec (neue Ansicht einer Seite ohne neue Daten, Nachrichten oder Schlüssel); dieselbe Suche wie im Ausrüstungsplaner (`ns.Catalog.Search`, höchstens 200 Treffer, Stufe 1 bis zur Höchststufe). Die Suche wird nicht gespeichert.
+
 ### F-260 Bossporträts: rund und sauber
 - Version: 2.125.4
 - Status: gebaut

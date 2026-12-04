@@ -567,4 +567,10 @@ L["gewählt"] = "chosen"
 L["Die besten Items jedes Platzes, nach Platz. Klick auf einen Platz am Modell: nur seine Vorschläge."] = "Every slot's best items, by slot. Click a slot on the model: only its suggestions."
 L["Klick: dein Charakter mit deinem Besitz."] = "Click: your own character with your own items."
 L["Klick: für diese Klasse planen, ohne deinen Besitz; ihre Wahlen bleiben für alle deine Charaktere."] = "Click: plan for this class, without your own items; its choices stay for all your characters."
+-- F-263: the gear page's search
+L["Alle Items suchen ..."] = "Search all items ..."
+L["Sucht alle Items aus Dungeons, Raids, Quests, Händlern und Berufen, mit Quelle und Zuwachs für dich; ein Item-Link (Shift-Klick) oder eine ID zeigt genau dieses Item. Escape oder ein Reiter: zurück."] = "Searches every item from dungeons, raids, quests, vendors and professions, with its source and its gain for you; an item link (Shift-click) or an id shows just that item. Escape or a tab: back."
+L["Ein Teil des Namens genügt; Groß- und Kleinschreibung und Umlaute sind egal. Ein Item-Link oder eine ID geht auch."] = "Part of the name is enough; case does not matter. An item link or an id works too."
+L["Suche: %d Treffer, gezeigt die ersten %d (bester Zuwachs zuerst)"] = "Search: %d hits, showing the first %d (best gain first)"
+L["Escape oder ein Reiter: zurück"] = "Escape or a tab: back"
 end)

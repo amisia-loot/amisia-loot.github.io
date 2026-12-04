@@ -2996,6 +2996,8 @@ function ns.ShowGear(view, slotKey)
         if v == "here" then s.bis.place = nil end
         if slotKey then s.bis.slot = slotKey end
     end
+    -- a view asked for ends the page's search (F-263)
+    if ns.GearSearchClear then ns.GearSearchClear() end
     if ns.ShowPage then ns.ShowPage("gear") end
 end
 

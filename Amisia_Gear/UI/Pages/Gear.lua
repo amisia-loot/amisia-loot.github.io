@@ -1,7 +1,9 @@
 -- Gear page: the best items of the own character per slot ("Ziele") with the
 -- three options of a slot, the buttons to wish or exclude and the explained score; what a place
 -- still offers ("Hier"); the own wishlist with its text for the website ("Wunschliste"); the guild
--- wishes pasted from the website ("Gilde", import for officers). Plus the overview card. The dungeon
+-- wishes pasted from the website ("Gilde", import for officers); the search over every item of the
+-- gear data in the head row (F-263: a text in the box shows its hits instead of the view, best gain
+-- first, with source, map button and wish button; a link or an id that one item). Plus the overview card. The dungeon
 -- planner is a page of its own (Pages/Dungeons.lua) and draws with the helpers this file hands over
 -- in ns.GearPageKit.
 -- Everything shown comes from the caches of Bis.lua; a refresh never computes the targets again
@@ -30,6 +32,8 @@ local CHIPS = { { "X", "Raids", 48 }, { "Q", "Quests", 50 }, { "D", "Dungeons", 
 local groupOnly          -- the guild view's "Nur Gruppe"; nil: on while in a raid
 local exportOpen = false -- the wishlist shows the text for the website instead of the list
 local exportText = ""
+local query = ""         -- the head row's search (F-263); not saved: a text in the box shows its hits
+local page               -- the page's frame, for the search box
 local guildResult        -- what the last import said
 local scrolledTo         -- the slot the targets list was last scrolled to
 local placeGone          -- the saved place of "Hier" was not in the data
@@ -215,7 +219,10 @@ end
 
 local function guildVisible() return ns.IsOfficerView() or ns.GuildWishesInfo() ~= nil end
 
+local function searching() return query:find("%S") ~= nil end
+
 local function shownView()
+    if searching() then return "search" end
     local v = state().view
     if not VIEWS[v] or (v == "guild" and not guildVisible()) then return "goals" end
     return v
@@ -223,6 +230,8 @@ end
 
 local function setView(v)
     state().view = v
+    -- a view tab ends the search
+    ns.GearSearchClear()
     guildResult = nil
     if v ~= "wish" then exportOpen = false end
     ns.Refresh()
@@ -371,6 +380,15 @@ local function fillSpec(picker, o)
     if o.guessed then picker.label:SetText(picker.label:GetText() .. " " .. GREY .. L["(geraten)"] .. "|r") end
 end
 
+-- The head row's left side: the spec, the views (the guild view only where it shows) and the search box
+-- filling the room up to the table's button (F-263).
+local function headLeft(f)
+    local left = { f.spec, f.views.goals, f.views.here, f.views.wish }
+    if f.views.guild:IsShown() then left[#left + 1] = f.views.guild end
+    left[#left + 1] = { f.search, fill = true }
+    return left
+end
+
 local function fillHead(f, o, res, v)
     fillSpec(f.spec, o)
     for k, chip in pairs(f.views) do chip:SetOn(k == v) end
@@ -379,7 +397,8 @@ local function fillHead(f, o, res, v)
     -- the new label (a large count, the English text) widens the chip and moves the guild chip
     W.FitChip(f.views.wish)
     if Gear.Available() then f.open:Show() else f.open:Hide() end
-    f:Place(1, f.headRow, { f.open })
+    f:Place(1, headLeft(f), { f.open })
+    if not f.search:HasFocus() and (f.search:GetText() or "") ~= query then f.search:SetText(query) end
     f.counts:SetText(counts(o, res))
     if ns.BisExcludeCount() > 0 then f.reset:Show() else f.reset:Hide() end
     fillStyle(f.style)
@@ -821,6 +840,121 @@ local function fillHere(Hh, o)
     if place and (place.loading or 0) > 0 then hint = hint .. " · " .. L["lädt noch %d Items"]:format(place.loading) end
     if gone then hint = L["Der gewählte Ort fehlt in den Daten, gezeigt wird der aktuelle."] .. " " .. hint end
     Hh.hint:SetText(hint)
+end
+
+---------------------------------------------------------------------------
+-- Suche (F-263): every item of the gear data whose name holds the text, the best gain first
+---------------------------------------------------------------------------
+
+-- An item link or an id in the box: that one item (as the planner's search takes it).
+local function linkedItem(text)
+    local id = ns.ItemID(text)
+    if not id then id = tonumber(text:match("^%s*(%d+)%s*$")) end
+    return id and id > 0 and id or nil
+end
+
+local function oneItem(id, o)
+    local gain, slotKey, mine = ns.BisGain(id, o)
+    local owned = ns.BisOwned(id)
+    local e = { id = id, owned = owned }
+    if type(gain) == "number" then
+        e.gain, e.slotKey, e.mine = gain, slotKey, mine
+        e.upgrade = owned ~= "worn" and ns.BisIsUpgrade(gain, mine) or false
+    end
+    return e
+end
+
+local function fillSearchRow(r, e)
+    r.name:SetText(marks(e) .. itemText(e.id))
+    r.slot:SetText(ns.BIS_SLOT_NAME[e.slotKey] or "")
+    -- the source only for the rows shown (a search has up to 200 hits)
+    if e.rec == nil then e.rec = firstSource(e.id, ns.BisOpts()) or false end
+    local src = e.rec and sourceText(e.id, ns.BisOpts()) or ""
+    r.src:SetText(src ~= "" and src or (GREY .. L["unbekannt"] .. "|r"))
+    setMapButton(r.map, e.id, e.rec or nil, e.owned or inInstance())
+    r.gain:SetText(gainText(e))
+    if e.owned then
+        r.wishBtn:Hide()
+    else
+        r.wishBtn:SetText(e.wished and L["Wunsch weg"] or L["Wunsch##Knopf"])
+        r.wishBtn:Show()
+    end
+end
+
+-- the list is 590 wide (12 px for its scroll bar); the source cell after the map button
+local SEARCH_COLS = { { "name", 4, 200, "Item" }, { "slot", 208, 70, "Slot" },
+    { "src", 282, 150, L["Quelle"], cx = 300, cw = 132 }, { "gain", 436, 56, L["Zuwachs"], justify = "RIGHT" } }
+
+local function buildSearch(f)
+    local S = W.Page(f, { view = true })
+    S:Footer({ "hint" })
+    S.headFrame, S.head = S:Columns(SEARCH_COLS)
+    S.list = S:List(HERE_ROWS, ROW_H, function(r)
+        W.Cells(r, SEARCH_COLS)
+        r.map = mapButton(r, 282)
+        r.wishBtn = W.Button(r, L["Wunsch##Knopf"], 82, function(self)
+            local e = self:GetParent().item
+            if e then toggleWish(e.id, e.wished) end
+        end, { height = T.ROW_BUTTON_H })
+        r.wishBtn:SetPoint("LEFT", 500, 0)
+        W.RowAction(r, r.wishBtn)
+        r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        r:SetScript("OnClick", function(self, button)
+            local e = self.item
+            if not e then return end
+            if button == "RightButton" then
+                W.Menu(self, menuEntries(e, ns.BisOpts()))
+                return
+            end
+            modifiedClick(e.id)
+        end)
+        r:SetScript("OnEnter", function(self) if self.item then itemTooltip(self, self.item.id) end end)
+        r:SetScript("OnLeave", hideTip)
+    end, fillSearchRow, { fill = true })
+    S.empty = S:Empty()
+    return S
+end
+
+local function fillSearch(S, o)
+    local Cat = ns.Catalog
+    local list, n, nMissing = {}, 0, 0
+    local id = linkedItem(query)
+    if id then
+        list[1], n = oneItem(id, o), 1
+    elseif Cat then
+        list, n, nMissing = Cat.Search(query, 1, Gear.Cap(), o)
+    end
+    local c = ns.BisChar()
+    local rows = {}
+    for i, e in ipairs(list) do
+        -- the catalog keeps its result: the row's own copy carries the wish and the source
+        local r = {}
+        for k, v in pairs(e) do r[k] = v end
+        r.wished = c and c.wish and c.wish[e.id] ~= nil or false
+        rows[i] = r
+    end
+    S.list:SetItems(rows)
+    S.empty:SetShown(#rows == 0)
+    if #rows == 0 then S.empty:Set(L["Kein Item gefunden."], L["Ein Teil des Namens genügt; Groß- und Kleinschreibung und Umlaute sind egal. Ein Item-Link oder eine ID geht auch."]) end
+    local hint
+    if Cat and n > Cat.MAX then
+        hint = L["Suche: %d Treffer, gezeigt die ersten %d (bester Zuwachs zuerst)"]:format(n, Cat.MAX)
+    else
+        hint = L["Suche: %d Treffer"]:format(n)
+    end
+    if nMissing > 0 then hint = hint .. " · " .. L["lädt noch %d Items"]:format(nMissing) end
+    S.hint:SetText(hint .. " · " .. L["Escape oder ein Reiter: zurück"])
+end
+
+-- The page with text in its search box (the snapshots), and the search ended (ns.ShowGear opens a view).
+function ns.ShowGearSearch(text)
+    query = tostring(text or "")
+    if page and page.search then page.search:SetText(query) end
+    if ns.ShowPage then ns.ShowPage("gear") end
+end
+function ns.GearSearchClear()
+    query = ""
+    if page and page.search then page.search:SetText(""); page.search:ClearFocus() end
 end
 
 ---------------------------------------------------------------------------
@@ -1297,7 +1431,57 @@ ns.RegisterPanel{ key = "gear", label = L["Ausrüstung"], sub = L["Das beste Ite
         f.open = W.Link(f, L["Tabelle"], function() ns.ToggleGearFrame() end)
         W.Tooltip(f.open, L["Ausrüstungstabelle"], L["Die besten Items aller Levelbereiche für jede Spezialisierung."])
         f.headRow = { f.spec, f.views.goals, f.views.here, f.views.wish, f.views.guild }
-        f:Place(1, f.headRow, { f.open })
+        -- the search over all items (F-263) takes the room between the views and the table
+        f.search = W.SearchBox(f, 120, function(text)
+            query = text or ""
+            ns.Refresh()
+        end, L["Alle Items suchen ..."])
+        W.Tooltip(f.search, L["Alle Items suchen ..."], L["Sucht alle Items aus Dungeons, Raids, Quests, Händlern und Berufen, mit Quelle und Zuwachs für dich; ein Item-Link (Shift-Klick) oder eine ID zeigt genau dieses Item. Escape oder ein Reiter: zurück."])
+        -- typing searches after a short pause
+        f.search:HookScript("OnTextChanged", function(self, user)
+            if not user then return end
+            local text = self:GetText()
+            C_Timer.After(0.3, function()
+                if self:GetText() == text and query ~= text then
+                    query = text
+                    ns.Refresh()
+                end
+            end)
+        end)
+        f.search:HookScript("OnEscapePressed", function(self)
+            self:SetText("")
+            self:ClearFocus()
+            if query ~= "" then
+                query = ""
+                ns.Refresh()
+            end
+        end)
+        if f.search.clearButton then
+            f.search.clearButton:HookScript("OnClick", function()
+                if query ~= "" then
+                    query = ""
+                    ns.Refresh()
+                end
+            end)
+        end
+        -- a link Shift-clicked while the box has the focus goes into it
+        local function takeLink(link)
+            if type(link) == "string" and f.search:HasFocus() then
+                f.search:SetText(link)
+                query = link
+                ns.Refresh()
+                return true
+            end
+        end
+        if type(hooksecurefunc) == "function" then
+            if type(ChatFrameUtil) == "table" and type(ChatFrameUtil.InsertLink) == "function" then
+                hooksecurefunc(ChatFrameUtil, "InsertLink", ns.Perf.Wrap("Hook InsertLink Gear", takeLink))
+            elseif type(ChatEdit_InsertLink) == "function" then
+                hooksecurefunc("ChatEdit_InsertLink", ns.Perf.Wrap("Hook ChatEdit_InsertLink Gear", takeLink))
+            end
+        end
+        f.takeLink = takeLink
+        f:Place(1, headLeft(f), { f.open })
         f.counts = W.Text(f, T.FONT.hint)
         -- a row button (20 high): it stands in the counts' line, between the bands around it
         f.reset = W.Link(f, L["zurücksetzen"], function() lift(StaticPopup_Show("AMISIA_BIS_CLEAR_EX")) end)
@@ -1326,8 +1510,10 @@ ns.RegisterPanel{ key = "gear", label = L["Ausrüstung"], sub = L["Das beste Ite
         f.wish = buildWish(f)
         f.guild = buildGuild(f)
         f.sim = buildSim(f)
-        f.bodies = { goals = f.goals, here = f.here, wish = f.wish, guild = f.guild, sim = f.sim }
+        f.found = buildSearch(f)
+        f.bodies = { goals = f.goals, here = f.here, wish = f.wish, guild = f.guild, sim = f.sim, search = f.found }
         for _, b in pairs(f.bodies) do b:Hide() end
+        page = f
         return f
     end,
     refresh = function(f)
@@ -1348,6 +1534,8 @@ ns.RegisterPanel{ key = "gear", label = L["Ausrüstung"], sub = L["Das beste Ite
             fillWish(f.wish)
         elseif v == "sim" then
             fillSim(f.sim)
+        elseif v == "search" then
+            fillSearch(f.found, o)
         else
             fillGuild(f.guild)
         end
@@ -1373,7 +1561,17 @@ ns.BisOnOwned(refreshOwned)
 
 -- Item names the client did not have at the last refresh: the core fills the shown rows again once
 -- item data arrives (UI/ItemKit.lua); the wishlist (sorted by name) and the guild list are built again.
-for _, page in ipairs({ "gear", "overview" }) do K.WatchNames(page) end
+for _, key in ipairs({ "gear", "overview" }) do K.WatchNames(key) end
+-- the search finds an item only once its name came: the names that arrive fill it again once a second
+local namesDue = false
+ns.OnEvent("GET_ITEM_INFO_RECEIVED", function()
+    if namesDue or not searching() or not (ns.CurrentPage and ns.CurrentPage() == "gear") then return end
+    namesDue = true
+    C_Timer.After(1, function()
+        namesDue = false
+        if searching() and ns.CurrentPage() == "gear" then ns.Refresh() end
+    end)
+end)
 ns.Listen("ITEM_NAMES", function()
     cached().wishes = nil
     guildKey = nil

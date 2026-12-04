@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(gear): search all items from the gear page (F-263)
+
+    The gear page has a search box in its head row: "Search all items ..." finds every item from dungeons, raids,
+    quests, vendors and professions by part of its name and lists it with slot, source, map button, your gain and a
+    wish button, best upgrades first. An item link (Shift-click) or an id shows just that item; Escape or a view tab
+    goes back.
+
 - feat(professions): "Ask guild" button asks the guild for its recipes, every 30 minutes (F-262)
 
     The professions overview has a new button "Ask guild": it asks every guild member with Amisia for their recipes

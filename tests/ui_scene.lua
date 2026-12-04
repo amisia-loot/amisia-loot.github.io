@@ -675,6 +675,8 @@ S.STATES = {
     { page = "gear", name = "gear-wish", open = function() NS.ShowGear("wish") end },
     { page = "gear", name = "gear-guild", open = function() NS.ShowGear("guild") end },
     { page = "gear", name = "gear-sim", open = function() NS.ShowGear("sim") end },
+    -- F-263: the search over all items in the head row
+    { page = "gear", name = "gear-search", open = function() NS.ShowGearSearch("a") end },
     -- the gear planner (F-149): the wish list tab, a set category of the side bar, the search
     { page = "planner", name = "planner-wish", open = function() NS.ShowPlanner("wish") end },
     { page = "planner", name = "planner-goals", open = function() NS.ShowPlanner("goals") end },

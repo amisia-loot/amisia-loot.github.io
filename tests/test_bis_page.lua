@@ -417,6 +417,55 @@ assert(AmisiaDB.bis.guild == nil and has(U.info:GetText(), "Keine Gildenwünsche
 NS.Reset("bis.wishAutoRemove")
 
 ---------------------------------------------------------------------------
+-- the search over all items in the head row (F-263)
+---------------------------------------------------------------------------
+NS.ShowGear("goals")
+local S, sr = f.found, f.found.list.rows
+local function search(text)
+    f.search:SetFocus(); f.search:SetText(text); f.search:GetScript("OnEnterPressed")(f.search)
+end
+search("helm")
+assert(S:IsShown() and not G:IsShown(), "a text in the box shows its hits")
+assert(not f.views.goals.on and not f.views.here.on, "no view is on while searching")
+local found = {}
+for _, e in ipairs(S.list.items) do found[#found + 1] = e.id end
+assert(#found == 4 and found[1] == 301, "every helm with a source, the best gain first: " .. table.concat(found, ","))
+assert(has(plain(sr[1].name:GetText()), "Helm A") and plain(sr[1].src:GetText()) ~= "", "name and source: " .. plain(sr[1].src:GetText()))
+assert(has(S.hint:GetText(), "Suche: 4 Treffer"), S.hint:GetText())
+-- the wish button of a hit, and its star
+sr[1].wishBtn:Click()
+assert(NS.BisChar().wish[301], "the hit is wished")
+assert(sr[1].wishBtn:GetText() == "Wunsch weg", sr[1].wishBtn:GetText())
+sr[1].wishBtn:Click()
+assert(not NS.BisChar().wish[301], "and unwished again")
+-- an id: just that item; nothing found: the empty state
+search("305")
+assert(#S.list.items == 1 and S.list.items[1].id == 305, "an id shows that item")
+search("gibtsnicht")
+assert(#S.list.items == 0 and S.empty:IsShown(), "nothing found")
+-- a view tab ends the search, so does Escape
+f.views.here:Click()
+assert(f.search:GetText() == "" and Hh:IsShown() and not S:IsShown(), "a tab ends the search")
+search("helm")
+f.search:GetScript("OnEscapePressed")(f.search)
+assert(f.search:GetText() == "" and Hh:IsShown() and not S:IsShown(), "Escape goes back to the view")
+-- the layout: the box between the views and the table, the hits' row inside the list
+search("helm")
+row("search head", f.spec, f.views.goals, f.views.here, f.views.wish, f.views.guild, f.search, f.open)
+assert(f.search:GetWidth() >= 100, "the box keeps room: " .. f.search:GetWidth())
+row("search columns", S.head.name, S.head.slot, S.head.src, S.head.gain)
+row("search row", sr[1].name, sr[1].slot, sr[1].src, sr[1].gain, sr[1].wishBtn)
+local _, sre = span(sr[1].wishBtn)
+assert(sre <= 590, "the wish button ends before the bar: " .. sre)
+column("search", f.src.X, S.head.name, S.list, S.hint)
+-- the way in for the snapshots; a view asked for ends the search
+NS.ShowGearSearch("ring")
+assert(S:IsShown() and f.search:GetText() == "ring" and S.list.items[1].id == 305, "ShowGearSearch")
+NS.ShowGear("wish")
+assert(not S:IsShown() and f.search:GetText() == "" and f.views.wish.on, "ShowGear ends the search")
+f.views.goals:Click()
+
+---------------------------------------------------------------------------
 -- the card, the toast's way in, the quick menu
 ---------------------------------------------------------------------------
 local card
