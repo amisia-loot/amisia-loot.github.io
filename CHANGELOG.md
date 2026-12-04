@@ -5,6 +5,14 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(professions): "Ask guild" button asks the guild for its recipes, every 30 minutes (F-262)
+
+    The professions overview has a new button "Ask guild": it asks every guild member with Amisia for their recipes
+    at once, instead of waiting for the question after the login. The answers come within a minute. The button can
+    be used every 30 minutes and shows the minutes left; inside an instance the question waits until you are out.
+    /amisia crafters ask does the same. Members without Amisia stay invisible: no addon can read other players'
+    professions.
+
 - fix(dungeons): Lady Illucia Barov gets her portrait (F-260)
 
     All boss portraits were checked against the game's own names. Lady Illucia Barov in Scholomance was the only

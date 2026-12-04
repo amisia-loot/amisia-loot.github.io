@@ -98,7 +98,7 @@ assert(BUS.count({ kind = "PQ", sender = UDO, target = VULO }) == 2 and uf.self 
 local t1 = C(VULO, "STUB.clock")
 C(KIM, "NS.CommSend('PH', { '1', '2' }, 'GUILD')")
 BUS.tick(120)
-assert(BUS.count({ kind = "PV", chan = "WHISPER", sender = VULO, target = KIM, from = t1 }) == 0, "once an hour per asker")
+assert(BUS.count({ kind = "PV", chan = "WHISPER", sender = VULO, target = KIM, from = t1 }) == 0, "once in 30 minutes per asker")
 assert(C(VULO, "NS.CraftersStats().replies") == 2)
 
 ---------------------------------------------------------------------------

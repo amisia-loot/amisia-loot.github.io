@@ -5297,6 +5297,14 @@ Hersteller (wer nie gleichzeitig online ist, bleibt unsichtbar). Auf "was ist di
 Schritten; zur Spec "Passt, bauen" (jedes Mitglied gibt weiter, 14 Tage, höchstens einmal am Tag fragen).
 **Folge:** Ein Mitglied könnte einem anderen falsche Rezepte zuschreiben; es bleibt sichtbar ("laut X"), altert mit
 dem echten Tag und weicht dem eigenen Eintrag des Herstellers. Alte Clients verwerfen `PH` und das Format `R`.
+**Nachtrag 2026-12-04 (F-262):** Der Knopf "Gilde abfragen" (Seite Berufe, Übersicht; `/amisia hersteller fragen`)
+stellt dieselbe Frage (`PH`) sofort, auch wenn heute schon ein Sender gehört wurde, höchstens alle 30 Minuten
+(gezählt ab der letzten eigenen Frage, auch der beim Login); in einer Instanz wartet sie wie alles andere, bis der
+Charakter draußen ist. Damit ein zweiter Klick Antworten bekommt, antwortet ein Mitglied demselben Fragenden jetzt
+einmal in 30 Minuten statt einmal in der Stunde (`LIM.replyGap` 1800); zehn Fragende in der Stunde bleiben die
+Grenze, ältere Versionen antworten weiter stündlich. Grund: Nutzer 2026-12-04 "können wir auch so ein scan button
+für die berufe aller gildenmitglieder machen alle 30 min kann man den usen". Lesen lassen sich nur Mitglieder mit
+Amisia: der Client hat keine Schnittstelle für die Berufe anderer Spieler.
 
 ## D-175 Abklingzeit-Hinweise: nur eigene Charaktere, Banner und Ton nur beim gespielten
 

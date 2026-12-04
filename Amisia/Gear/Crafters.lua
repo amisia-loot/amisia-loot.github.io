@@ -76,7 +76,8 @@ local LIM = {
     helloMin = 60, helloSpread = 60,    -- the question 60 to 120 s after the login, once a session
     helloKeep = 600,                    -- seconds a whispered PV is taken as an answer to it
     replyMin = 5, replySpread = 55,     -- an answer 5 to 60 s after the question
-    replyGap = 3600, replyPerHour = 10, -- one answer per asker in an hour, ten askers in an hour
+    replyGap = 1800, replyPerHour = 10, -- one answer per asker in 30 minutes (F-262: the button; was an hour), ten askers an hour
+    scanGap = 1800,                     -- F-262: "Gilde abfragen" again 30 minutes after the last question (the login's too)
     pqBoost = 40,                       -- requests in the hour after the own question (else pqPerHour)
     -- F-240: passing on what a crafter sent itself (the format R)
     relayDays = 14,                     -- heard first-hand within 14 days
@@ -107,6 +108,7 @@ local helloAt, helloSent  -- when the own question goes (set at the login); GetT
 local boostUntil = 0      -- until then pqBoost requests in the hour
 local offers = {}         -- lower name -> { name, n }: answerers of the own question and how many they pass on
 local relayPicked, relayPickedN = false, 0
+local helloForce = false  -- F-262: "Gilde abfragen" asked; the question goes as soon as the exchange may talk
 local replies = {}        -- answers waiting: { name, low, at }
 local repliedAt = {}      -- lower name -> GetTime() of the last answer to its question
 local replyTimes = {}     -- GetTime() of the answers of the last hour
@@ -1273,7 +1275,7 @@ end)
 -- The own question (PH), once a session, only without a sender heard today.
 hello = function()
     if helloSent ~= nil or not helloAt or now() < helloAt or not canTalk() then return end
-    if heardToday() then
+    if heardToday() and not helloForce then
         helloSent = false
         return
     end
@@ -1282,7 +1284,52 @@ hello = function()
     if send("PH", { tostring(ns.CRAFT_PROTO), tostring(math.min(n, 999)) }, "GUILD", nil, "PH") then
         helloSent = now()
         boostUntil = helloSent + 3600
+        if helloForce then
+            helloForce = false
+            ns.msg(L["Gilde nach Rezepten gefragt: die Antworten kommen in der nächsten Minute."])
+        end
+        if ns.RefreshSoon then ns.RefreshSoon() end
     end
+end
+
+-- F-262: the seconds until "Gilde abfragen" may ask again (30 minutes after the last question, the login's too),
+-- and whether an asked question still waits for the exchange to talk (inside an instance, say).
+function Cr.ScanWait()
+    if helloForce then return 0, true end
+    if type(helloSent) == "number" then
+        local left = helloSent + LIM.scanGap - now()
+        if left > 0 then return math.ceil(left), false end
+    end
+    return 0, false
+end
+
+-- F-262: the button "Gilde abfragen" (and /amisia hersteller fragen): the question of the login (PH) now, also
+-- when a sender was heard today; the answers and pulls as after the login. Says in the chat why not.
+function Cr.AskGuild()
+    if not AmisiaDB or not ns.Get("crafters.share") then
+        ns.msg(L["Gilde abfragen geht nur, wenn du deine Rezepte teilst (Einstellungen, Hersteller der Gilde)."])
+        return false, "off"
+    end
+    if type(IsInGuild) ~= "function" or ns.Plain(IsInGuild()) ~= true then
+        ns.msg(L["Du bist in keiner Gilde."])
+        return false, "guild"
+    end
+    local left, queued = Cr.ScanWait()
+    if queued then
+        ns.msg(L["Die Frage an die Gilde wartet schon."])
+        return false, "queued"
+    end
+    if left > 0 then
+        ns.msg(L["Gilde abfragen geht wieder in %d Min."]:format(math.ceil(left / 60)))
+        return false, "wait", left
+    end
+    helloForce = true
+    helloSent, helloAt = nil, now()
+    offers, relayPicked, relayPickedN = {}, false, 0
+    hello()
+    if helloForce then ns.msg(L["Die Frage an die Gilde geht, sobald Amisia wieder senden darf (nicht in Instanzen)."]) end
+    if ns.RefreshSoon then ns.RefreshSoon() end
+    return true
 end
 
 -- After the answers: what the answerers with the most pass on is pulled (format R), relayPick of them.
@@ -1863,7 +1910,12 @@ ns.CRAFTERS_SETTINGS = { key = "crafters", label = L["Hersteller der Gilde"], or
 } }
 ns.RegisterSettings(ns.CRAFTERS_SETTINGS)
 
-ns.RegisterSlash("hersteller", { en = "crafters", desc = L["Stand des Rezept-Austauschs"], run = function()
+ns.RegisterSlash("hersteller", { en = "crafters", args = L["[fragen]"], desc = L["Stand des Rezept-Austauschs"], run = function(rest)
+    local word = (rest or ""):match("^%s*(%S*)"):lower()
+    if word == "fragen" or word == "ask" then   -- l10n-ok: typed sub-words
+        Cr.AskGuild()
+        return
+    end
     local s = store(false)
     local n = 0
     for _ in pairs(s and s.c or {}) do n = n + 1 end

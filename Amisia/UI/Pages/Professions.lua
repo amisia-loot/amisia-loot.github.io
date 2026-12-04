@@ -1739,13 +1739,54 @@ trainerTable = function(ov)
     return tl
 end
 
+-- F-262: the button "Gilde abfragen" in the overview's head row, in a guild only; while it waits its minutes, the
+-- page following them while it is shown.
+local followScan = W.RefreshWhileShown(function()
+    return page ~= nil and page:IsShown() and page.ovView ~= nil and page.ovView:IsShown()
+end, 20)
+local function fillScan(ov)
+    local g = inGuild()
+    ov.scan:SetShown(g)
+    if g then
+        local left, queued = Cr.ScanWait()
+        if queued then
+            ov.scan:SetText(L["Frage wartet"])
+        elseif left > 0 then
+            ov.scan:SetText(L["Gilde abfragen (%d Min.)"]:format(math.ceil(left / 60)))
+        else
+            ov.scan:SetText(L["Gilde abfragen"])
+        end
+        W.FitChip(ov.scan)
+        ov.scan:SetEnabled(ns.Get("crafters.share") and not queued and left == 0 and true or false)
+        if queued or left > 0 then followScan() end
+    end
+    ov:Place(1, { { ov.intro, fill = true } }, { ov.scan }, { shown = true })
+end
+
 local function buildOverview(f)
     -- under the page's top: the line of explanation, then the sections in a scroll frame with the
     -- client's thin bar
     local ov = W.Page(f, { view = true, top = 0 })
-    ov:Bands({ "line" })
-    ov.intro = ov:Line(1)
+    ov:Bands({ "row" })
+    ov.intro = W.Text(ov, T.FONT.hint)
     ov.intro:SetText(L["Wähle einen Beruf: seine Rezepte, wo du sie lernst, Reagenzien und wer in der Gilde sie kann."])
+    -- F-262: the guild asked for its recipes now, at most every 30 minutes (Crafters.lua)
+    ov.scan = W.Button(ov, L["Gilde abfragen"], nil, function() Cr.AskGuild() end)
+    W.FitChip(ov.scan)
+    if ov.scan.SetMotionScriptsWhileDisabled then ov.scan:SetMotionScriptsWhileDisabled(true) end
+    W.Tooltip(ov.scan, L["Gilde abfragen"], function()
+        local text = L["Fragt alle Gildenmitglieder mit Amisia nach ihren Rezepten; die Antworten kommen in der nächsten Minute. Höchstens alle 30 Minuten. Wer Amisia nicht hat, bleibt unsichtbar: kein Addon kann fremde Berufe lesen."]
+        local left, queued = Cr.ScanWait()
+        if not ns.Get("crafters.share") then
+            text = text .. "\n\n" .. L["Geht nur, wenn du deine Rezepte teilst (Einstellungen, Hersteller der Gilde)."]
+        elseif queued then
+            text = text .. "\n\n" .. L["Die Frage geht, sobald Amisia wieder senden darf (nicht in Instanzen)."]
+        elseif left > 0 then
+            text = text .. "\n\n" .. L["Wieder möglich in %d Min."]:format(math.ceil(left / 60))
+        end
+        return text
+    end)
+    ov:Place(1, { { ov.intro, fill = true } }, { ov.scan })
     ov.scroll = CreateFrame("ScrollFrame", nil, ov)
     ov.scroll:SetPoint("TOPLEFT", 0, ov.top)
     ov.scroll:SetPoint("BOTTOMRIGHT", -T.SCROLL_ROOM, 0)
@@ -2448,6 +2489,7 @@ local function refresh(f)
         layoutOverview(f.ovView)
         -- /amisia berufe gilde (F-233): scrolled to "Alle Berufe" with the guild's lines
         local ov = f.ovView
+        fillScan(ov)
         if toGuild then
             toGuild = false
             local room = math.max(0, (ov.child:GetHeight() or 0) - (ov.scroll:GetHeight() or 0))

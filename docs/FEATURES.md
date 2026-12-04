@@ -1524,6 +1524,16 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec docs/specs/2026-10-12-raid-check.md, Teil C; DECISIONS D-46. Nachrichten IV/IQ, gespeichert in AmisiaDB.raidcheck. Einstellung "Raid-IDs der Gilde mitteilen" (an); nur Offiziere sehen die Raid-IDs anderer, jeder seine eigenen (`/amisia raidcheck`). Die Reset-Zeit ist die, die das Spiel pro ID nennt (Forevers Regeln sind vor 2026-12-09 unbekannt, Prüfung 17 der Spec).
 
 ## Addon: Gilde
+### F-262 Gilde abfragen: Rezepte der Gilde per Knopf, alle 30 Minuten
+- Version: -
+- Status: geplant
+- Braucht: Gilde
+- Prüfung: Wenn du auf der Seite Berufe in der Übersicht "Gilde abfragen" klickst, während Gildenmitglieder mit Amisia online sind, dann sagt der Chat "Gilde nach Rezepten gefragt: die Antworten kommen in der nächsten Minute.", und nach etwa einer Minute stehen ihre Berufe auf der Seite Berufe (Gilde).
+- Prüfung: Wenn du danach wieder auf die Übersicht schaust, dann heißt der Knopf "Gilde abfragen (30 Min.)", ist grau und zählt die Minuten herunter; nach 30 Minuten geht er wieder.
+- Prüfung: Wenn du in einem Dungeon "Gilde abfragen" klickst, dann sagt der Chat, dass die Frage wartet, der Knopf heißt "Frage wartet", und die Frage geht, sobald du draußen bist.
+- Prüfung: Wenn du `/amisia hersteller fragen` eingibst, dann passiert dasselbe wie beim Knopf.
+- Notiz: DECISIONS D-174 (Nachtrag 2026-12-04). Keine neue Nachricht, kein neuer gespeicherter Schlüssel: der Knopf stellt die Frage des Logins (`PH`) sofort; ein Mitglied antwortet demselben Fragenden jetzt einmal in 30 Minuten statt einmal in der Stunde (ältere Versionen weiter stündlich). Ohne Spec (README: kleine Erweiterung ohne neue Daten oder Nachrichten).
+
 ### F-240 Rezepte der Gilde schneller und vollständiger
 - Version: 2.113.0
 - Status: gebaut
