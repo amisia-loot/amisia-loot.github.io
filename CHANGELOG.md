@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.125.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.125.3) (2026-12-04)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.125.2...v2.125.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(dungeons): boss portraits no longer show another boss's face (F-260)
 
     A boss portrait could show the face of a boss from a dungeon opened before, such as an orc in place of Onyxia.

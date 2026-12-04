@@ -7,7 +7,7 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.125.2",
+version="2.125.3",
 versions={
 {"2.125.2",{
 {"F-260","Bossporträts: rund und sauber","Clean round boss portraits everywhere","dungeons"},
