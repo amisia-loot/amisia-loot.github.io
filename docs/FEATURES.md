@@ -1052,6 +1052,15 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Raid und Loot
 
+### F-264 Anwesenheit als CSV exportieren
+- Version: -
+- Status: geplant
+- Prüfung: Wenn du als Offizier auf der Seite Statistik (Ansicht Spieler) rechts neben der Raidzahl "CSV" klickst, dann steht statt der Liste ein Feld, das mit "Spieler,Klasse,Rolle,Raids da,Raids gesamt,Teilnahme %,..." beginnt, mit einer Zeile je Spieler in der Reihenfolge der Liste; der Knopf heißt dann "Liste" und bringt die Liste zurück.
+- Prüfung: Wenn du vorher "4 Wochen" oder eine Klasse wählst, dann enthält das CSV nur diese Raids und Spieler.
+- Prüfung: Wenn du den Text mit Strg+A, Strg+C kopierst und in Excel oder Google Tabellen einfügst, dann steht jede Angabe in einer eigenen Spalte.
+- Prüfung: Wenn du als Raider (Ansicht "Raider") die Seite öffnest, dann gibt es keinen Knopf "CSV".
+- Notiz: Keine Spec (neue Ansicht einer Seite ohne neue Daten, Nachrichten oder Schlüssel). Ein Addon schreibt keine Datei: das CSV steht in einem Feld zum Kopieren. Nur Offiziere (D-36).
+
 ### F-198 Raid-Notiz: Zielmarkierungen per Klick einfügen
 - Version: 2.85.0
 - Status: gebaut

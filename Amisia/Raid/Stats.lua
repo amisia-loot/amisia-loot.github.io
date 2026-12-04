@@ -288,6 +288,35 @@ end
 
 -- The hall of fame of a result: { { key, title, name, n, text, item } }, an entry only where
 -- someone has a number above zero. Keys: items, rate, bosses, streak, wanted.
+-- One CSV field: quoted when it holds a comma, a quote or a line break (quotes doubled); colour codes away.
+local function csvField(v)
+    v = tostring(v == nil and "" or v):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    if v:find('[,"\r\n]') then v = '"' .. v:gsub('"', '""') .. '"' end
+    return v
+end
+
+-- The players (as the page shows them: range, filters, order) as CSV for a spreadsheet (F-264): a head line,
+-- then one line per player with attendance first. className(class) names the class; the role is
+-- "dps" or "unknown" in roleText. Numbers with a dot, dates as YYYY-MM-DD.
+function ns.StatsCSV(players, className, roleText)
+    local head = { L["Spieler"], L["Klasse"], L["Rolle"], L["Raids da"], L["Raids gesamt"], L["Teilnahme %"], L["Bosse"],
+        L["Ersatzbank"], L["Zu spät"], "Items", "MS", "OS", "SR", L["Items pro Raid"], L["Serie"], L["Letztes Item"], L["Charaktere"] }
+    for i, h in ipairs(head) do head[i] = csvField(h) end
+    local lines = { table.concat(head, ",") }
+    for _, p in ipairs(players or {}) do
+        local chars = {}
+        for _, c in ipairs(type(p.chars) == "table" and p.chars or {}) do chars[#chars + 1] = c.name end
+        local row = { p.name, className and className(p.class) or p.class, roleText and roleText[p.role] or p.role,
+            p.raids or 0, p.total or 0, (p.total or 0) > 0 and math.floor((p.rate or 0) * 100 + 0.5) or "",
+            p.bosses or 0, p.bench or 0, p.late or 0, p.items or 0, p.ms or 0, p.os or 0, p.sr or 0,
+            (p.raids or 0) > 0 and ("%.2f"):format(p.perRaid or 0) or "", p.streak or 0,
+            p.last and date("%Y-%m-%d", p.last) or "", table.concat(chars, " ") }
+        for i = 1, #row do row[i] = csvField(row[i]) end
+        lines[#lines + 1] = table.concat(row, ",")
+    end
+    return table.concat(lines, "\n")
+end
+
 function ns.StatsFame(res)
     local out, list = {}, res and res.players or {}
     local function add(key, title, top, text)

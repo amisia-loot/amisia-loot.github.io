@@ -1,7 +1,8 @@
 -- Statistik: loot and attendance per player from the saved raids (Raid/Stats.lua), every
 -- character of a player together. Officers see every player; a raider sees the own row, as on the
 -- page Vergaben. The hall of fame is for everyone. Sortable columns, the range (4 weeks, phase,
--- all), class and role, a row's tooltip with the split per character, the weeks of the chosen player.
+-- all), class and role, a row's tooltip with the split per character, the weeks of the chosen player;
+-- "CSV" (officers, F-264) shows the players as shown as CSV to copy into a spreadsheet.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -17,6 +18,8 @@ local classPick, rolePick = "all", "all"
 local sortCol, sortDesc = "items", true
 local chosen                    -- key of the player in the detail
 local wanted                    -- a player name to choose at the next refresh (ns.ShowStats, the search)
+local showCsv = false           -- the players as CSV to copy instead of the list (F-264, officers)
+local csvText = ""
 
 -- The columns: key, x, width, head text. They end at 558 of the 590 the list has.
 local COLS = {
@@ -180,7 +183,14 @@ local function build_page(parent)
     f.role:SetValues({ { value = "all", text = L["Alle Rollen"] }, { value = "dps", text = ROLE_TEXT.dps },
                        { value = "unknown", text = ROLE_TEXT.unknown } })
     f.info = W.Text(f, T.FONT.hint)
-    f:Place(2, { f.class, f.role, { f.info, fill = true } })
+    -- the players shown as CSV (F-264): an addon writes no file, the text is copied from a box
+    f.csv = W.Link(f, "CSV", function()
+        showCsv = not showCsv
+        ns.Refresh()
+    end)
+    W.FitChip(f.csv)
+    W.Tooltip(f.csv, "CSV", L["Zeigt die Spieler mit Zeitraum, Filtern und Sortierung als CSV für eine Tabelle (Strg+A, Strg+C); noch ein Klick bringt die Liste zurück."])
+    f:Place(2, { f.class, f.role, { f.info, fill = true } }, { f.csv })
     f:Footer({ { "hint", help = true } })
 
     -- column heads: a click sorts, a second click turns the order round
@@ -242,6 +252,12 @@ local function build_page(parent)
     f.fame:SetPoint("TOPLEFT", G.TEXT_X, f.top)
     f.fame:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -T.SCROLL_ROOM, f:Bottom())
     f.fame:Hide()
+
+    -- the CSV box in the list's place, from the column heads down
+    f.csvArea = W.ReadOnlyArea(f, function() return csvText end)
+    f.csvArea:SetPoint("TOPLEFT", 0, f.top)
+    f.csvArea:SetPoint("BOTTOMRIGHT", 0, f:Bottom())
+    f.csvArea:Hide()
     return f
 end
 
@@ -271,7 +287,13 @@ local function refresh(f)
     f.role:SetValue(rolePick)
     f.class:SetShown(officer and view == "players")
     f.role:SetShown(officer and view == "players")
-    f:Place(2, { f.class, f.role, { f.info, fill = true } }, nil, { shown = true })
+    -- the CSV for officers in the players' view (a raider's numbers are only the own, D-36)
+    local csvOk = officer and view == "players"
+    if not csvOk then showCsv = false end
+    f.csv:SetShown(csvOk)
+    f.csv:SetText(showCsv and L["Liste"] or "CSV")
+    W.FitChip(f.csv)
+    f:Place(2, { f.class, f.role, { f.info, fill = true } }, { f.csv }, { shown = true })
 
     local info = L["%d %s"]:format(res.raids, plural(res.raids, L["Raid"], L["Raids"]))
     if range == "phase" and res.phase then
@@ -281,10 +303,19 @@ local function refresh(f)
 
     local fame = view == "fame"
     f.fame:SetShown(fame)
-    f.headFrame:SetShown(not fame)
-    f.list:SetShown(not fame)
-    f.detail:SetShown(not fame)
+    f.headFrame:SetShown(not fame and not showCsv)
+    f.list:SetShown(not fame and not showCsv)
+    f.detail:SetShown(not fame and not showCsv)
     f.hint:SetShown(not fame)
+    f.csvArea:SetShown(showCsv)
+    if showCsv then
+        f.empty:Hide()
+        csvText = ns.StatsCSV(rows, className, ROLE_TEXT)
+        f.csvArea.box:SetText(csvText)
+        f.csvArea.box:SetCursorPosition(0)
+        f.hint:SetText(L["Strg+A, Strg+C, dann in eine Tabelle einfügen (Excel, Google Tabellen). \"Liste\" bringt die Liste zurück."])
+        return
+    end
     if fame then
         f.empty:Hide()
         -- the hall of fame is everyone's: not the officer's class and role filter of the player view
@@ -324,10 +355,13 @@ local function refresh(f)
     f.detail:SetText(detailText(pick))
 end
 
--- Opens the page, in a view ("players" or "fame") when given; with name the players' view with that
--- player chosen (every range, class and role, so the row is there when the view shows it).
+-- Opens the page, in a view ("players" or "fame") when given, "csv" the players as CSV (officers, F-264);
+-- with name the players' view with that player chosen (every range, class and role, so the row is there
+-- when the view shows it).
 function ns.ShowStats(which, name)
     if which == "players" or which == "fame" then view = which end
+    showCsv = which == "csv"
+    if showCsv then view = "players" end
     if type(name) == "string" and name ~= "" then
         view, range, classPick, rolePick, wanted = "players", "all", "all", "all", name
     end

@@ -691,6 +691,8 @@ S.STATES = {
     { page = "raidlog", name = "raidlog-rolls", open = function() NS.ShowRaidLog("rolls") end },
     { page = "raidlog", name = "raidlog-discord", open = function() NS.ShowRaidLog("discord") end },
     { page = "stats", name = "stats-fame", open = function() NS.ShowStats("fame") end },
+    -- F-264: the players as CSV to copy
+    { page = "stats", name = "stats-csv", open = function() NS.ShowStats("csv") end },
     { page = "softres", name = "softres-raider", open = function() NS.ShowSoftRes("raider") end },
     { page = "softres", name = "softres-check", open = function() NS.ShowSoftRes("check") end },
     -- the bosses of the Deadmines as a new dungeon shows them (F-154: the bosses with their portraits

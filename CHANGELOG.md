@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(raid): export attendance as CSV (F-264)
+
+    The Statistik page has a "CSV" button for officers: it shows the players as the list shows them (range,
+    class, role, order) as CSV to copy into Excel or Google Sheets, with attendance, raids, bosses, bench, late,
+    items, items per raid, streak, last item and characters. "List" brings the list back.
+
 - feat(gear): search all items from the gear page (F-263)
 
     The gear page has a search box in its head row: "Search all items ..." finds every item from dungeons, raids,
