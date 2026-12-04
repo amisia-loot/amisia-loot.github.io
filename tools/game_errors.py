@@ -6,7 +6,9 @@ The file (`~/addons/_SavedVariables/!BugGrabber.lua`, receive-only, read only) h
 `BugGrabberDB = { session = N, errors = { {message, stack, locals, session, time, counter}, ... } }`.
 It runs in the same sandbox as Amisia's own SavedVariables (`build_scan.run_sv`); every field is read
 defensively, since the file comes from another machine and another addon. Amisia's errors are the
-ones whose message or stack names Amisia.
+ones whose message or stack names a file of Amisia's own folders (Amisia, Amisia_Gear, Amisia_Dungeons,
+Amisia_Talents, Amisia_Quests); another addon whose name only starts with Amisia (AmisiaProfessions) is
+not Amisia.
 """
 import os
 import re
@@ -17,6 +19,8 @@ BUDGET = 50000000   # Lua instructions; a full error list needs a small fraction
 # "Interface/AddOns/Amisia/Core/Core.lua:12:", "[string "@Interface\AddOns\Amisia\UI\Widgets.lua"]:7:",
 # "Amisia/Core/Core.lua:12:" (the catcher strips the folder in front)
 FRAME = re.compile(r'((?:[A-Za-z]:)?[\w!.\- ]+(?:[/\\][\w!.\- ]+)*[/\\][\w!.\- ]+\.(?:lua|xml))"?\]?:(\d+)')
+# a path into one of Amisia's own folders, not one of another addon named Amisia...
+OWN = re.compile(r'(?<![\w!.\-])Amisia(?:_(?:Gear|Dungeons|Talents|Quests))?[/\\]')
 PREFIX = re.compile(r'^.*?(?:Interface[/\\])?AddOns[/\\]', re.I)
 
 
@@ -78,7 +82,7 @@ def load(path=DEFAULT_SV):
 
 
 def is_amisia(err):
-    return 'Amisia' in err['message'] or 'Amisia' in err['stack']
+    return bool(OWN.search(err['message']) or OWN.search(err['stack']))
 
 
 def where(err, prefer='Amisia'):
@@ -86,7 +90,8 @@ def where(err, prefer='Amisia'):
     frames = FRAME.findall(err['message'] + '\n' + err['stack'])
     if not frames:
         return '?'
-    pick = next((fr for fr in frames if prefer and prefer in fr[0]), frames[0])
+    own = (lambda f: OWN.search(f)) if prefer == 'Amisia' else (lambda f: prefer and prefer in f)
+    pick = next((fr for fr in frames if own(fr[0])), frames[0])
     path = PREFIX.sub('', pick[0].replace('\\', '/')).lstrip('@ ')
     return f'{path}:{pick[1]}'
 

@@ -892,7 +892,7 @@ The loot toast's settings (F-152) were `ui.lootToast*` until 2.71.0; since then 
 | `testlist [--all] [--out FILE]` | the German check list of the features with status `gebaut` from `docs/FEATURES.md`, newest version first; `--all` adds those that need a group, guild or raid |
 | `tested F-001 [...] [--raid]` | sets their status in `docs/FEATURES.md` to `im Spiel geprüft (today)` (`im Raid bewährt`) |
 | `perf [--sv FILE] [--rows N]` | the measurements of `/amisia leistung` saved in `~/addons/_SavedVariables/Amisia.lua` (`AmisiaDB.perf`), newest first: per run a head (when, kind, duration, end, version, build, game, where, frames, fps, combat, Amisia's ms per second and per frame, calls, spikes, garbage, memory, load, data) and its rows by own time (`tools/perf_report.py`, F-184) |
-| `errors [--sv FILE] [--all]` | the Lua errors in `~/addons/_SavedVariables/!BugGrabber.lua` that name Amisia (`--all`: every addon's), via `tools/game_errors.py`; `check` adds a non-failing note "Fehler aus dem Spiel: N" |
+| `errors [--sv FILE] [--all]` | the Lua errors in `~/addons/_SavedVariables/!BugGrabber.lua` from a file of Amisia's own five folders, not another addon whose name starts with Amisia such as AmisiaProfessions (`--all`: every addon's), via `tools/game_errors.py`; `check` adds a non-failing note "Fehler aus dem Spiel: N" |
 
 The version stands only in `## Version:` of `Amisia.toc` (`ns.VERSION` reads it at load); the modules' TOCs
 carry a copy that `build.py tocs`/`release` write and `check` compares (D-16, D-130). GitHub

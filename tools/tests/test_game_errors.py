@@ -85,3 +85,16 @@ def test_fields_are_read_defensively(tmp_path):
     p.write_text('os.exit(1)\n', encoding='utf-8')
     text, rc = ge.report(str(p))
     assert rc == 1 and 'nicht lesbar' in text, 'no BugGrabberDB, and the sandbox has no os'
+
+
+def test_another_addon_named_amisia_is_not_amisia():
+    def err(msg, stack=''):
+        return {'message': msg, 'stack': stack}
+    other = err('Interface/AddOns/AmisiaProfessions/Browser.lua:509: attempt to call a nil value',
+                '[string "@Interface/AddOns/AmisiaProfessions/Browser.lua"]:509: in function <...>')
+    assert not ge.is_amisia(other), 'AmisiaProfessions is its own addon'
+    for path in ('Interface/AddOns/Amisia/Core/Core.lua:9: x', 'Amisia_Gear/UI/Pages/Planner.lua:4: x',
+                 '[string "@Interface\\AddOns\\Amisia_Dungeons\\Gear\\Dungeons.lua"]:7: x',
+                 'Amisia_Quests/Quests.lua:1: x', 'Amisia_Talents/T.lua:2: x'):
+        assert ge.is_amisia(err(path)), path
+    assert ge.where(err('AmisiaProfessions/B.lua:1: x', 'Amisia/UI/Widgets.lua:88: in f')) == 'Amisia/UI/Widgets.lua:88'
