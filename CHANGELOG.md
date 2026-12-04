@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-12-04 14:03
+
+    The latest save data is built in: 28 new item sources and 32 corrected ones, mostly vendors and the auction
+    house, two more drop observations and the newest observed quests.
+
 ## [v2.125.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.125.0) (2026-12-04)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.124.0...v2.125.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
