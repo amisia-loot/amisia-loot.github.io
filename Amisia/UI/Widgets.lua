@@ -1185,6 +1185,7 @@ end
 -- Gives the portrait's model the creature npc: the model frame is shown FIRST. A creature given to a
 -- hidden model frame is lost on the Forever client (seen 2026-11-11: the round portraits stayed black
 -- while the header image, which shows its model first, drew the same boss). True when the client took it.
+-- Only a client without SetPortraitTextureFromCreatureDisplayID draws the model (D-193).
 local function loadPortrait(p, npc)
     local m = p.model
     p.loading = true
@@ -1195,10 +1196,112 @@ local function loadPortrait(p, npc)
     return ok
 end
 
+-- The round picture of a creature (D-193): the client paints it as for a unit frame from the creature's
+-- display id (SetPortraitTextureFromCreatureDisplayID), a round picture that never leaves the ring, where
+-- the old model frame drew its square over it. The display id is read off a model frame of our own: given
+-- the creature (SetCreature works for creatures never seen, D-104), GetDisplayInfo names it, at once or once
+-- the creature's data has arrived (OnModelLoaded, else asked again every PROBE_STEP s, PROBE_TRIES times).
+-- DISPLAY keeps per NPC what was learned this session (false: the client named none: the skull), WAITING
+-- the portraits that wait for an NPC's id, PROBES the idle model frames.
+local DISPLAY, WAITING, PROBES = {}, {}, {}
+local setFace
+
+local function hasFaces()
+    return type(SetPortraitTextureFromCreatureDisplayID) == "function"
+end
+
+local function learned(npc, id)
+    DISPLAY[npc] = id or false
+    local list = WAITING[npc]
+    WAITING[npc] = nil
+    for p in pairs(list or {}) do
+        if p.npc == npc then setFace(p, npc) end
+    end
+end
+
+local function release(pr)
+    pr.npc = nil
+    if pr.ClearModel then pcall(pr.ClearModel, pr) end
+    pr:Hide()
+    PROBES[#PROBES + 1] = pr
+end
+
+-- True when the probe pr is done: its creature's display id is known (or it has none to ask for).
+local function probeCheck(pr)
+    local npc = pr.npc
+    if not npc then return true end
+    local ok, id = pcall(pr.GetDisplayInfo, pr)
+    id = ok and tonumber(ns.Plain(id)) or nil
+    if not id or id <= 0 then return false end
+    release(pr)
+    learned(npc, id)
+    return true
+end
+
+local function probeTick(pr, npc)
+    if pr.npc ~= npc or probeCheck(pr) then return end
+    pr.tries = pr.tries + 1
+    if pr.tries > T.DBOSS.PROBE_TRIES or not (C_Timer and C_Timer.After) then
+        release(pr)
+        learned(npc, false)
+        return
+    end
+    C_Timer.After(T.DBOSS.PROBE_STEP, function() probeTick(pr, npc) end)
+end
+
+-- A model frame to read display ids from: 1 px, shown just outside the screen (a shown frame, as the
+-- portraits learned on 2026-11-11), nil on a client without one.
+local function newProbe()
+    local ok, m = pcall(CreateFrame, "PlayerModel", nil, UIParent)
+    if not (ok and m and type(m.SetCreature) == "function" and type(m.GetDisplayInfo) == "function") then return nil end
+    m:SetSize(1, 1)
+    m:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 10, -10)
+    m:SetScript("OnModelLoaded", function(self) if self.npc then probeCheck(self) end end)
+    m:Hide()
+    return m
+end
+
+-- Asks for npc's display id once for every portrait p that waits for it.
+local function learn(npc, p)
+    local list = WAITING[npc]
+    if list then list[p] = true; return end
+    WAITING[npc] = setmetatable({ [p] = true }, { __mode = "k" })
+    local pr = table.remove(PROBES) or newProbe()
+    if not pr then return learned(npc, false) end
+    pr.npc, pr.tries = npc, 0
+    pr:Show()
+    if not pcall(pr.SetCreature, pr, npc) then
+        release(pr)
+        return learned(npc, false)
+    end
+    probeTick(pr, npc)
+end
+
+-- Portrait p with a picture shows npc's picture, the skull while its id is asked for or without one.
+function setFace(p, npc)
+    p.npc = npc
+    local id = npc and DISPLAY[npc]
+    if id then
+        if p.faceId ~= id then
+            p.faceId = pcall(SetPortraitTextureFromCreatureDisplayID, p.face, id) and id or nil
+        end
+        if p.faceId then
+            p.face:Show()
+            p.skull:Hide()
+            return
+        end
+    end
+    p.faceId = nil
+    p.face:Hide()
+    p.skull:Show()
+    if npc and DISPLAY[npc] == nil then learn(npc, p) end
+end
+
 -- A creature's round portrait size px square on parent (the bosses of the pages Dungeons and Raids,
--- F-154, and the window "Lauf-Zeiten", F-180; tokens T.DBOSS): a black disc, the creature's model over
--- it (the client's skull while it has none), on a frame above the model the gold ring (a model draws
--- over its parent's textures; W.DimPortrait turns the ring grey).
+-- F-154, and the window "Lauf-Zeiten", F-180; tokens T.DBOSS): a black disc, the creature's round
+-- picture over it (D-193; the client's skull while it has none), on a frame above the gold ring
+-- (W.DimPortrait turns it grey). A client without the pictures draws the creature's model instead, as
+-- large as fits inside the circle (a model draws over its parent's textures and is never cut round).
 function W.Portrait(parent, size)
     local BV = T.DBOSS
     local p = CreateFrame("Frame", nil, parent)
@@ -1211,19 +1314,33 @@ function W.Portrait(parent, size)
     p.skull:SetSize(math.floor(size / 2), math.floor(size / 2))
     p.skull:SetPoint("CENTER")
     p.skull:SetTexture(BV.NO_MODEL)
-    local ok, m = pcall(CreateFrame, "PlayerModel", nil, p)
-    if ok and m then
-        m:SetPoint("TOPLEFT", 2, -2)
-        m:SetPoint("BOTTOMRIGHT", -2, 2)
-        m:Hide()
-        p.model = m
-        -- the client forgets a model's creature and camera while the frame is hidden: when the portrait
-        -- comes back on screen (the page opens again, the list scrolls) it is given again, and the
-        -- portrait camera is set again once the model's data has arrived (a creature never seen loads late)
-        m:SetScript("OnShow", function() if p.npc and not p.loading then loadPortrait(p, p.npc) end end)
-        m:SetScript("OnModelLoaded", function(self)
-            if p.npc and self.SetPortraitZoom then pcall(self.SetPortraitZoom, self, BV.ZOOM) end
-        end)
+    if hasFaces() then
+        p.face = p:CreateTexture(nil, "ARTWORK")
+        p.face:SetPoint("TOPLEFT", BV.FACE_INSET, -BV.FACE_INSET)
+        p.face:SetPoint("BOTTOMRIGHT", -BV.FACE_INSET, BV.FACE_INSET)
+        p.face:Hide()
+        if p.CreateMaskTexture and p.face.AddMaskTexture then
+            local mask = p:CreateMaskTexture()
+            mask:SetTexture(W.DISC, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            mask:SetAllPoints(p.face)
+            p.face:AddMaskTexture(mask)
+        end
+    else
+        local ok, m = pcall(CreateFrame, "PlayerModel", nil, p)
+        if ok and m then
+            local inset = math.ceil(size * BV.MODEL_INSET)
+            m:SetPoint("TOPLEFT", inset, -inset)
+            m:SetPoint("BOTTOMRIGHT", -inset, inset)
+            m:Hide()
+            p.model = m
+            -- the client forgets a model's creature and camera while the frame is hidden: when the portrait
+            -- comes back on screen (the page opens again, the list scrolls) it is given again, and the
+            -- portrait camera is set again once the model's data has arrived (a creature never seen loads late)
+            m:SetScript("OnShow", function() if p.npc and not p.loading then loadPortrait(p, p.npc) end end)
+            m:SetScript("OnModelLoaded", function(self)
+                if p.npc and self.SetPortraitZoom then pcall(self.SetPortraitZoom, self, BV.ZOOM) end
+            end)
+        end
     end
     p.top = CreateFrame("Frame", nil, p)
     p.top:SetAllPoints()
@@ -1235,8 +1352,10 @@ function W.Portrait(parent, size)
     return p
 end
 
--- The portrait p shows NPC npc (its model, zoomed to head and shoulders), else the skull.
+-- The portrait p shows NPC npc (its round picture; without pictures its model, zoomed to head and
+-- shoulders), else the skull.
 function W.SetPortrait(p, npc)
+    if p.face then return setFace(p, npc) end
     local m = p.model
     if npc and m and type(m.SetCreature) == "function" then
         if p.npc ~= npc then
@@ -1253,16 +1372,19 @@ function W.SetPortrait(p, npc)
     p.skull:Show()
 end
 
--- Steps portrait p back (on: a grey ring, the skull grey, the model at DIM_ALPHA over the black disc) or
--- shows it in full (off: the gold ring). The model is dimmed by the frame's alpha only: a veil over it
--- and the model's own SetDesaturation left the circles black on the Forever client (seen 2026-11-11 in
--- the window "Lauf-Zeiten", while the same portraits drew on the page Dungeons); a client that ignores
--- the alpha just shows the model in full. p.dim keeps the state.
+-- Steps portrait p back (on: a grey ring, the picture and the skull grey at DIM_ALPHA, a model at DIM_ALPHA
+-- over the black disc) or shows it in full (off: the gold ring). A model is dimmed by the frame's alpha
+-- only: a veil over it and the model's own SetDesaturation left the circles black on the Forever client
+-- (seen 2026-11-11 in the window "Lauf-Zeiten", while the same portraits drew on the page Dungeons); a
+-- client that ignores the alpha just shows the model in full. p.dim keeps the state.
 function W.DimPortrait(p, on)
     on = on and true or false
-    if p.model and p.model.SetAlpha then pcall(p.model.SetAlpha, p.model, on and T.DBOSS.DIM_ALPHA or 1) end
-    if p.skull.SetDesaturated then p.skull:SetDesaturated(on) end
-    if p.skull.SetAlpha then p.skull:SetAlpha(on and T.DBOSS.DIM_ALPHA or 1) end
+    local alpha = on and T.DBOSS.DIM_ALPHA or 1
+    if p.model and p.model.SetAlpha then pcall(p.model.SetAlpha, p.model, alpha) end
+    for _, t in pairs({ face = p.face, skull = p.skull }) do
+        if t.SetDesaturated then t:SetDesaturated(on) end
+        if t.SetAlpha then t:SetAlpha(alpha) end
+    end
     local c = on and T.DBOSS.RING_DIM or GOLD
     p.ring:SetVertexColor(c[1], c[2], c[3], 1)
     p.dim = on

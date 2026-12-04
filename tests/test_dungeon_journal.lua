@@ -319,17 +319,19 @@ assert(B.art.tex.texCoord and #B.art.tex.texCoord == 4, "cropped")
 assert(B.art.title:GetText() == "Hall of Thanes", B.art.title:GetText())
 assert(has(B.art.info:GetText(), "13-18"), B.art.info:GetText())
 -- the build's facts (ns.BIS.DG) name the bosses by NPC id: the one with the gain shows
-assert(B.art.model:IsShown() and B.art.model.creature == 261306, "Faldrim, the boss with the helm: " .. tostring(B.art.model.creature))
+local port = B.art.port
+assert(port:IsShown() and port.model:IsShown() and port.model.creature == 261306, "Faldrim, the boss with the helm: " .. tostring(port.model.creature))
+assert(port.ring.texture == NS.Theme.DBOSS.RING, "a round portrait in the gold ring")
 B.art:SetModelNpc(nil)
-assert(not B.art.model:IsShown(), "no NPC id: no model")
+assert(not port:IsShown(), "no NPC id: no portrait")
 B.art:SetModelNpc(261319)
-assert(B.art.model:IsShown() and B.art.model.creature == 261319)
+assert(port:IsShown() and port.model.creature == 261319)
 -- without the client's model functions nothing shows
-local setCreature = B.art.model.SetCreature
-B.art.model.SetCreature = nil
+local setCreature = port.model.SetCreature
+port.model.SetCreature = nil
 B.art:SetModelNpc(261306)
-assert(not B.art.model:IsShown())
-B.art.model.SetCreature = setCreature
+assert(not port:IsShown())
+port.model.SetCreature = setCreature
 -- hovering a boss row shows that boss, leaving it the default again
 NS.Refresh()
 local bossRow
@@ -337,10 +339,10 @@ for _, row in ipairs(B.bossView.list.rows) do if row.item and row.item.kind == "
 assert(bossRow, "a boss row with its NPC id")
 B.art:SetModelNpc(261319)
 bossRow.scripts.OnEnter(bossRow)
-assert(B.art.model.creature == 261306, "the hovered boss")
+assert(port.model.creature == 261306, "the hovered boss")
 B.art:SetModelNpc(261319)
 bossRow.scripts.OnLeave(bossRow)
-assert(B.art.model.creature == 261306, "back to the default")
+assert(port.model.creature == 261306, "back to the default")
 -- the quests part: the XP column and the sum line
 B.parts.quests:Click()
 local qrow

@@ -551,28 +551,18 @@ local function questTip(self)
     GameTooltip:Show()
 end
 
--- The boss model of the image: the NPC's creature where the client has a model frame for it.
+-- The boss of the image: its round portrait (W.Portrait, D-193), shown while there is an NPC the client
+-- can draw (its picture, the skull while it is asked for; without pictures its model, nothing when the
+-- client refuses the creature).
 local function setModelNpc(a, npc)
-    local m = a.model
-    if not npc or not m or type(m.SetCreature) ~= "function" then
-        a.npc = nil
-        if m then m:Hide() end
-        return
-    end
-    m:Show()
-    if a.npc ~= npc then
-        if not pcall(m.SetCreature, m, npc) then
-            a.npc = nil
-            m:Hide()
-            return
-        end
-        if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0.7) end
-        a.npc = npc
-    end
+    if npc then a.port:Show() end -- shown first: a hidden model frame loses its creature (W.Portrait)
+    W.SetPortrait(a.port, npc)
+    a.npc = a.port.npc
+    if not a.npc then a.port:Hide() end
 end
 
 -- The header image of the chosen dungeon: the middle of the client's loading screen, darkened to the
--- left, the name and level on it, the boss model and the mark button to the right.
+-- left, the name and level on it, the boss's round portrait and the mark button to the right.
 local function buildArt(B, top)
     local a = CreateFrame("Frame", nil, B)
     a:SetPoint("TOPLEFT", 0, top)
@@ -593,10 +583,9 @@ local function buildArt(B, top)
     a.title:SetPoint("TOPLEFT", 10, -7)
     a.info = W.Text(a, T.FONT.text, 330)
     a.info:SetPoint("BOTTOMLEFT", 10, 7)
-    a.model = CreateFrame("PlayerModel", nil, a)
-    a.model:SetSize(ART_H - 4, ART_H - 4)
-    a.model:SetPoint("RIGHT", -2, 0)
-    a.model:Hide()
+    a.port = W.Portrait(a, ART_H - 2 * T.DBOSS.ART_PORT_GAP)
+    a.port:SetPoint("RIGHT", -T.DBOSS.ART_PORT_GAP, 0)
+    a.port:Hide()
     a.SetModelNpc = setModelNpc
     return a
 end

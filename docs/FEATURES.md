@@ -1833,6 +1833,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Ausrüstung und Welt
 
+### F-260 Bossporträts: rund und sauber
+- Version: 2.125.2
+- Status: gebaut
+- Prüfung: Wenn du auf Dungeons & Raids Onyxias Hort öffnest, dann zeigen die Bossliste links und das Bild des gewählten Bosses Onyxias Kopf rund im goldenen Ring, und nichts ragt über den Ring oder die Stufenplakette hinaus.
+- Prüfung: Wenn du einen Dungeon mit mehreren Bossen öffnest (z. B. Blackrocktiefen), dann hat jeder Boss sein rundes Bild, auch rechts im Kopfbild des Dungeons; ein Boss ohne Bild zeigt den Totenkopf. Beim zweiten Öffnen kommen die Bilder sofort.
+- Prüfung: Wenn im Fenster "Lauf-Zeiten" ein Boss getötet ist, dann ist sein rundes Bild grau und blass, die lebenden in Farbe.
+- Notiz: DECISIONS D-193.
+
 ### F-259 Raidbilder: eigenes Bild je Raid
 - Version: 2.125.0
 - Status: gebaut

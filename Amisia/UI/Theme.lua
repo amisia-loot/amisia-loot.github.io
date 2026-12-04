@@ -667,7 +667,11 @@ T.DBOSS = {
     LOOT_H = 40, ICON = 32, ICON_X = 4, LOOT_TEXT_X = 44, LOOT_NAME_Y = -5, LOOT_SUB_Y = -22,
     RATE_W = 40, GAIN_W = 32, STAR = 16, END = 6,
     SIGN = 14, SIGN_X = 8, GROUP_X = 28, GROUP_BG = { 0.16, 0.1, 0.04, 0.85 },
-    ZOOM = 0.9,                -- the model's portrait zoom (head and shoulders)
+    ZOOM = 0.9,                -- the model's portrait zoom (head and shoulders; only a client without pictures)
+    FACE_INSET = 2,            -- the round picture inside the ring (D-193)
+    ART_PORT_GAP = 3,          -- the boss's portrait on a dungeon's header image: its margin there
+    MODEL_INSET = 0.15,        -- a model's margin per side as a share of the size: its square stays inside the circle
+    PROBE_STEP = 0.2, PROBE_TRIES = 15, -- asking a creature's display id: every PROBE_STEP s, at most PROBE_TRIES times
     DIM_ALPHA = 0.45,          -- the model's (or skull's) alpha in a portrait stepped back (W.DimPortrait)
     RING_DIM = { 0.45, 0.45, 0.45 },
     RING = "Interface\\AddOns\\Amisia\\Media\\Icons\\ui\\boss_ring",

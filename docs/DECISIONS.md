@@ -5695,3 +5695,23 @@ falsche Namen auffallen. Keine Bilddatei kommt ins Addon, der Client zeichnet se
 **Durchgesetzt durch:** `tests/test_dungeon_journal.lua` (Reihenfolge, Ausschnitt der Arten "b" und "l"),
 `tools/tests/test_build_dungeonart.py` (`test_a_stand_in_screen_for_a_dungeon_the_tables_lack`,
 `test_the_journal_pictures_are_rendered_per_raid`).
+
+## D-193 Bossporträts: das runde Bild des Clients statt des Modells
+
+**Datum:** 2026-12-04
+**Entscheidung:** Ein Bossporträt (`W.Portrait`/`W.SetPortrait`: Bosslisten der Seiten Dungeons und Raids, Teilansichten,
+das Fenster "Lauf-Zeiten" und jetzt auch der Boss rechts im Kopfbild eines Dungeons) zeigt das runde Bild, das der Client
+wie im Zielfenster aus der Anzeige-ID malt (`SetPortraitTextureFromCreatureDisplayID`), mit runder Maske im goldenen Ring.
+Die Anzeige-ID liest ein eigenes, 1 px großes Modell außerhalb des Bildschirms: `SetCreature(npc)`, dann `GetDisplayInfo`
+sofort, bei `OnModelLoaded` oder alle `T.DBOSS.PROBE_STEP` s bis `PROBE_TRIES` Mal (für nie gesehene Kreaturen belegt,
+D-104). Je NPC wird einmal je Sitzung gefragt; bis dahin und ohne ID zeigt das Porträt den Totenkopf. Ein Client ohne
+die Funktion zeigt weiter das Modell, jetzt so eingerückt (`MODEL_INSET`), dass sein Quadrat im Kreis bleibt. Keine Daten
+von außen: die IDs kommen aus dem Client.
+**Grund:** Nutzer 2026-12-04 mit Bild von Onyxia ("alle bilder von allen bossen perfect und richtig ... sauber also rund",
+"alle dungeons bosse auch"): das Modell ist ein Quadrat, das über den Ring ragte, und seine Porträtkamera zeigte bei
+großen Kreaturen falsche Teile (Onyxias Klaue über der Plakette).
+**Folge:** `W.DimPortrait` macht Bild und Totenkopf grau und blass (ein Modell nur blass, wie bisher). Das Kopfbild hat
+kein eigenes `PlayerModel` mehr, sondern `a.port` (`T.DBOSS.ART_PORT_GAP`).
+**Durchgesetzt durch:** `tests/test_portrait_face.lua` (sofort, spät, bei OnModelLoaded, einmal je NPC, ohne ID,
+abgelehnt, abgeblendet), `tests/test_portrait_load.lua` (der Weg ohne Bilder), `tests/test_dungeon_journal.lua` (das
+Kopfbild).

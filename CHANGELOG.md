@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(dungeons): clean round boss portraits everywhere (F-260)
+
+    Boss portraits on Dungeons & Raids, in the run timer window and on a dungeon's header picture are now the game's
+    own round pictures, as on the target frame, inside the gold ring. Before, a square boss model spilled over the
+    ring and often showed odd parts of the boss, like Onyxia's claw. A boss the game has no picture for shows the skull.
+
 ## [v2.125.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.125.1) (2026-12-04)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.125.0...v2.125.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
