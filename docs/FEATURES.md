@@ -91,8 +91,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Die Reihe mit einem Symbol je Platz über der Liste (2.122.0) ist seit D-190 weg; dort stehen die Klassen-Wappen (F-257), "Alle Plätze" am rechten Ende.
 
 ### F-265 Dungeon-Karten, Dungeon-Auswahl und Währungen der Dungeons
-- Version: -
-- Status: geplant
+- Version: 2.126.0
+- Status: gebaut
 - Prüfung: Wenn du Dungeons & Raids > Dungeons öffnest, dann siehst du Bildkarten mit Name, Stufe, offenen Quests ("! N" unten rechts) und, wo einer nötig ist, dem Schlüsselsymbol oben rechts; "Tabelle" oben rechts bringt die Tabelle zurück, "Karten" die Karten.
 - Prüfung: Wenn du mit der Maus auf das Schlüsselsymbol von Dire Maul gehst, dann nennt der Tooltip den Schlüssel, was er öffnet, "Einer der Gruppe reicht." und grün "Du hast ihn." oder rot "Du hast ihn nicht." mit dem nächsten Schritt; ein Klick öffnet den Reiter Zugang.
 - Prüfung: Wenn du in der Dungeon-Ansicht das Auswahlfeld neben "< Alle Dungeons" klickst, dann öffnet sich eine Tafel mit den Spalten "Stufe 10 bis 30", "Stufe 31 bis 50", "Stufe 51 bis 60"; deine ist orange mit "deine Stufe", der offene Dungeon hervorgehoben, ein Klick wechselt den Dungeon.
@@ -1072,8 +1072,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 ## Addon: Raid und Loot
 
 ### F-264 Anwesenheit als CSV exportieren
-- Version: -
-- Status: geplant
+- Version: 2.126.0
+- Status: gebaut
 - Prüfung: Wenn du als Offizier auf der Seite Statistik (Ansicht Spieler) rechts neben der Raidzahl "CSV" klickst, dann steht statt der Liste ein Feld, das mit "Spieler,Klasse,Rolle,Raids da,Raids gesamt,Teilnahme %,..." beginnt, mit einer Zeile je Spieler in der Reihenfolge der Liste; der Knopf heißt dann "Liste" und bringt die Liste zurück.
 - Prüfung: Wenn du vorher "4 Wochen" oder eine Klasse wählst, dann enthält das CSV nur diese Raids und Spieler.
 - Prüfung: Wenn du den Text mit Strg+A, Strg+C kopierst und in Excel oder Google Tabellen einfügst, dann steht jede Angabe in einer eigenen Spalte.
@@ -1099,8 +1099,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec `docs/specs/2026-11-13-raid-notiz.md`.
 
 ### F-261 Beute-Liste: Loot in Raids, Dungeons oder überall aufzeichnen
-- Version: -
-- Status: geplant
+- Version: 2.126.0
+- Status: gebaut
 - Prüfung: Wenn du in einem Raid ein blaues oder besseres Item plünderst (oder ein anderer im Raid), dann steht es auf der Seite Raid, Beute mit Uhrzeit, Spieler, Item und, kurz nach einem Bosskill, dem Boss.
 - Prüfung: Wenn "Beute aufzeichnen" (Einstellungen, Aufnahme) auf "In Raids" steht und du in einem Dungeon ein blaues Item plünderst, dann kommt nichts dazu; auf "In Raids und Dungeons" steht es danach in der Liste, auf "Immer" auch draußen.
 - Prüfung: Wenn du in das Suchfeld einen Spielernamen tippst oder "Episch und besser" wählst, dann zeigt die Liste nur die passenden Items, und die Zeile darüber nennt "N von M Items".
@@ -1563,8 +1563,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Gilde
 ### F-262 Gilde abfragen: Rezepte der Gilde per Knopf, alle 30 Minuten
-- Version: -
-- Status: geplant
+- Version: 2.126.0
+- Status: gebaut
 - Braucht: Gilde
 - Prüfung: Wenn du auf der Seite Berufe in der Übersicht "Gilde abfragen" klickst, während Gildenmitglieder mit Amisia online sind, dann sagt der Chat "Gilde nach Rezepten gefragt: die Antworten kommen in der nächsten Minute.", und nach etwa einer Minute stehen ihre Berufe auf der Seite Berufe (Gilde).
 - Prüfung: Wenn du danach wieder auf die Übersicht schaust, dann heißt der Knopf "Gilde abfragen (30 Min.)", ist grau und zählt die Minuten herunter; nach 30 Minuten geht er wieder.
@@ -1882,8 +1882,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 ## Addon: Ausrüstung und Welt
 
 ### F-263 Suchfeld auf der Seite Ausrüstung
-- Version: -
-- Status: geplant
+- Version: 2.126.0
+- Status: gebaut
 - Prüfung: Wenn du auf der Seite Ausrüstung oben rechts in "Alle Items suchen ..." einen Teil eines Itemnamens tippst (z. B. "helm"), dann zeigt die Liste statt der Ansicht alle passenden Items mit Platz, Quelle, Zuwachs und dem Knopf "Wunsch", die besten Upgrades zuerst; darunter steht "Suche: N Treffer".
 - Prüfung: Wenn du bei einem Treffer "Wunsch" klickst, dann steht er auf deiner Wunschliste und der Knopf heißt "Wunsch weg"; ein Rechtsklick öffnet das Menü mit Ausschließen, Karte und Link.
 - Prüfung: Wenn du bei Fokus im Feld ein Item mit Shift-Klick verlinkst oder eine Item-ID tippst, dann steht genau dieses Item in der Liste.
