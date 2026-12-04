@@ -1,4 +1,11 @@
 {
- "coins": {},
+ "coins": {
+  "scholo": {
+   "3469": "Angelaufener Lorenhallreal"
+  },
+  "st": {
+   "3469": "Angelaufener Lorenhallreal"
+  }
+ },
  "v": 1
 }

@@ -17,7 +17,7 @@ local _, ns = ...
 -- the quest scan's text alone (D-109; no source knows its giver, place or English name) }.
 -- Names and places the Amisia collector saw itself go first (German where it saw them); nil is unknown.
 ns.DUNGEON_QUESTS = {
-    built = "2026-11-28", source = "007a0073a4",
+    built = "2026-12-05", source = "007a0073a4",
     D = {
         bfd = { 908, 971, 1198, 1199, 1200, 1275, 3765, 6561, 6562, 6563, 6564, 6565, 6921, 6922 },
         brd = { 3701, 3702, 3801, 3802, 3906, 3907, 3981, 3982, 4001, 4002, 4003, 4004, 4022, 4023, 4024, 4061, 4062, 4063, 4081, 4082, 4083, 4121, 4122, 4123, 4126, 4128, 4132, 4133, 4134, 4136, 4182, 4183, 4184, 4185, 4186, 4201, 4223, 4224, 4241, 4242, 4262, 4263, 4264, 4282, 4286, 4295, 4322, 4324, 4341, 4342, 4361, 4362, 4363, 6402, 6403, 6501, 6642, 6643, 6644, 6645, 6646, 7201 },
@@ -384,7 +384,7 @@ ns.DUNGEON_QUESTS = {
         [5344] = { "The Last Barov", 52, 60, "A", 0, "O", "Weldon Barov", "1422:4350:8370", nil, nil, "scholo", { 14023 }, nil, nil, nil, nil, 0, 0 },
         [5382] = { "Doctor Theolen Krastinov, the Butcher", 55, 60, "", 0, "O", "Eva Sarkhoff", "1422:7024:7381", nil, nil, "scholo", nil, nil, nil, nil, nil, 0, 0, "Eva Sarkhoff", "1422:7025:7382", "Sucht Doktor Theolen Krastinov in der Scholomance. Vernichtet ihn, verbrennt dann die Überreste von Eva Sarkhoff und die Überreste von Lucien Sarkhoff. Kehrt zu Eva Sarkhoff zurück, sobald Ihr die Aufgabe erfüllt habt." },
         [5384] = { "Kirtonos the Herald", 55, 60, "", 0, "O", "Eva Sarkhoff", "1422:7015:7375", { 5515 }, nil, "scholo", { 15806, 15805 }, nil, nil, nil, nil, 0, 0, "Eva Sarkhoff", "1422:7017:7375", "Kehrt mit dem Blut Unschuldiger zur Scholomance zurück. Sucht die Veranda und legt das Blut der Unschuldigen in die Kohlenpfanne. Kirtonos wird kommen, um sich von Eurer Seele zu nähren. Kämpft tapfer, gebt keinen Fußbreit nach! Vernichtet Kirtonos und kehrt zu Eva Sarkhoff zurück." },
-        [5461] = { "The Human, Ras Frostwhisper", 57, 60, "", 0, "O", "Magistrate Marduke", "1422:7060:7410", { 5384 }, nil, "scholo", nil, nil, nil, nil, nil, 0, 0 },
+        [5461] = { "The Human, Ras Frostwhisper", 57, 60, "", 0, "O", "Magistrat Marduke", "1422:7046:7402", { 5384 }, nil, "scholo", nil, nil, nil, nil, nil, 0, 0, nil, nil, "Reist in das Arathihochland zu den Ruinen von Stromgarde. Durchsucht Stromgarde nach einem Andenken der Erinnerung. Wenn Ihr einen solchen Gegenstand findet, kehrt mit ihm zu Magistrat Marduke zurück." },
         [5462] = { "The Dying, Ras Frostwhisper", 57, 60, "", 0, "O", "Magistrate Marduke", "1422:7060:7410", { 5461 }, nil, "scholo", nil, nil, nil, nil, nil, 0, 0 },
         [5463] = { "Menethil's Gift (1/2)", 57, 60, "", 0, "O", "Leonid Barthalomew the Revered", "1423:8170:5780", { 5462 }, nil, "scholo", nil, nil, nil, nil, nil, 0, 0 },
         [5464] = { "Menethil's Gift (2/2)", 57, 60, "", 0, "X", nil, nil, { 5463 }, nil, "scholo", nil, nil, nil, { { 13624, nil, nil, nil } }, "Menethil's Gift", 0, 0 },

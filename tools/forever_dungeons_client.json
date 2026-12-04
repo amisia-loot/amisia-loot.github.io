@@ -852,6 +852,12 @@
    ],
    "npcs_scan": [
     "Lady Illucia Barov"
+   ],
+   "coins": [
+    [
+     3469,
+     "Angelaufener Lorenhallreal"
+    ]
    ]
   },
   "sfk": {
@@ -1068,6 +1074,12 @@
     5720,
     5721,
     5710
+   ],
+   "coins": [
+    [
+     3469,
+     "Angelaufener Lorenhallreal"
+    ]
    ]
   },
   "stockade": {

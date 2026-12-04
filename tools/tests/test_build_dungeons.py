@@ -303,8 +303,12 @@ def test_the_client_levels_and_instance_ids():
     assert set(c['dungeons']) <= keys
     by = {e['key']: e for e in entries()}
     for k, v in c['dungeons'].items():
-        assert set(v) <= {'lvl', 'inst', 'lfg', 'order', 'enc', 'npcs', 'npcs_scan', 'order_src', 'maps', 'rares'}, v
+        assert set(v) <= {'lvl', 'inst', 'lfg', 'order', 'enc', 'npcs', 'npcs_scan', 'order_src', 'maps', 'rares',
+                          'coins'}, v
         assert v.get('order_src') in (None, 'att', 'achievement'), (k, v)
+        # coins: the currencies a character gained inside (F-265), [currency id, the client's name] each
+        for coin in v.get('coins') or []:
+            assert len(coin) == 2 and isinstance(coin[0], int) and coin[0] > 0 and coin[1], (k, coin)
         if 'npcs' in v:
             order = v.get('order') or by[k].get('order')
             assert len(v['npcs']) == len(order), (k, v)
