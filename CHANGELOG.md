@@ -5,6 +5,14 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(dungeons): dungeon cards, a dungeon picker and the currencies of each dungeon (F-265)
+
+    The Dungeons page now starts with picture cards: each shows the dungeon's level, its open quests ("! N"),
+    its keys (grey while you lack one; hover for what it opens, who needs it and the next step to get it; click
+    for the Access tab) and the currencies you got there. "Table" brings the table back. In a dungeon's view a
+    picker lists every dungeon in three level columns, yours in orange. Amisia learns which dungeon gives a
+    currency (such as the tarnished Real) when one of your characters gets it there (not from quests).
+
 - refactor(layer): remove Amisia's own layer part (D-195)
 
     Amisia no longer detects or changes layers: the window "Layer" with its chip and bar, "Change layer", "Help",

@@ -36,6 +36,8 @@ STUB.fire("PLAYER_EQUIPMENT_CHANGED")
 ---------------------------------------------------------------------------
 -- Dungeons: the start view on the first open
 ---------------------------------------------------------------------------
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowPage("dungeons")
 local B = NS.PageFrame("dungeons")
 local nextE = NS.DungeonNext()

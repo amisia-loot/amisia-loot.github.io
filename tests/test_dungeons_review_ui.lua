@@ -39,6 +39,8 @@ gear(531, "Ghulumhang", "CLOAK", 40, 16)
 NS.Gear._reset()
 STUB.fire("PLAYER_EQUIPMENT_CHANGED")
 
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowPage("dungeons")
 local D = NS.PageFrame("dungeons")
 assert(NS.DungeonNext().key == "thanes" and D.chosen == "thanes")

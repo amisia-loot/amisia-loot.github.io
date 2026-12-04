@@ -13,6 +13,8 @@ fact.maps = nil
 fact.keys = nil
 STUB.instance = { name = "", type = "none", id = 0 }
 STUB.fire("PLAYER_ENTERING_WORLD")
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowDungeon("thanes")
 local B = NS.PageFrame("dungeons")
 assert(B and B.chosen == "thanes" and B.art:IsShown(), "the thanes' detail")

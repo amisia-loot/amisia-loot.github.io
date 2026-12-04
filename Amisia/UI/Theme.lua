@@ -474,6 +474,28 @@ T.DTABLE = {
     GROUP_BG = { 0.18, 0.13, 0.07, 0.9 }, EDGE = 0.45, HERE = { 0.31, 0.82, 0.42 },
 }
 
+-- The dungeon cards (F-265, Pages/Dungeons.lua): at least MIN_W wide (as many columns as fit, COLS_MAX at
+-- most), H high, GAP between them; the section head of a level range HEAD_H high; inside PAD from the edges:
+-- the keys' icons KEY square at the top right, the currencies' COIN at the top left, the quest mark's plaque
+-- QUEST_H high at the bottom right; SHADE the dark ground under the texts (BOTTOM_H high), TOP_SHADE over the
+-- top row; the coin's glow COIN_GLOW
+T.DCARD = {
+    MIN_W = 180, COLS_MAX = 5, H = 96, GAP = 8, HEAD_H = 22, PAD = 6, KEY = 20, KEY_GAP = 3, COIN = 18,
+    QUEST_H = 16, QUEST_PAD = 5, BOTTOM_H = 52, SHADE = { 0, 0, 0, 0.62 }, TOP_SHADE = { 0, 0, 0, 0.35 },
+    QUEST_BG = { 0.25, 0.18, 0.05, 0.95 }, QUEST_EDGE = { 1, 0.82, 0, 0.8 }, QUEST_TEXT = { 1, 0.82, 0 },
+    COIN_GLOW = { 1, 0.82, 0.2, 0.9 }, LABEL = { 0.82, 0.8, 0.86 },
+}
+
+-- The dungeon picker of the detail's head row (F-265): the field FIELD_W wide; its panel of COLS columns
+-- COL_W wide (GAP between them, PAD inside), each a head HEAD_H high and rows ROW_H high with the picture
+-- ART_W x ART_H; the own level's column ORANGE with its tag, the open dungeon's row ground CHOSEN, a row with
+-- a learned currency COIN square; the legend LEGEND_H high under the columns
+T.DPICK = {
+    FIELD_W = 230, COLS = 3, COL_W = 230, GAP = 8, PAD = 8, HEAD_H = 34, ROW_H = 24, ART_W = 36, ART_H = 18,
+    COIN = 14, LEGEND_H = 20, RANGES = { { 1, 30 }, { 31, 50 }, { 51, 60 } },
+    ORANGE = { 1, 0.55, 0.15 }, ORANGE_BG = { 1, 0.55, 0.15, 0.12 }, CHOSEN = { 1, 0.82, 0, 0.22 },
+}
+
 -- The journal's detail parts (D-72, Pages/Dungeons.lua and RaidJournal.lua): the run in the header's
 -- line (RUN: "1/4" TEXT_W wide, then the bar BAR_W x BAR_H), the instance map (MAP: the floor row
 -- BAR_H high with its arrows ARROW square, the map under it GAP lower, zoom 1 to ZOOM_MAX by WHEEL a

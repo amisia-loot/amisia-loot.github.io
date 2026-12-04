@@ -198,6 +198,8 @@ NS.MapClearTarget()
 -- the page: the sort chips, the chain on top, the quests part with its waypoint
 ---------------------------------------------------------------------------
 local function plain(t) return (tostring(t or ""):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowPage("dungeons")
 local B = NS.PageFrame("dungeons")
 -- the start view's rows in their order (F-148)

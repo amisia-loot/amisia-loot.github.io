@@ -94,6 +94,8 @@ assert(not qids("smgy")[1053], "not in the Graveyard")
 -- the page: four cards with their ranges and the key
 ---------------------------------------------------------------------------
 enter(OUT)
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowPage("dungeons")
 local B = NS.PageFrame("dungeons")
 if not B.table:IsShown() and B.back then B.back:Click() end

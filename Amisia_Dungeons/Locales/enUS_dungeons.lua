@@ -741,4 +741,25 @@ L["Zugang: unbekannt"] = "Access: unknown"
 
 -- Gear/GroupQuests.lua: the settings section of the dungeon quests (F-253)
 L["Dungeon-Quests"] = "Dungeon quests"
+
+-- UI/Pages/Dungeons.lua: the cards, the dungeon picker and the currencies (F-265)
+L["Karten"] = "Cards"
+L["Die Dungeons als Bildkarten: Schlüssel oben rechts, offene Quests unten rechts."] = "The dungeons as picture cards: keys at the top right, open quests at the bottom right."
+L["Die Dungeons als Tabelle mit Gebiet, Zone und Wegpunkt."] = "The dungeons as a table with territory, zone and waypoint."
+L["Du hast ihn."] = "You have it."
+L["Du hast ihn nicht."] = "You do not have it."
+L["Einer der Gruppe reicht."] = "One member of the group is enough."
+L["Jeder braucht sie selbst."] = "Everyone needs it themselves."
+L["Wie du ihn bekommst: Reiter Zugang."] = "How to get it: tab Access."
+L["Klick: Reiter Zugang mit allen Schritten."] = "Click: tab Access with every step."
+L["%d offene Quests"] = "%d open quests"
+L["1 offene Quest"] = "1 open quest"
+L["Hier gab es schon: %s"] = "Gained here before: %s"
+L["Bekommen in diesem Dungeon (gelernt, sobald ein Charakter des Accounts sie dort bekam)."] = "Gained in this dungeon (learned once a character of the account got it there)."
+L["Alle Dungeons nach Stufe; deine Stufe ist orange. Klick: dieser Dungeon."] = "Every dungeon by level; your level is orange. Click: that dungeon."
+L["deine Stufe"] = "your level"
+L["%s: hier schon bekommen"] = "%s: gained here before"
+L["Scharlachrotes Kloster"] = "Scarlet Monastery"
+L["Schwarzfelsspitze"] = "Blackrock Spire"
+L["Klick auf eine Karte: Bild, Bosse, Beute und Quests des Dungeons. Oben rechts die Schlüssel (grau: fehlt; Maus darauf: wie du ihn bekommst), unten rechts die offenen Quests, oben links die Währungen, die es dort schon gab."] = "Click a card: the dungeon's picture, bosses, loot and quests. At the top right the keys (grey: missing; hover: how to get it), at the bottom right the open quests, at the top left the currencies gained there before."
 end)

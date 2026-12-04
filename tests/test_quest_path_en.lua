@@ -27,6 +27,8 @@ STUB.questsDone[501] = true
 NS.BisBump()
 AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
 AmisiaDB.settings.bis.dpart = "quests"
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowDungeon("deadmines")
 local B = NS.PageFrame("dungeons")
 local row

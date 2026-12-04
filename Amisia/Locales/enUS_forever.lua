@@ -1100,4 +1100,8 @@ L["Gebunden in der Gilde, %s: %s"] = "Bound, held in the guild, %s: %s"
 L["gebunden, in der Gilde: %s"] = "bound, in the guild: %s"
 L["Gebundene Materialien mit der Gilde teilen"] = "Share bound materials with the guild"
 L["Sagt der Gilde, wie viele beim Aufheben gebundene Materialien (Dämonische Rune, Blut der Helden ...) deine Charaktere dieser Gilde haben. Ohne das sieht dich niemand unter \"Gebunden in der Gilde\"."] = "Tells the guild how many materials that bind when picked up (Demonic Rune, Blood of Heroes ...) your characters in this guild hold. Without it nobody sees you under \"Bound, held in the guild\"."
+
+-- the parts Ausrüstung and Dungeons & Raids both (F-265: the dungeon cards and picker)
+L["Tabelle"] = "Table"
+L["Stufe %d bis %d"] = "Level %d to %d"
 end)

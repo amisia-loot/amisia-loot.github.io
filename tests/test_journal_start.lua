@@ -88,6 +88,8 @@ assert(not R.Mark("thanes", 1, true), "no mark for a dungeon elsewhere")
 STUB.instance = { name = "Hall of Thanes", type = "party", id = 3065 }
 STUB.fire("PLAYER_ENTERING_WORLD")
 STUB.fire("ENCOUNTER_END", 3001, "Faldrim Anvilmar", 1, 5, 1)
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowPage("dungeons")
 local B = NS.PageFrame("dungeons")
 assert(B and B.chosen == "thanes" and B.art:IsShown() and not B.table:IsShown(), "the dungeon the character stands in")

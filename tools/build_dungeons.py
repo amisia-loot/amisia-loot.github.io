@@ -31,7 +31,9 @@ bosses it knows by order).
 With --wago it also joins the rares Amisia learned in the game (AmisiaDB.rares of the SavedVariables,
 F-235) into tools/rare_obs.json (kept for good: the addon keeps 12 per dungeon) and adds them to the
 dungeon's rares after AllTheThings' (learned_rares, add_learned_rares): never a boss of the order, never a
-rare twice; the English name where the NPC scan knows it, else the name the client saw.
+rare twice; the English name where the NPC scan knows it, else the name the client saw. Likewise the
+currencies a character gained inside a dungeon (AmisiaDB.coins, F-265) into tools/coin_obs.json and the
+dungeon's coins (learned_coins, add_learned_coins).
 
 The generated table is ns.DUNGEON_FACTS. Once tools/build_bis.py writes ns.BIS.DG (task 2 of the
 2.3 design: the same facts plus the level ranges of the client's LFGDungeons table and the bosses'
@@ -52,6 +54,7 @@ ROOT = os.path.dirname(HERE)
 FACTS = os.path.join(HERE, 'forever_dungeons.json')
 CLIENT = os.path.join(HERE, 'forever_dungeons_client.json')
 RARE_OBS = os.path.join(HERE, 'rare_obs.json')
+COIN_OBS = os.path.join(HERE, 'coin_obs.json')
 KEYS = os.path.join(HERE, 'forever_dungeon_keys.json')
 OUT = modules.data_file('DungeonData.lua')
 WAGO_DIRS = (os.path.expanduser('~/addons/_wago'), os.path.join(att_data.ATT_CACHE, '.config', '.wago'))
@@ -78,8 +81,9 @@ LFG_SKIP_TYPES = ('4', '5')
 # wing: the English name of the wing a dungeon is (the Scarlet Monastery's four, F-174), part_area: the client's
 # area id of the part's name (the addon shows "<part>: <wing>" in the client's language).
 # rares: the dungeon's rare mobs, [NPC id, English name] each (AllTheThings, rares_of; F-180, D-112).
+# coins: the currencies the addon saw the character gain inside, [currency id, the client's name] each (F-265).
 FIELDS = ('key', 'name', 'kind', 'min', 'max', 'lvl', 'size', 'inst', 'area', 'from', 'bosses', 'order', 'enc',
-          'npcs', 'maps', 'aliases', 'part', 'wing', 'part_area', 'keys', 'rares')
+          'npcs', 'maps', 'aliases', 'part', 'wing', 'part_area', 'keys', 'rares', 'coins')
 KEY_FIELDS = ('item', 'need', 'why', 'quests', 'questsA', 'questsH')
 KEY_NEED = ('required', 'optional')
 KEY_WHY = ('door', 'part', 'summon', 'attune', 'boss')
@@ -561,6 +565,57 @@ def learned_rares(dbs, path=RARE_OBS):
     return arch
 
 
+# ---------------------------------------------------------------- currencies learned in the game (F-265)
+def learned_coins(dbs, path=COIN_OBS):
+    """The currencies the addon saw the character gain inside a dungeon (AmisiaDB.coins = {v, list =
+    {[dungeon key] = {[currency id] = {n = the client's name, t}}}}) of the SavedVariables tables dbs, joined
+    into the archive at path (the name first archived stays; written when it grew): {key: {currency id:
+    name}}. Bad keys, ids and names are left out."""
+    arch = {}
+    if path and os.path.exists(path):
+        with open(path, encoding='utf-8') as fh:
+            for key, part in (json.load(fh).get('coins') or {}).items():
+                arch[key] = {int(cid): name for cid, name in part.items() if _rare_name(name)}
+    before = json.dumps({k: sorted(v) for k, v in arch.items()}, sort_keys=True)
+    for db in dbs:
+        lst = ((db or {}).get('coins') or {}).get('list') if isinstance((db or {}).get('coins'), dict) else None
+        for key, part in (lst or {}).items():
+            if not isinstance(key, str) or not KEY_RE.match(key) or not isinstance(part, dict):
+                continue
+            for cid, x in part.items():
+                try:
+                    nid = int(cid)
+                except (TypeError, ValueError):
+                    continue
+                name = _rare_name((x or {}).get('n')) if isinstance(x, dict) else None
+                if not (1 <= nid <= 999999 and nid == float(cid)) or not name:
+                    continue
+                arch.setdefault(key, {}).setdefault(nid, name)
+    if path and json.dumps({k: sorted(v) for k, v in arch.items()}, sort_keys=True) != before:
+        with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump({'v': 1, 'coins': {k: {str(n): arch[k][n] for n in sorted(arch[k])} for k in sorted(arch)}},
+                      fh, ensure_ascii=False, indent=1, sort_keys=True)
+            fh.write('\n')
+    return arch
+
+
+def add_learned_coins(dungeons, keys, learned):
+    """Adds the learned currencies (learned_coins) as coins = [[id, name]] to the dungeons of keys (the facts'
+    keys), by id. In place; returns [(key, currency id, name)] added."""
+    added = []
+    for key in sorted(learned):
+        if key not in keys:
+            continue
+        rec = dungeons.setdefault(key, {})
+        have = {c[0] for c in rec.get('coins') or []}
+        for cid in sorted(learned[key]):
+            if cid in have:
+                continue
+            rec.setdefault('coins', []).append([cid, learned[key][cid]])
+            added.append((key, cid, learned[key][cid]))
+    return added
+
+
 def add_learned_rares(dungeons, keys, learned, scans=None):
     """Adds the learned rares (learned_rares) to the rares of the dungeons of keys (the facts' keys; a dict
     {key: instance map id} or a set, the map then from dungeons[key]['inst']) after the ones there: never an
@@ -660,6 +715,8 @@ def merge(facts, client, keys=None):
             m['maps'] = c['maps']
         if c.get('rares'):
             m['rares'] = c['rares']
+        if c.get('coins'):
+            m['coins'] = c['coins']
         if keys.get(e['key']):
             m['keys'] = [{k: v for k, v in item.items() if k in KEY_FIELDS} for item in keys[e['key']]]
         out.append(m)
@@ -702,7 +759,7 @@ def render(facts, client=None, keys=None):
         '-- (UiMapAssignment, empty in the Forever tables so far); keys: the key and attunement items, checked',
         '-- by hand (item, need required/optional, why door/part/summon/attune/boss, quests or questsA/questsH',
         '-- leading to it); rares: the rare mobs, { NPC id, English name } each (AllTheThings\' rares, never a boss',
-        '-- of the order).',
+        '-- of the order); coins: the currencies Amisia saw a character gain inside, { currency id, the client\'s name }.',
         'local _, ns = ...',
         '',
         'ns.DUNGEON_FACTS = {',
@@ -782,6 +839,9 @@ def main(argv=None):
         for key, nid, name in add_learned_rares(client['dungeons'], {e['key']: e.get('inst') for e in facts['dungeons']},
                                                 learned, scans):
             print(f'learned rare: {key} {nid} {name}')
+        # the currencies learned in the game (F-265)
+        for key, cid, name in add_learned_coins(client['dungeons'], {e['key'] for e in facts['dungeons']}, learned_coins(dbs)):
+            print(f'learned currency: {key} {cid} {name}')
         if not client['tables'].get('LFGDungeons') and not client['tables'].get('AreaTable'):
             raise SystemExit('no LFGDungeons or AreaTable CSV in ' + ', '.join(args.wago))
         print('client tables: ' + ', '.join(f'{t} {n}' for t, n in sorted(client['tables'].items())))

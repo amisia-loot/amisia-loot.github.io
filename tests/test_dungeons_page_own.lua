@@ -36,6 +36,8 @@ for _, chip in ipairs(f.headRow) do
     assert(plain(chip.label and chip.label:GetText() or "") ~= "Dungeons", "no dungeons chip in the head row")
 end
 
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 -- the commands open the page
 NS.Dispatch("dungeon")
 assert(NS.CurrentPage() == "dungeons", "/amisia dungeon: " .. tostring(NS.CurrentPage()))

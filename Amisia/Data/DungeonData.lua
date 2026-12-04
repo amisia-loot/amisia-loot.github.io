@@ -11,7 +11,7 @@
 -- (UiMapAssignment, empty in the Forever tables so far); keys: the key and attunement items, checked
 -- by hand (item, need required/optional, why door/part/summon/attune/boss, quests or questsA/questsH
 -- leading to it); rares: the rare mobs, { NPC id, English name } each (AllTheThings' rares, never a boss
--- of the order).
+-- of the order); coins: the currencies Amisia saw a character gain inside, { currency id, the client's name }.
 local _, ns = ...
 
 ns.DUNGEON_FACTS = {

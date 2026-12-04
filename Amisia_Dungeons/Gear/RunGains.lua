@@ -31,6 +31,12 @@
 --   a kill told the dungeon, D-106). Account-wide in AmisiaDB.rares = { v = 1, list = {
 --   [dungeon key] = { [NPC id] = { n = name, t = epoch first seen } } } }, at most 12 per key and
 --   80 keys (the oldest go); never sent. tools/build_dungeons.py carries them into Data/DungeonData.lua.
+-- - Learned currencies (F-265): a currency the character gains (CURRENCY_DISPLAY_UPDATE with a rise, or the
+--   own CHAT_MSG_CURRENCY line with its link) inside a 5-player dungeon whose key is sure (as for the rares)
+--   is remembered for that dungeon, unless the quest reward window is open or a quest was turned in within
+--   3 seconds before or after. Account-wide in AmisiaDB.coins = { v = 1, list = { [dungeon key] =
+--   { [currency id] = { n = the client's name, t = epoch first seen } } } }, at most 8 per key and 80 keys;
+--   never sent. RG.Coins(key) joins the data's (DungeonData.lua coins) and the learned ones.
 local ADDON, ns = ...
 ns.Load(function()
 
@@ -513,6 +519,137 @@ end
 RG.Learn = learn
 
 ---------------------------------------------------------------------------
+-- Currencies learned in the game (F-265)
+---------------------------------------------------------------------------
+local MAX_COIN_ID = 999999
+local MAX_COIN_KEY, MAX_COIN = 8, 80   -- learned currencies per key, keys
+
+-- Shapes AmisiaDB.coins (ADDON_LOADED): keys and currency ids checked, names plain, the caps kept (the
+-- newest stay).
+function RG.CoinsLoaded()
+    if not AmisiaDB then return nil end
+    local src = type(AmisiaDB.coins) == "table" and type(AmisiaDB.coins.list) == "table" and AmisiaDB.coins.list or {}
+    local out, keys = {}, {}
+    for key, set in pairs(src) do
+        if type(key) == "string" and #key <= 40 and key:match("^[%w_%-]+$") and type(set) == "table" then
+            local list = {}
+            for id, x in pairs(set) do
+                local name = type(x) == "table" and plainName(x.n)
+                local t = type(x) == "table" and tonumber(x.t)
+                if type(id) == "number" and id >= 1 and id <= MAX_COIN_ID and id == math.floor(id) and name and t and t > 0 then
+                    list[#list + 1] = { id = id, n = name, t = math.floor(t) }
+                end
+            end
+            table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.id < b.id end)
+            if #list > 0 then
+                local kept = {}
+                for i = 1, math.min(#list, MAX_COIN_KEY) do kept[list[i].id] = { n = list[i].n, t = list[i].t } end
+                out[key] = kept
+                keys[#keys + 1] = { key = key, t = list[1].t }
+            end
+        end
+    end
+    if #keys > MAX_COIN then
+        table.sort(keys, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.key < b.key end)
+        for i = MAX_COIN + 1, #keys do out[keys[i].key] = nil end
+    end
+    AmisiaDB.coins = { v = 1, list = out }
+    return AmisiaDB.coins
+end
+
+local function coinsDB()
+    if not AmisiaDB then return nil end
+    if type(AmisiaDB.coins) ~= "table" or AmisiaDB.coins.v ~= 1 or type(AmisiaDB.coins.list) ~= "table" then
+        return RG.CoinsLoaded()
+    end
+    return AmisiaDB.coins
+end
+
+-- The currencies of dungeon key: the data's (Data/DungeonData.lua coins), then the learned ones not among
+-- them, { { id, name }, ... } (name: the client's when it knows the currency, else the one kept).
+function RG.Coins(key)
+    local out, seen = {}, {}
+    local f = key and ns.Runs.Fact(key)
+    for _, c in ipairs(f and type(f.coins) == "table" and f.coins or {}) do
+        local id = type(c) == "table" and tonumber(c[1])
+        if id and not seen[id] then
+            seen[id] = true
+            out[#out + 1] = { id, type(c[2]) == "string" and c[2] or nil }
+        end
+    end
+    local store = AmisiaDB and AmisiaDB.coins
+    local set = type(store) == "table" and type(store.list) == "table" and key and store.list[key]
+    if type(set) == "table" then
+        local list = {}
+        for id, x in pairs(set) do
+            if type(id) == "number" and not seen[id] and type(x) == "table" then list[#list + 1] = { id, x.n, tonumber(x.t) or 0 } end
+        end
+        table.sort(list, function(a, b) if a[3] ~= b[3] then return a[3] < b[3] end return a[1] < b[1] end)
+        for _, x in ipairs(list) do out[#out + 1] = { x[1], x[2] } end
+    end
+    for _, c in ipairs(out) do
+        local info = type(C_CurrencyInfo) == "table" and call(C_CurrencyInfo.GetCurrencyInfo, c[1])
+        if type(info) == "table" then
+            c[2] = plainName(ns.Plain(info.name)) or c[2]
+            c[3] = ns.Plain(info.iconFileID)
+        end
+    end
+    return out
+end
+
+-- Keeps currency id for dungeon key (the name from the client).
+local function keepCoin(key, id)
+    local store = coinsDB()
+    if not store then return end
+    local set = store.list[key]
+    if set and set[id] then return end
+    local info = type(C_CurrencyInfo) == "table" and call(C_CurrencyInfo.GetCurrencyInfo, id)
+    local name = type(info) == "table" and plainName(ns.Plain(info.name))
+    if not name then return end
+    local fresh = set == nil
+    set = set or {}
+    store.list[key] = set
+    set[id] = { n = name, t = time() }
+    local n, nKeys = 0, 0
+    for _ in pairs(set) do n = n + 1 end
+    if fresh then
+        for _ in pairs(store.list) do nKeys = nKeys + 1 end
+    end
+    if n > MAX_COIN_KEY or nKeys > MAX_COIN then RG.CoinsLoaded() end
+    ns.Fire("RUNTIMES", "coin")
+end
+
+-- A currency gained now: inside a 5-player dungeon whose key is sure it is kept for that dungeon, unless a
+-- quest was turned in within OWE seconds before or after (a quest's reward is not the dungeon's).
+local function learnCoin(id)
+    id = plainNum(id)
+    if not id or id < 1 or id > MAX_COIN_ID or id ~= math.floor(id) then return end
+    if busy.QUEST_COMPLETE or (questAt and clockNow() - questAt <= OWE) then return end
+    local key = keyHere()
+    if not key then return end
+    local at = clockNow()
+    local function commit()
+        if questAt and math.abs(questAt - at) <= OWE then return end
+        keepCoin(key, id)
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(OWE + 0.1, commit) else commit() end
+end
+RG.LearnCoin = learnCoin
+
+-- CURRENCY_DISPLAY_UPDATE (currency id, amount, change): a rise; CHAT_MSG_CURRENCY: the own line with
+-- the currency's link ("Ihr erhaltet: [...]")
+local function onCurrency(id, _, change)
+    change = plainNum(change)
+    if change and change > 0 then learnCoin(id) end
+end
+local function onCurrencyLine(text)
+    text = ns.Plain(text)
+    local id = type(text) == "string" and text:match("|Hcurrency:(%d+)")
+    if id then learnCoin(tonumber(id)) end
+end
+RG.OnCurrency, RG.OnCurrencyLine = onCurrency, onCurrencyLine
+
+---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 -- A world entered (also after a /reload): the readings start again from here, nothing counted.
@@ -548,8 +685,13 @@ ns.OnEvent("LOOT_OPENED", seeLoot)
 ns.OnEvent("CHAT_MSG_LOOT", function(text) onLoot(text) end)
 ns.OnEvent("GET_ITEM_INFO_RECEIVED", function(id) itemArrived(id) end)
 ns.OnEvent("CHAT_MSG_COMBAT_FACTION_CHANGE", function(text) onFaction(text) end)
+ns.OnEvent("CURRENCY_DISPLAY_UPDATE", function(id, amount, change) onCurrency(id, amount, change) end)
+ns.OnEvent("CHAT_MSG_CURRENCY", function(text) onCurrencyLine(text) end)
 ns.OnEvent("ADDON_LOADED", function(name)
-    if name == ns.ADDON and AmisiaDB then RG.LearnedLoaded() end
+    if name == ns.ADDON and AmisiaDB then
+        RG.LearnedLoaded()
+        RG.CoinsLoaded()
+    end
 end)
 -- a new clock counts from the bar and the purse as they are now
 ns.Listen("RUNTIMES", function(what)

@@ -628,3 +628,28 @@ def test_every_boss_of_the_committed_facts_has_its_npc():
     missing = [(k, n) for k, rec in client.items() for n, npc in zip(rec.get('order') or [], rec.get('npcs') or [])
                if npc == 0 and (k, n) not in allowed]
     assert missing == [], missing
+
+
+def test_learned_coins_join_the_archive_and_the_dungeons_coins(tmp_path):
+    """F-265, D-196: the currencies the addon learned in dungeons (AmisiaDB.coins) join tools/coin_obs.json for good
+    (the first name stays, bad keys, ids and names left out) and the dungeon's coins, never one twice; the render
+    writes them as coins = { { id, name } }."""
+    arch = tmp_path / 'coin_obs.json'
+    db1 = {'coins': {'v': 1, 'list': {
+        'deadmines': {3001: {'n': 'Angelaufener Lorenhallreal', 't': 1}, 0: {'n': 'x', 't': 1},
+                      3002: {'n': 'bad|name', 't': 2}, 3003: 'kaputt'},
+        'bad key': {3004: {'n': 'x', 't': 1}}}}}
+    learned = build_dungeons.learned_coins([db1], str(arch))
+    assert learned == {'deadmines': {3001: 'Angelaufener Lorenhallreal'}}
+    assert json.loads(arch.read_text(encoding='utf-8'))['coins']['deadmines']['3001'] == 'Angelaufener Lorenhallreal'
+    db2 = {'coins': {'v': 1, 'list': {'deadmines': {3001: {'n': 'Anderer Name', 't': 9}}, 'wc': {3005: {'n': 'Splitter', 't': 3}}}}}
+    learned = build_dungeons.learned_coins([db2, {}], str(arch))
+    assert learned == {'deadmines': {3001: 'Angelaufener Lorenhallreal'}, 'wc': {3005: 'Splitter'}}
+    dungeons = {'deadmines': {'coins': [[3001, 'Angelaufener Lorenhallreal']]}}
+    added = build_dungeons.add_learned_coins(dungeons, {'deadmines', 'wc'}, learned)
+    assert added == [('wc', 3005, 'Splitter')]
+    assert dungeons['deadmines']['coins'] == [[3001, 'Angelaufener Lorenhallreal']] and dungeons['wc']['coins'] == [[3005, 'Splitter']]
+    assert build_dungeons.add_learned_coins({}, set(), learned) == []
+    facts = {'checked': '2026-12-04', 'dungeons': [{'key': 'wc', 'name': 'Wailing Caverns', 'kind': 'party'}]}
+    text = build_dungeons.render(facts, {'dungeons': {'wc': {'coins': [[3005, 'Splitter']]}}}, {})
+    assert 'coins = { { 3005, "Splitter" } }' in text, text

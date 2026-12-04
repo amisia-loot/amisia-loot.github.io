@@ -5777,3 +5777,27 @@ und helfen doppelt; das Original wird von den meisten Spielern ohnehin genutzt u
 keinen Layer mehr wechseln. Die Specs der Layer-Features unter `docs/specs` bleiben als Geschichte.
 **Durchgesetzt durch:** `tools/tests/test_contracts.py` (kein Code spricht mehr Klartext auf einem fremden Präfix,
 keine Zeile nennt das andere Addon), `tests/test_migrate.lua` (Schritt 11).
+
+## D-196 Dungeon-Karten als Start, Währungen der Dungeons im Spiel gelernt
+
+**Datum:** 2026-12-04
+**Entscheidung:** Die Seite Dungeons zeigt die Dungeons zuerst als Bildkarten (F-265, Spec
+`docs/specs/2026-12-04-dungeon-karten.md`); die Tabelle (F-148, F-251) bleibt einen Klick entfernt und gemerkt in
+`settings.bis.dview`. Je Karte: die Schlüssel oben rechts (grau, solange einer fehlt), die offenen Quests unten
+rechts, die Währungen des Dungeons oben links. Die Dungeon-Ansicht hat ein Auswahlfeld aller Dungeons in drei
+Stufenspalten. Welche Währung ein Dungeon gibt, lernt Amisia nur im Spiel: eine Währung, die der eigene Charakter in
+einem 5er-Dungeon bekommt (`CURRENCY_DISPLAY_UPDATE` mit einem Plus oder die eigene Zeile `CHAT_MSG_CURRENCY` mit
+dem Link), wird nach 3 Sekunden für diesen Dungeon behalten, außer eine Quest wurde 3 Sekunden davor oder danach
+abgegeben oder das Belohnungsfenster ist offen; auf einer Karte mehrerer Dungeons nur, wenn der Teil sicher ist (wie
+bei den Rare-Mobs, D-169). `AmisiaDB.coins` (8 je Dungeon, 80 Dungeons) wird nie gesendet; `build.py data` trägt es in
+`tools/coin_obs.json` (für immer) und als `coins` in `Data/DungeonData.lua`.
+**Grund:** Nutzer 2026-12-04 mit Bildern eines anderen Addons ("so ein dropt down bei inis und alle inis wo man die
+sachen ... bekommt ... hervorgehoben", "auch so die anzeige machen ... wie viel qs es gibt und auch die key"), auf den
+Vorschlag "Ja, alles so". Keine erlaubte Quelle sagt, wo der Lorenhallreal fällt (Wowhead nie, D-03); was der eigene
+Charakter erlebt, ist sicher. Ein Raster aus Bildern zeigt Schlüssel und Quests auf einen Blick; wer Zonen und
+Wegpunkte vergleicht, nimmt die Tabelle.
+**Folge:** Bis ein Charakter einen Dungeon mit Währung läuft, tragen die Karten keine Münze. Ein Hinweis auf
+Schlossknacken fehlt, weil die Daten nicht sicher sagen, welche Tür ein Schurke öffnet.
+**Durchgesetzt durch:** `tests/test_dungeon_cards.lua` (Form der Liste, Lernen nur drinnen, kein Minus, keine Quest,
+Chatzeile, Karten, Flügel, Schlüssel, Auswahlfeld, Ansichten), `tools/tests/test_build_dungeons.py` (`learned_coins`,
+`add_learned_coins`).

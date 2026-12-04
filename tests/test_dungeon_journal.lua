@@ -309,6 +309,8 @@ WorldMapFrame:Hide()
 ---------------------------------------------------------------------------
 -- the page: the banner, the XP column and line, the mark button, Ctrl-click
 ---------------------------------------------------------------------------
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowPage("dungeons")
 local B = NS.PageFrame("dungeons")
 assert(B.table:IsShown() and not B.art:IsShown(), "the cards first, the image in the detail view")

@@ -90,6 +90,16 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 3, DECISIONS D-186. Der Kopf des Modells mit Name, Stufe und der Spezialisierung als Auswahl, die Plätze mit Qualitätsrand und das "+" neben einem Platz ohne Verzauberung gab es schon (F-149, D-80); neu sind die Liste aller Plätze und "BiS". Gemerkt in `settings.bis.slotFilter`.
 - Notiz: Die Reihe mit einem Symbol je Platz über der Liste (2.122.0) ist seit D-190 weg; dort stehen die Klassen-Wappen (F-257), "Alle Plätze" am rechten Ende.
 
+### F-265 Dungeon-Karten, Dungeon-Auswahl und Währungen der Dungeons
+- Version: -
+- Status: geplant
+- Prüfung: Wenn du Dungeons & Raids > Dungeons öffnest, dann siehst du Bildkarten mit Name, Stufe, offenen Quests ("! N" unten rechts) und, wo einer nötig ist, dem Schlüsselsymbol oben rechts; "Tabelle" oben rechts bringt die Tabelle zurück, "Karten" die Karten.
+- Prüfung: Wenn du mit der Maus auf das Schlüsselsymbol von Dire Maul gehst, dann nennt der Tooltip den Schlüssel, was er öffnet, "Einer der Gruppe reicht." und grün "Du hast ihn." oder rot "Du hast ihn nicht." mit dem nächsten Schritt; ein Klick öffnet den Reiter Zugang.
+- Prüfung: Wenn du in der Dungeon-Ansicht das Auswahlfeld neben "< Alle Dungeons" klickst, dann öffnet sich eine Tafel mit den Spalten "Stufe 10 bis 30", "Stufe 31 bis 50", "Stufe 51 bis 60"; deine ist orange mit "deine Stufe", der offene Dungeon hervorgehoben, ein Klick wechselt den Dungeon.
+- Prüfung: Wenn du in einem Dungeon einen Angelaufenen Lorenhallreal (oder eine andere Währung) bekommst, dann trägt seine Karte oben links das Symbol, seine Zeile im Auswahlfeld ebenso, und die Tafel nennt ihn unten, auch nach `/reload`.
+- Prüfung: Wenn du in einem Dungeon eine Quest abgibst, die eine Währung gibt, dann kommt diese Währung nicht dazu.
+- Notiz: Spec `docs/specs/2026-12-04-dungeon-karten.md`, DECISIONS D-196. Die Tabelle bleibt (`settings.bis.dview` "table"). Gelernt wird nur, was Charaktere des Accounts selbst bekommen (`AmisiaDB.coins`), `build.py data` übernimmt es nach `tools/coin_obs.json` und in die Daten. Kein Hinweis auf Schlossknacken: die Daten sagen nicht sicher, welche Tür ein Schurke öffnet.
+
 ### F-251 Dungeons und Raids als ruhigere Tabelle: Zugang, Quests, "NEU", Größe in Farbe
 - Version: 2.122.0
 - Status: gebaut

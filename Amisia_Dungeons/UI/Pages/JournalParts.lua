@@ -394,6 +394,8 @@ local function keyQuests(k)
     local list = (faction == "Alliance" and k.questsA) or (faction == "Horde" and k.questsH) or k.quests
     return type(list) == "table" and list or {}
 end
+P.KeyQuests = keyQuests
+P.KEY_TEXT = ATEXT
 
 -- The rows of the keys: each key, then its steps; a step after an undone one is not to take yet.
 local function accessRows(dkey)

@@ -43,6 +43,8 @@ NS.Gear._reset()
 STUB.fire("PLAYER_EQUIPMENT_CHANGED")
 assert(NS.WishAdd(503))
 
+AmisiaDB.settings.bis = AmisiaDB.settings.bis or {}
+AmisiaDB.settings.bis.dview = "table"   -- the table (F-265: the cards are the start)
 NS.ShowGear("dungeons")
 local D = NS.PageFrame("dungeons")
 assert(NS.CurrentPage() == "dungeons" and D:IsShown(), "the dungeons page")

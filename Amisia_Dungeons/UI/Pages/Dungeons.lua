@@ -11,6 +11,11 @@
 -- marks, tooltips, clicks, menus and the cache are the gear page's (ns.GearPageKit). The state stays
 -- in settings.bis (dungeon, dsort, dpart); the view and the open quest path only in memory (the first
 -- open of a session shows the table, a /reload starts there again).
+-- F-265: the start shows the dungeons as picture cards by default (settings.bis.dview "table": the table):
+-- the picture, a wing's whole instance over its name, the level, the keys at the top right (their tooltip:
+-- what a key opens, have or the next step to it; a click opens the part Zugang), the open quests ("! N")
+-- at the bottom right, the currencies learned there (Gear/RunGains.lua) at the top left. The detail's head
+-- row has a picker of all dungeons in three level columns (the own one orange, the open one marked).
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -2086,6 +2091,7 @@ local CARD_TEXT = {
     questsLine = L["Quests: %d von %d erledigt, %d offen"],
     accessLine = { ok = L["Zugang: frei"], missing = L["Zugang: es fehlt %s"], unknown = L["Zugang: unbekannt"] },
     way = L["Wegpunkt zum Eingang"], wayTip = L["Setzt das Kartenziel auf den nächsten Eingang."],
+    coins = L["Hier gab es schon: %s"],
 }
 
 -- The territory of the zones (uiMapID) the factions hold; every other zone is contested. The client
@@ -2565,6 +2571,13 @@ local function addTableTip(e)
     local done, all, open = questCount(e.key)
     if all > 0 then GameTooltip:AddLine(CARD_TEXT.questsLine:format(done, all, open), 0.85, 0.85, 0.85) end
     if isNew(e.key) then GameTooltip:AddLine(CARD_TEXT.newTip, DT.NEW_TEXT[1], DT.NEW_TEXT[2], DT.NEW_TEXT[3]) end
+    -- the currencies gained there (F-265)
+    local coins = ns.RunGains and ns.RunGains.Coins and ns.RunGains.Coins(e.key) or {}
+    if #coins > 0 then
+        local names = {}
+        for _, c in ipairs(coins) do names[#names + 1] = c[2] or ("#" .. c[1]) end
+        GameTooltip:AddLine(CARD_TEXT.coins:format(table.concat(names, ", ")), 1, 0.82, 0, true)
+    end
     GameTooltip:Show()
 end
 
@@ -2720,6 +2733,10 @@ local function dungeonTexts(e, ctx)
     local badge = runBadge(e, false, true)
     if badge ~= "" then parts[#parts + 1] = badge end
     if ctx.recommended == e.key then parts[#parts + 1] = GREEN .. CARD_TEXT.tag .. "|r" end
+    -- the currencies gained there (F-265): their icons
+    for _, c in ipairs(ns.RunGains and ns.RunGains.Coins and ns.RunGains.Coins(e.key) or {}) do
+        parts[#parts + 1] = ("|T%s:12:12|t"):format(c[3] or "Interface\\Icons\\INV_Misc_Coin_01")
+    end
     -- the upgrades, the gain per run and the value stand in the row's tooltip (F-251)
     return name, table.concat(parts, " · "), e.fit == "high" or e.fit == "easy" or e.fit == "later"
 end
@@ -2728,6 +2745,560 @@ end
 local function levelGroup(e)
     local lo = math.floor((e.min or 0) / 10) * 10
     return "L" .. lo, CARD_TEXT.group:format(math.max(1, lo), lo + 9), lo
+end
+
+---------------------------------------------------------------------------
+-- The start as cards (F-265): every dungeon as a picture card (its keys, open quests and the currencies
+-- learned there), by level range; the dungeon picker of the detail's head row
+---------------------------------------------------------------------------
+local DC, DP = T.DCARD, T.DPICK
+local KTEXT = {
+    cards = L["Karten"], table = L["Tabelle"],
+    cardsTip = L["Die Dungeons als Bildkarten: Schlüssel oben rechts, offene Quests unten rechts."],
+    tableTip = L["Die Dungeons als Tabelle mit Gebiet, Zone und Wegpunkt."],
+    have = L["Du hast ihn."], missing = L["Du hast ihn nicht."],
+    one = L["Einer der Gruppe reicht."], each = L["Jeder braucht sie selbst."],
+    nextStep = L["Nächster Schritt: %s"], noSteps = L["Wie du ihn bekommst: Reiter Zugang."],
+    keyClick = L["Klick: Reiter Zugang mit allen Schritten."],
+    openQuests = L["%d offene Quests"], oneQuest = L["1 offene Quest"],
+    coins = L["Hier gab es schon: %s"],
+    coinsTip = L["Bekommen in diesem Dungeon (gelernt, sobald ein Charakter des Accounts sie dort bekam)."],
+    pick = L["Dungeon wählen"], pickTip = L["Alle Dungeons nach Stufe; deine Stufe ist orange. Klick: dieser Dungeon."],
+    range = L["Stufe %d bis %d"], yours = L["deine Stufe"],
+    legend = L["%s: hier schon bekommen"],
+}
+-- the parts of an instance of several dungeons (D-106), by the facts' English name
+local PART_NAME = { ["Scarlet Monastery"] = L["Scharlachrotes Kloster"], ["Blackrock Spire"] = L["Schwarzfelsspitze"] }
+
+-- The currencies of a dungeon (data and learned, F-265): { { id, name, icon } }.
+local function coinsOf(key)
+    return ns.RunGains and ns.RunGains.Coins and ns.RunGains.Coins(key) or {}
+end
+local COIN_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
+local function coinIcon(c) return c[3] or COIN_ICON end
+
+-- The small line over a wing's name (its whole instance, upper case) and the name under it.
+local function cardNames(e)
+    local f = ns.Runs.Fact(e.key)
+    local part = f and type(f.part) == "string" and f.part or nil
+    local name = e.name or e.key
+    if not part then return nil, name end
+    local whole, wing = name:match("^(.-):%s*(.+)$")
+    local label = whole or PART_NAME[part] or part
+    return label:upper(), f.wing and wing or name
+end
+
+-- The tooltip of key k on a card: its name, what it opens, who needs it, have or the next step to it.
+local function keyTip(owner, k)
+    local A = JP.KEY_TEXT
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(K.itemText(k.item))
+    local tail = table.concat({ A.need[k.need] or "", A.why[k.why] or "" }, " · "):gsub("^ · ", ""):gsub(" · $", "")
+    if tail ~= "" then GameTooltip:AddLine(tail, 0.85, 0.85, 0.85) end
+    GameTooltip:AddLine(k.why == "attune" and KTEXT.each or KTEXT.one, 0.85, 0.85, 0.85, true)
+    if JP.HasItem(k.item) then
+        GameTooltip:AddLine(KTEXT.have, 0.31, 0.82, 0.42)
+    else
+        GameTooltip:AddLine(KTEXT.missing, 1, 0.4, 0.4)
+        local Dn, nextTitle = ns.Dungeons, nil
+        for _, qid in ipairs(JP.KeyQuests(k)) do
+            local n = Dn.QuestNode(qid)
+            local st = n and Dn.QuestState(n) or "open"
+            if st ~= "done" and st ~= "gone" then
+                nextTitle = n and n.title or A.unknown:format(qid)
+                break
+            end
+        end
+        GameTooltip:AddLine(nextTitle and KTEXT.nextStep:format(nextTitle) or KTEXT.noSteps, 1, 1, 1, true)
+    end
+    GameTooltip:AddLine(KTEXT.keyClick, 0.56, 0.53, 0.64, true)
+    GameTooltip:Show()
+end
+
+local function coinsTip(owner, list)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    for _, c in ipairs(list) do GameTooltip:AddLine(("|T%s:14:14|t %s"):format(coinIcon(c), c[2] or ("#" .. c[1])), 1, 0.82, 0) end
+    GameTooltip:AddLine(KTEXT.coinsTip, 0.85, 0.85, 0.85, true)
+    GameTooltip:Show()
+end
+
+-- A plaque (a dark ground, a thin edge, a word) on frame parent in the colours of T.DTABLE's kind
+-- (NEW/DAY) or of the quest mark (QUEST).
+local function newPlaque(parent, h)
+    local b = CreateFrame("Frame", nil, parent)
+    b:SetHeight(h)
+    b.bg = W.Flat(b, 0, 0, 0, 0)
+    b.edges = W.Border(b, 0, 0, 0, 0)
+    b.text = W.Text(b, T.FONT.text)
+    b.text:SetPoint("CENTER", 0, 0)
+    b:Hide()
+    return b
+end
+local function fillPlaque(b, text, bg, edge, tc, pad)
+    b.bg:SetColorTexture(bg[1], bg[2], bg[3], bg[4])
+    W.SetBorderColor(b.edges, edge[1], edge[2], edge[3], edge[4])
+    b.text:SetText(text)
+    b.text:SetTextColor(tc[1], tc[2], tc[3])
+    b:SetWidth((b.text:GetStringWidth() or 20) + 2 * pad)
+    b:Show()
+end
+
+local function newDungeonCard(V)
+    local c = CreateFrame("Button", nil, V.child)
+    c:SetHeight(DC.H)
+    W.Flat(c, 0.06, 0.05, 0.08, 1, "BACKGROUND")
+    c.art = c:CreateTexture(nil, "BACKGROUND", nil, 1)
+    c.art:SetAllPoints()
+    c.top = c:CreateTexture(nil, "BORDER")
+    c.top:SetColorTexture(DC.TOP_SHADE[1], DC.TOP_SHADE[2], DC.TOP_SHADE[3], DC.TOP_SHADE[4])
+    c.top:SetPoint("TOPLEFT")
+    c.top:SetPoint("TOPRIGHT")
+    c.top:SetHeight(DC.KEY + 2 * DC.PAD)
+    c.shade = c:CreateTexture(nil, "BORDER")
+    c.shade:SetColorTexture(DC.SHADE[1], DC.SHADE[2], DC.SHADE[3], DC.SHADE[4])
+    c.shade:SetPoint("BOTTOMLEFT")
+    c.shade:SetPoint("BOTTOMRIGHT")
+    c.shade:SetHeight(DC.BOTTOM_H)
+    c.edges = W.Border(c, W.GOLD[1], W.GOLD[2], W.GOLD[3], DT.EDGE)
+    local hl = c:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.08)
+    c.level = W.Text(c, T.FONT.text)
+    c.level:SetPoint("BOTTOMLEFT", DC.PAD, DC.PAD)
+    c.level:SetJustifyH("LEFT")
+    c.name = W.Text(c, T.FONT.title)
+    c.name:SetPoint("BOTTOMLEFT", c.level, "TOPLEFT", 0, 2)
+    c.name:SetJustifyH("LEFT")
+    c.label = W.Text(c, T.FONT.hint)
+    c.label:SetPoint("BOTTOMLEFT", c.name, "TOPLEFT", 0, 1)
+    c.label:SetJustifyH("LEFT")
+    c.label:SetTextColor(DC.LABEL[1], DC.LABEL[2], DC.LABEL[3])
+    c.quest = newPlaque(c, DC.QUEST_H)
+    c.quest:SetPoint("BOTTOMRIGHT", -DC.PAD, DC.PAD)
+    c.quest:EnableMouse(true)
+    c.quest:SetScript("OnEnter", function(self)
+        local n = self:GetParent().openN or 0
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(n == 1 and KTEXT.oneQuest or KTEXT.openQuests:format(n), 1, 0.82, 0)
+        GameTooltip:Show()
+    end)
+    c.quest:SetScript("OnLeave", hideTip)
+    c.badges = { newPlaque(c, DT.BADGE_H), newPlaque(c, DT.BADGE_H) }
+    c.keys = {}
+    for i = 1, 3 do
+        local k = CreateFrame("Button", nil, c)
+        k:SetSize(DC.KEY, DC.KEY)
+        k:SetPoint("TOPRIGHT", -(DC.PAD + (i - 1) * (DC.KEY + DC.KEY_GAP)), -DC.PAD)
+        k.icon = k:CreateTexture(nil, "ARTWORK")
+        k.icon:SetAllPoints()
+        k.edges = W.Border(k, 0, 0, 0, 1)
+        k:SetScript("OnEnter", function(self) if self.k then keyTip(self, self.k) end end)
+        k:SetScript("OnLeave", hideTip)
+        k:SetScript("OnClick", function(self)
+            local e = self:GetParent().item
+            if e then ns.ShowDungeon(e.key, "access") end
+        end)
+        k:Hide()
+        c.keys[i] = k
+    end
+    c.coinFrame = CreateFrame("Frame", nil, c)
+    c.coinFrame:SetPoint("TOPLEFT", DC.PAD, -DC.PAD)
+    c.coinFrame:SetSize(DC.COIN, DC.COIN)
+    c.coinFrame:EnableMouse(true)
+    c.coinFrame:SetScript("OnEnter", function(self) if self.list then coinsTip(self, self.list) end end)
+    c.coinFrame:SetScript("OnLeave", hideTip)
+    c.coins = {}
+    for i = 1, 3 do
+        local t = c.coinFrame:CreateTexture(nil, "ARTWORK")
+        t:SetSize(DC.COIN, DC.COIN)
+        t:SetPoint("LEFT", (i - 1) * (DC.COIN + 2), 0)
+        c.coins[i] = t
+    end
+    c.coinEdges = W.Border(c.coinFrame, DC.COIN_GLOW[1], DC.COIN_GLOW[2], DC.COIN_GLOW[3], DC.COIN_GLOW[4])
+    c:SetScript("OnClick", function(self) if self.item and V.pick then V.pick(self.item) end end)
+    c:SetScript("OnEnter", function(self)
+        dungeonTip(self)
+        addTableTip(self.item)
+    end)
+    c:SetScript("OnLeave", hideTip)
+    return c
+end
+
+-- Fills card c (cw wide) with dungeon e; ctx: here, hereSet, chosen, recommended (as the table's).
+local function fillDungeonCard(c, e, cw, ctx)
+    c.item = e
+    c:SetWidth(cw)
+    local Dn = ns.Dungeons
+    local fid, kind = Dn.Art(e.key)
+    if fid then
+        c.art:SetTexture(fid)
+        c.art:SetTexCoord(Dn.ArtCoords(kind, cw, DC.H))
+        c.art:Show()
+    else
+        c.art:Hide()
+    end
+    local dim = e.fit == "high" or e.fit == "easy" or e.fit == "later"
+    c.art:SetDesaturated(dim and true or false)
+    local label, name = cardNames(e)
+    c.label:SetText(label or "")
+    c.label:SetShown(label ~= nil)
+    c.name:SetText((e.rank and (e.rank .. ". ") or "") .. name)
+    if dim then c.name:SetTextColor(0.7, 0.67, 0.78) else c.name:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3]) end
+    local line = levelText(e)
+    if ctx.here == e.key or (ctx.hereSet and ctx.hereSet[e.key]) then line = line .. "  " .. GREEN .. CARD_TEXT.here .. "|r"
+    elseif ctx.recommended == e.key then line = line .. "  " .. GREEN .. CARD_TEXT.tag .. "|r" end
+    local badge = runBadge(e, false, true)
+    if badge ~= "" then line = line .. "  " .. badge end
+    c.level:SetText(line)
+    local textW = cw - 2 * DC.PAD
+    -- the keys at the top right (grey while missing)
+    local keys = JP.Keys(e.key) or {}
+    for i, kb in ipairs(c.keys) do
+        local k = keys[i]
+        if type(k) == "table" and tonumber(k.item) then
+            kb.k = k
+            local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(k.item)
+            kb.icon:SetTexture(icon or QUESTION)
+            local have = JP.HasItem(k.item)
+            kb.icon:SetDesaturated(not have)
+            local col = have and DT.HERE or (k.need == "optional" and { 0.5, 0.5, 0.5 } or { 0.9, 0.3, 0.3 })
+            W.SetBorderColor(kb.edges, col[1], col[2], col[3], 0.9)
+            kb:Show()
+        else
+            kb.k = nil
+            kb:Hide()
+        end
+    end
+    -- the currencies at the top left, then the plaques
+    local coins = coinsOf(e.key)
+    local x = DC.PAD
+    for i, t in ipairs(c.coins) do
+        local co = coins[i]
+        if co then t:SetTexture(coinIcon(co)); t:Show() else t:Hide() end
+    end
+    local nCoins = math.min(#coins, #c.coins)
+    c.coinFrame.list = coins
+    c.coinFrame:SetShown(nCoins > 0)
+    if nCoins > 0 then
+        c.coinFrame:SetWidth(nCoins * DC.COIN + (nCoins - 1) * 2)
+        x = x + nCoins * (DC.COIN + 2) + 2
+    end
+    for _, b in ipairs(c.badges) do b:Hide() end
+    for i, bx in ipairs(badgesOf(e)) do
+        local b = c.badges[i]
+        if b then
+            fillPlaque(b, bx[1], DT[bx[2] .. "_BG"], DT[bx[2] .. "_EDGE"], DT[bx[2] .. "_TEXT"], DT.BADGE_PAD)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", x, -DC.PAD - (DC.KEY - DT.BADGE_H) / 2)
+            x = x + b:GetWidth() + DT.BADGE_GAP
+        end
+    end
+    -- the open quests at the bottom right
+    local n = openQuests(e.key)
+    c.openN = n
+    if n > 0 then
+        fillPlaque(c.quest, "! " .. n, DC.QUEST_BG, DC.QUEST_EDGE, DC.QUEST_TEXT, DC.QUEST_PAD)
+        textW = textW - c.quest:GetWidth() - DC.PAD
+    else
+        c.quest:Hide()
+    end
+    for _, fs in ipairs({ c.level, c.name, c.label }) do fs:SetWidth(math.max(40, textW)) end
+    -- the instance stood in and the chosen one: the brighter frame (D-72)
+    local here = ctx.here ~= nil and (ctx.here == e.key or (ctx.hereSet ~= nil and ctx.hereSet[e.key] == true))
+    local a = here and 1 or ctx.chosen == e.key and 0.95 or DT.EDGE
+    W.SetBorderColor(c.edges, W.GOLD[1], W.GOLD[2], W.GOLD[3], a)
+    c:Show()
+end
+
+-- A level range's head over its cards: its name in gold, the count at the right.
+local function newCardHead(V)
+    local h = CreateFrame("Frame", nil, V.child)
+    h:SetHeight(DC.HEAD_H - 4)
+    W.Flat(h, DT.GROUP_BG[1], DT.GROUP_BG[2], DT.GROUP_BG[3], DT.GROUP_BG[4])
+    h.text = W.Text(h, T.FONT.title)
+    h.text:SetPoint("LEFT", T.LAYOUT.TEXT_X, 0)
+    h.count = W.Text(h, T.FONT.text)
+    h.count:SetPoint("RIGHT", -T.LAYOUT.TEXT_X, 0)
+    return h
+end
+
+-- The cards on page B from top down to the page's bottom: a scroll frame of them, following the window's
+-- width. ctx: pick(e), group(e) -> key, label, rank (levelGroup), countText(n), grouped().
+-- V:SetEntries(list, chosen, recommended) shows them; V:ShowKey(key) scrolls that card into view.
+local function buildCards(B, top, ctx)
+    local V = CreateFrame("ScrollFrame", nil, B)
+    V:SetPoint("TOPLEFT", 0, top)
+    V:SetPoint("BOTTOMRIGHT", -T.SCROLL_ROOM, B:Bottom())
+    V.child = CreateFrame("Frame", nil, V)
+    V.child:SetSize(T.PAGE_W - T.SCROLL_ROOM, 10)
+    V:SetScrollChild(V.child)
+    W.Scroll(V, B)
+    V.layoutRole = "list"
+    V.cards, V.heads, V.pick, V.at = {}, {}, ctx.pick, {}
+    function V:Layout()
+        local w = (T.PAGE_W_NOW or T.PAGE_W) - T.SCROLL_ROOM
+        self.child:SetWidth(w)
+        local cols = math.max(1, math.min(DC.COLS_MAX, math.floor((w + DC.GAP) / (DC.MIN_W + DC.GAP))))
+        local cw = math.floor((w - (cols - 1) * DC.GAP) / cols)
+        local sections = {}
+        if ctx.grouped() then
+            local byKey = {}
+            for _, e in ipairs(self.entries or {}) do
+                local gk, label, rank = ctx.group(e)
+                local s = byKey[gk]
+                if not s then
+                    s = { label = label, rank = rank or 0, list = {} }
+                    byKey[gk] = s
+                    sections[#sections + 1] = s
+                end
+                s.list[#s.list + 1] = e
+            end
+            table.sort(sections, function(a, b) return a.rank < b.rank end)
+        else
+            sections[1] = { list = self.entries or {} }
+        end
+        local y, nCard, nHead = 0, 0, 0
+        self.at = {}
+        for _, s in ipairs(sections) do
+            if s.label then
+                nHead = nHead + 1
+                local h = self.heads[nHead] or newCardHead(self)
+                self.heads[nHead] = h
+                h.text:SetText(s.label)
+                h.count:SetText(ctx.countText(#s.list))
+                h:ClearAllPoints()
+                h:SetPoint("TOPLEFT", self.child, "TOPLEFT", 0, y)
+                h:SetPoint("TOPRIGHT", self.child, "TOPRIGHT", 0, y)
+                h:Show()
+                y = y - DC.HEAD_H
+            end
+            local items = {}
+            for _, e in ipairs(s.list) do
+                nCard = nCard + 1
+                local c = self.cards[nCard] or newDungeonCard(self)
+                self.cards[nCard] = c
+                fillDungeonCard(c, e, cw, ctx)
+                items[#items + 1] = c
+                self.at[e.key] = y - math.floor((#items - 1) / cols) * (DC.H + DC.GAP)
+            end
+            if #items > 0 then y = W.Grid(self.child, items, cols, DC.GAP, DC.GAP, 0, y) - DC.GAP end
+        end
+        for i = nCard + 1, #self.cards do self.cards[i]:Hide() end
+        for i = nHead + 1, #self.heads do self.heads[i]:Hide() end
+        self.child:SetHeight(math.max(10, -y))
+        if self.UpdateScrollChildRect then self:UpdateScrollChildRect() end
+    end
+    function V:SetEntries(list, chosen, recommended)
+        ctx.chosen, ctx.recommended = chosen, recommended
+        self.entries = list or {}
+        self:Layout()
+    end
+    function V:ShowKey(key)
+        local y = key and self.at[key]
+        if not y then return end
+        local range = self:GetVerticalScrollRange() or 0
+        local now = self:GetVerticalScroll() or 0
+        local h = self:GetHeight() or 0
+        if -y < now or -y + DC.H > now + h then self:SetVerticalScroll(math.max(0, math.min(range, -y - DC.GAP))) end
+    end
+    W.FollowWidth(V, function() if V:IsShown() then V:Layout() end end)
+    V:Hide()
+    return V
+end
+
+-- The level column of a dungeon in the picker (T.DPICK.RANGES by its lowest level).
+local function pickColumn(e)
+    local lo = e.min or 0
+    for i, r in ipairs(DP.RANGES) do
+        if lo <= r[2] then return i end
+    end
+    return #DP.RANGES
+end
+
+-- The picker's panel: three columns of the dungeons by level, the own one orange, the open one marked; the
+-- currencies learned under them. Built once, shown under field f.
+local pickPanel
+local function buildPickPanel()
+    local P = CreateFrame("Frame", "AmisiaDungeonPick", UIParent)
+    P:SetFrameStrata("FULLSCREEN_DIALOG")
+    P:SetToplevel(true)
+    P:SetClampedToScreen(true)
+    P:EnableMouse(true)
+    W.Flat(P, W.BG[1], W.BG[2], W.BG[3], 0.97)
+    W.Border(P, W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.6)
+    if UISpecialFrames then tinsert(UISpecialFrames, "AmisiaDungeonPick") end
+    P.cols, P.rows = {}, {}
+    for i = 1, DP.COLS do
+        local col = CreateFrame("Frame", nil, P)
+        col:SetWidth(DP.COL_W)
+        col:SetPoint("TOPLEFT", DP.PAD + (i - 1) * (DP.COL_W + DP.GAP), -DP.PAD)
+        col.bg = W.Flat(col, DP.ORANGE_BG[1], DP.ORANGE_BG[2], DP.ORANGE_BG[3], DP.ORANGE_BG[4])
+        col.head = W.Text(col, T.FONT.title)
+        col.head:SetPoint("TOPLEFT", T.LAYOUT.TEXT_X, -4)
+        col.tag = W.Text(col, T.FONT.text)
+        col.tag:SetPoint("TOPLEFT", T.LAYOUT.TEXT_X, -19)
+        col.tag:SetText(KTEXT.yours)
+        col.tag:SetTextColor(DP.ORANGE[1], DP.ORANGE[2], DP.ORANGE[3])
+        P.cols[i] = col
+    end
+    P.legend = W.Text(P, T.FONT.text)
+    P.legend:SetPoint("BOTTOMLEFT", DP.PAD + T.LAYOUT.TEXT_X, DP.PAD)
+    P.legend:SetJustifyH("LEFT")
+    local function newRow()
+        local r = CreateFrame("Button", nil, P)
+        r:SetSize(DP.COL_W, DP.ROW_H)
+        r.ground = W.Flat(r, DP.CHOSEN[1], DP.CHOSEN[2], DP.CHOSEN[3], DP.CHOSEN[4])
+        local hl = r:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        hl:SetBlendMode("ADD")
+        r.art = r:CreateTexture(nil, "ARTWORK")
+        r.art:SetSize(DP.ART_W, DP.ART_H)
+        r.art:SetPoint("LEFT", 4, 0)
+        r.level = W.Text(r, T.FONT.text)
+        r.level:SetPoint("RIGHT", -T.LAYOUT.TEXT_X, 0)
+        r.level:SetJustifyH("RIGHT")
+        r.coin = r:CreateTexture(nil, "ARTWORK")
+        r.coin:SetSize(DP.COIN, DP.COIN)
+        r.name = W.Text(r, T.FONT.text)
+        r.name:SetPoint("LEFT", DP.ART_W + 10, 0)
+        r.name:SetJustifyH("LEFT")
+        r:SetScript("OnClick", function(self)
+            P:Hide()
+            if self.item and P.onPick then P.onPick(self.item) end
+        end)
+        r:SetScript("OnEnter", function(self)
+            dungeonTip(self)
+            addTableTip(self.item)
+        end)
+        r:SetScript("OnLeave", hideTip)
+        return r
+    end
+    -- the dungeons of list in their columns; chosen the open one's key
+    function P:Fill(list, chosen)
+        local level = UnitLevel and tonumber(ns.Plain(UnitLevel("player"))) or 0
+        local byCol = {}
+        for i = 1, DP.COLS do byCol[i] = {} end
+        for _, e in ipairs(list) do
+            local i = pickColumn(e)
+            byCol[i][#byCol[i] + 1] = e
+        end
+        local n, most = 0, 0
+        local coinsAll, coinSeen = {}, {}
+        for i, col in ipairs(self.cols) do
+            local r0 = DP.RANGES[i]
+            local mine = level >= r0[1] and (level <= r0[2] or i == DP.COLS)
+            col.head:SetText(KTEXT.range:format(r0[1], r0[2]))
+            if mine then col.head:SetTextColor(DP.ORANGE[1], DP.ORANGE[2], DP.ORANGE[3]) else col.head:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3]) end
+            col.tag:SetShown(mine)
+            col.bg:SetShown(mine)
+            local items = byCol[i]
+            table.sort(items, function(a, b)
+                if (a.min or 0) ~= (b.min or 0) then return (a.min or 0) < (b.min or 0) end
+                return (a.name or "") < (b.name or "")
+            end)
+            most = math.max(most, #items)
+            for j, e in ipairs(items) do
+                n = n + 1
+                local r = self.rows[n] or newRow()
+                self.rows[n] = r
+                r.item = e
+                r:ClearAllPoints()
+                r:SetPoint("TOPLEFT", col, "TOPLEFT", 0, -DP.HEAD_H - (j - 1) * DP.ROW_H)
+                local Dn = ns.Dungeons
+                local fid, kind = Dn.Art(e.key)
+                if fid then
+                    r.art:SetTexture(fid)
+                    r.art:SetTexCoord(Dn.ArtCoords(kind, DP.ART_W, DP.ART_H))
+                    r.art:Show()
+                else
+                    r.art:Hide()
+                end
+                r.level:SetText(levelText(e))
+                local coins = coinsOf(e.key)
+                for _, c in ipairs(coins) do
+                    if not coinSeen[c[1]] then
+                        coinSeen[c[1]] = true
+                        coinsAll[#coinsAll + 1] = c
+                    end
+                end
+                local room = DP.COL_W - DP.ART_W - 10 - (r.level:GetStringWidth() or 30) - T.LAYOUT.TEXT_X - 6
+                if coins[1] then
+                    r.coin:SetTexture(coinIcon(coins[1]))
+                    r.coin:Show()
+                    room = room - DP.COIN - 4
+                else
+                    r.coin:Hide()
+                end
+                r.name:SetText(e.name or e.key)
+                r.name:SetWidth(math.max(40, math.min(room, (r.name:GetStringWidth() or 0) + 2)))
+                r.coin:ClearAllPoints()
+                r.coin:SetPoint("LEFT", r.name, "RIGHT", 4, 0)
+                local on = e.key == chosen
+                r.ground:SetShown(on)
+                if on then r.name:SetTextColor(1, 1, 1) else r.name:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3]) end
+                r:Show()
+            end
+        end
+        for i = n + 1, #self.rows do self.rows[i]:Hide() end
+        local colH = DP.HEAD_H + most * DP.ROW_H
+        for _, col in ipairs(self.cols) do col:SetHeight(colH) end
+        local parts = {}
+        for i = 1, math.min(3, #coinsAll) do
+            local c = coinsAll[i]
+            parts[#parts + 1] = ("|T%s:14:14|t %s"):format(coinIcon(c), KTEXT.legend:format(c[2] or ("#" .. c[1])))
+        end
+        self.legend:SetText(table.concat(parts, "   "))
+        self.legend:SetShown(#parts > 0)
+        self:SetSize(2 * DP.PAD + DP.COLS * DP.COL_W + (DP.COLS - 1) * DP.GAP,
+            2 * DP.PAD + colH + (#parts > 0 and DP.LEGEND_H or 0))
+    end
+    -- closes when the field it hangs on hides, or when the mouse stays away from both for two seconds
+    P:SetScript("OnUpdate", ns.Perf.Wrap("OnUpdate DungeonPick", function(self, elapsed)
+        local f = self.owner
+        if f and not f:IsVisible() then self:Hide() return end
+        if self:IsMouseOver() or (f and f:IsMouseOver()) then
+            self.away = 0
+        else
+            self.away = (self.away or 0) + (elapsed or 0)
+            if self.away > 2 then self:Hide() end
+        end
+    end))
+    P:SetScript("OnHide", function(self) if self.owner and self.owner.arrow then self.owner.arrow:UpdateArrow() end end)
+    P:Hide()
+    return P
+end
+
+-- The picker field on page B: the open dungeon's name and level, a click opens the panel (again: closes it).
+-- onPick(e) when a dungeon is chosen; list() the dungeons, chosen() the open one's key.
+local function buildPick(B, onPick, list, chosen)
+    local f = W.Picker(B, DP.FIELD_W)
+    f:SetScript("OnClick", function(self)
+        pickPanel = pickPanel or buildPickPanel()
+        local P = pickPanel
+        if P:IsShown() and P.owner == self then
+            P:Hide()
+            return
+        end
+        P.owner, P.onPick, P.away = self, onPick, 0
+        P:Fill(list(), chosen())
+        P:ClearAllPoints()
+        P:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+        -- a main window of the panel's strata: above its frame (as W.Menu)
+        local top = self
+        while top:GetParent() and top:GetParent() ~= UIParent do top = top:GetParent() end
+        if top ~= self and top.GetFrameStrata and top:GetFrameStrata() == "FULLSCREEN_DIALOG" then
+            P:SetFrameLevel(math.min(9000, (top:GetFrameLevel() or 1) + 520))
+        end
+        P:Show()
+        self.arrow:UpdateArrow()
+    end)
+    f.arrow.isOpen = function() return pickPanel ~= nil and pickPanel:IsShown() and pickPanel.owner == f end
+    W.Tooltip(f, KTEXT.pick, KTEXT.pickTip)
+    function f:SetDungeon(e)
+        self.label:SetText(e and ((e.name or e.key) .. "  " .. levelText(e)) or "")
+    end
+    return f
 end
 
 -- The view of the page: "start" (the cards) until a card is clicked or a dungeon is asked for, then
@@ -2741,11 +3312,11 @@ local function placeHead(B, mode)
     if B.headView == mode then return end
     B.headView = mode
     if mode == "detail" then
-        B:Place(1, { B.back, B.spec }, { B.barLink })
+        B:Place(1, { B.back, B.pick, B.spec }, { B.barLink })
     elseif mode == "journal" then
         B:Place(1, { B.spec }, {})
     else
-        B:Place(1, { B.spec }, B.sortRow)
+        B:Place(1, { B.spec }, B.headRight)
     end
 end
 
@@ -2799,6 +3370,26 @@ local function create(parent)
     -- the spec, the order chips at the right edge (in the order of sortDefs); the recommendation
     -- under them, as wide as the page
     B.sortRow = sortRow
+    -- the start as cards or as the table (F-265, settings.bis.dview), right of the order tabs
+    B.viewTabs = {}
+    B.headRight = {}
+    for _, x in ipairs(sortRow) do B.headRight[#B.headRight + 1] = x end
+    for i, d in ipairs({ { "cards", KTEXT.cards, KTEXT.cardsTip }, { "table", KTEXT.table, KTEXT.tableTip } }) do
+        local tab = W.Tab(B, d[2], function()
+            state().dview = d[1] == "table" and "table" or nil
+            ns.Refresh()
+        end)
+        W.Tooltip(tab, d[2], d[3])
+        B.viewTabs[d[1]] = tab
+        B.headRight[#B.headRight + 1] = i == 1 and { tab, gap = 3 * T.TAB_GAP } or tab
+    end
+    -- the detail's picker of all dungeons (F-265)
+    B.pick = buildPick(B, function(e)
+        state().dungeon = e.key
+        view = "detail"
+        B.pathFor = nil
+        ns.Refresh()
+    end, function() return ns.DungeonList() end, function() return B.chosen end)
     placeHead(B, "start")
     -- the search, the choice and "Wo bin ich" over the recommendation (D-72)
     buildFilter(B, 2, { quests = true, here = function(key) ns.ShowDungeon(key) end })
@@ -2850,6 +3441,8 @@ local function create(parent)
         } }
     B.table = buildTable(B, B.top, tctx)
     B.emptyGrid = B:Empty(nil, B.table)
+    -- the cards where the table is (F-265)
+    B.cards = buildCards(B, B.top, tctx)
     -- the detail: the image right under the head row, the bosses' or quests' header under it, then
     -- their list down to the page's bottom
     local G = T.LAYOUT
@@ -2941,7 +3534,7 @@ local function create(parent)
     -- the parts of the start and of the detail view; the quest journal covers them all (planParts)
     B.startParts = { B.next, B.why, B.table, B.table.head }
     for _, f in ipairs(B.filterParts) do B.startParts[#B.startParts + 1] = f end
-    B.detailParts = { B.back, B.art, B.header, B.way, B.detail }
+    B.detailParts = { B.back, B.pick, B.art, B.header, B.way, B.detail }
     for _, k in ipairs(B.partKeys) do B.detailParts[#B.detailParts + 1] = B.parts[k] end
     -- shown by the part (refresh): the run's parts, the bosses, the map and the keys
     B.planParts = { B.emptyGrid, B.runBar, B.resetRun, B.bossView, B.mapView, B.accessView, B.timesView, B.clearTimes, B.noteView,
@@ -2949,6 +3542,8 @@ local function create(parent)
     for _, f in ipairs(B.startParts) do B.planParts[#B.planParts + 1] = f end
     for _, f in ipairs(B.detailParts) do B.planParts[#B.planParts + 1] = f end
     for _, chip in ipairs(sortRow) do B.planParts[#B.planParts + 1] = chip end
+    B.planParts[#B.planParts + 1] = B.cards
+    for _, tab in pairs(B.viewTabs) do B.planParts[#B.planParts + 1] = tab end
     return B
 end
 
@@ -3000,12 +3595,19 @@ local function refresh(B)
     B.chosen = e and e.key or nil
     hereCtx(B.table.ctx)
     local filtered = applyFilter(B, shown, true)
-    B.table:SetEntries(filtered, B.chosen, nextE and nextE.key or nil)
+    local cards = state().dview ~= "table"
+    if cards then
+        B.cards:SetEntries(filtered, B.chosen, nextE and nextE.key or nil)
+    else
+        B.table:SetEntries(filtered, B.chosen, nextE and nextE.key or nil)
+    end
     if e and not e.computed then e = ns.DungeonInfo(e.key) or e end
     B.entry = e
     local detail = view == "detail" and e ~= nil
     -- back on the start: the chosen row in view
-    if not detail and B.wasDetail and B.chosen then B.table:RowOf(B.chosen) end
+    if not detail and B.wasDetail and B.chosen then
+        if cards then B.cards:ShowKey(B.chosen) else B.table:RowOf(B.chosen) end
+    end
     B.wasDetail = detail
     if detail then fillArt(B, e) else B.art:Hide() end
     local part = JP.PartOf(B, e)
@@ -3060,7 +3662,16 @@ local function refresh(B)
         end
         if not detail then
             for _, chip in ipairs(B.sortRow) do chip:Show() end
+            for k, tab in pairs(B.viewTabs) do
+                tab:Show()
+                tab:SetOn((k == "cards") == cards)
+            end
+            B.table:SetShown(not cards)
+            B.table.head:SetShown(not cards)
+            B.cards:SetShown(cards)
             B.emptyGrid:SetShown(#filtered == 0 and #shown > 0)
+        else
+            B.pick:SetDungeon(e)
         end
         -- the part's view (D-72): the list, the map or the keys; the tabs (Zugang only with a key)
         if detail then
@@ -3163,7 +3774,10 @@ local function refresh(B)
         if e and e.computed and #B.bossView.list.items == 0 then hint = L["In diesem Dungeon gibt es nichts mehr für dich."] .. " " .. hint end
         hint = hint .. " " .. DTEXT.bossHint .. " " .. DTEXT.itemHint
     end
-    if not detail then
+    if not detail and cards then
+        hint = L["Klick auf eine Karte: Bild, Bosse, Beute und Quests des Dungeons. Oben rechts die Schlüssel (grau: fehlt; Maus darauf: wie du ihn bekommst), unten rechts die offenen Quests, oben links die Währungen, die es dort schon gab."] .. " " ..
+            L["Je Lauf: Zuwachs der Upgrades mal Dropchance, ohne Mitbewerber in der Gruppe. Wert: offene Dungeon-Quests plus zwei Läufe."]
+    elseif not detail then
         hint = L["Klick auf eine Zeile: Bild, Bosse, Beute und Quests des Dungeons. Klick auf einen Spaltenkopf: sortieren, auf einen Stufenbereich: auf- und zuklappen."] .. " " ..
             L["Je Lauf: Zuwachs der Upgrades mal Dropchance, ohne Mitbewerber in der Gruppe. Wert: offene Dungeon-Quests plus zwei Läufe."]
     end
@@ -3250,6 +3864,11 @@ ns.Listen("DUNGEON_NOTES", function() if ns.RefreshSoon then ns.RefreshSoon() en
 ns.Listen("GROUP_QUESTS", function() if ns.RefreshSoon then ns.RefreshSoon() end end)
 -- a rare learned in the game (F-235, Gear/RunGains.lua): the boss lists are built anew with it
 ns.Listen("RUNTIMES", function(what)
+    -- a currency learned in a dungeon (F-265): its card and row show it
+    if what == "coin" then
+        if ns.RefreshSoon then ns.RefreshSoon() end
+        return
+    end
     if what ~= "learned" then return end
     cached().detail = nil
     if ns.RefreshSoon then ns.RefreshSoon() end
