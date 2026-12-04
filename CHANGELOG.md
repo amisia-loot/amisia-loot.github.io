@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.125.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.125.0) (2026-12-04)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.124.0...v2.125.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(dungeons): each raid gets its own picture in the raid list (F-259)
 
     Onyxia's Lair, Hyjal Summit and Barrow Deeps no longer share one dragon picture. A raid now shows the game's own

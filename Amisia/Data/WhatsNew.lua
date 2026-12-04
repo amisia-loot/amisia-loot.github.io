@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.124.0",
+version="2.125.0",
 versions={
+{"2.125.0",{
+{"F-259","Raidbilder: eigenes Bild je Raid","Each raid gets its own picture in the raid list","dungeons"},
+}},
 {"2.124.0",{
 {"F-258","Berufs-Abklingzeiten: Dedicated Study und fehlende Materialien","Dedicated Study and missing materials on the profession cooldowns","forever"},
 }},
@@ -24,12 +27,6 @@ versions={
 {"F-253","Quests als eigenes Modul \"Amisia: Quests\"","Quests are a module of their own, off by default","dungeons"},
 {"F-252","Ausrüstung übersichtlicher: alle Plätze nach Platz, \"BiS\"","Slot filter and a list of every slot in the gear planner","gear"},
 {"F-251","Dungeons und Raids als ruhigere Tabelle: Zugang, Quests, \"NEU\", Größe in Farbe","Calmer tables for Dungeons and Raids with access, quests and plaques","dungeons"},
-}},
-{"2.121.0",{
-{"F-250","Boss-Beute übersichtlicher: Stufe, Platz und Typ, Chance, Rezepte","Calmer boss loot with level, place and kind, chance and recipes","dungeons"},
-{"F-254","Neuer Lauf nach einem Zurücksetzen durch andere","A dungeon reset by someone else starts a new run","dungeons"},
-{"F-255","Selbsttest: Anzahl eines Gegenstands in den Taschen","The self-test compares the bag count of one item","all"},
-{"F-256","Eigene Gewichte: Skalen-Zeilen einfügen","Own weights also read bracketed scale lines","gear"},
 }},
 },
 }
