@@ -2961,8 +2961,8 @@ local function fillDungeonCard(c, e, cw, ctx)
             kb.icon:SetTexture(icon or QUESTION)
             local have = JP.HasItem(k.item)
             kb.icon:SetDesaturated(not have)
-            local col = have and DT.HERE or (k.need == "optional" and { 0.5, 0.5, 0.5 } or { 0.9, 0.3, 0.3 })
-            W.SetBorderColor(kb.edges, col[1], col[2], col[3], 0.9)
+            local edge = have and DT.HERE or (k.need == "optional" and { 0.5, 0.5, 0.5 } or { 0.9, 0.3, 0.3 })
+            W.SetBorderColor(kb.edges, edge[1], edge[2], edge[3], 0.9)
             kb:Show()
         else
             kb.k = nil
@@ -3119,33 +3119,33 @@ end
 -- currencies learned under them. Built once, shown under field f.
 local pickPanel
 local function buildPickPanel()
-    local P = CreateFrame("Frame", "AmisiaDungeonPick", UIParent)
-    P:SetFrameStrata("FULLSCREEN_DIALOG")
-    P:SetToplevel(true)
-    P:SetClampedToScreen(true)
-    P:EnableMouse(true)
-    W.Flat(P, W.BG[1], W.BG[2], W.BG[3], 0.97)
-    W.Border(P, W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.6)
+    local panel = CreateFrame("Frame", "AmisiaDungeonPick", UIParent)
+    panel:SetFrameStrata("FULLSCREEN_DIALOG")
+    panel:SetToplevel(true)
+    panel:SetClampedToScreen(true)
+    panel:EnableMouse(true)
+    W.Flat(panel, W.BG[1], W.BG[2], W.BG[3], 0.97)
+    W.Border(panel, W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.6)
     if UISpecialFrames then tinsert(UISpecialFrames, "AmisiaDungeonPick") end
-    P.cols, P.rows = {}, {}
+    panel.cols, panel.rows = {}, {}
     for i = 1, DP.COLS do
-        local col = CreateFrame("Frame", nil, P)
-        col:SetWidth(DP.COL_W)
-        col:SetPoint("TOPLEFT", DP.PAD + (i - 1) * (DP.COL_W + DP.GAP), -DP.PAD)
-        col.bg = W.Flat(col, DP.ORANGE_BG[1], DP.ORANGE_BG[2], DP.ORANGE_BG[3], DP.ORANGE_BG[4])
-        col.head = W.Text(col, T.FONT.title)
-        col.head:SetPoint("TOPLEFT", T.LAYOUT.TEXT_X, -4)
-        col.tag = W.Text(col, T.FONT.text)
-        col.tag:SetPoint("TOPLEFT", T.LAYOUT.TEXT_X, -19)
-        col.tag:SetText(KTEXT.yours)
-        col.tag:SetTextColor(DP.ORANGE[1], DP.ORANGE[2], DP.ORANGE[3])
-        P.cols[i] = col
+        local column = CreateFrame("Frame", nil, panel)
+        column:SetWidth(DP.COL_W)
+        column:SetPoint("TOPLEFT", DP.PAD + (i - 1) * (DP.COL_W + DP.GAP), -DP.PAD)
+        column.bg = W.Flat(column, DP.ORANGE_BG[1], DP.ORANGE_BG[2], DP.ORANGE_BG[3], DP.ORANGE_BG[4])
+        column.head = W.Text(column, T.FONT.title)
+        column.head:SetPoint("TOPLEFT", T.LAYOUT.TEXT_X, -4)
+        column.tag = W.Text(column, T.FONT.text)
+        column.tag:SetPoint("TOPLEFT", T.LAYOUT.TEXT_X, -19)
+        column.tag:SetText(KTEXT.yours)
+        column.tag:SetTextColor(DP.ORANGE[1], DP.ORANGE[2], DP.ORANGE[3])
+        panel.cols[i] = column
     end
-    P.legend = W.Text(P, T.FONT.text)
-    P.legend:SetPoint("BOTTOMLEFT", DP.PAD + T.LAYOUT.TEXT_X, DP.PAD)
-    P.legend:SetJustifyH("LEFT")
+    panel.legend = W.Text(panel, T.FONT.text)
+    panel.legend:SetPoint("BOTTOMLEFT", DP.PAD + T.LAYOUT.TEXT_X, DP.PAD)
+    panel.legend:SetJustifyH("LEFT")
     local function newRow()
-        local r = CreateFrame("Button", nil, P)
+        local r = CreateFrame("Button", nil, panel)
         r:SetSize(DP.COL_W, DP.ROW_H)
         r.ground = W.Flat(r, DP.CHOSEN[1], DP.CHOSEN[2], DP.CHOSEN[3], DP.CHOSEN[4])
         local hl = r:CreateTexture(nil, "HIGHLIGHT")
@@ -3164,8 +3164,8 @@ local function buildPickPanel()
         r.name:SetPoint("LEFT", DP.ART_W + 10, 0)
         r.name:SetJustifyH("LEFT")
         r:SetScript("OnClick", function(self)
-            P:Hide()
-            if self.item and P.onPick then P.onPick(self.item) end
+            panel:Hide()
+            if self.item and panel.onPick then panel.onPick(self.item) end
         end)
         r:SetScript("OnEnter", function(self)
             dungeonTip(self)
@@ -3175,7 +3175,7 @@ local function buildPickPanel()
         return r
     end
     -- the dungeons of list in their columns; chosen the open one's key
-    function P:Fill(list, chosen)
+    function panel:Fill(list, chosen)
         local level = UnitLevel and tonumber(ns.Plain(UnitLevel("player"))) or 0
         local byCol = {}
         for i = 1, DP.COLS do byCol[i] = {} end
@@ -3185,13 +3185,13 @@ local function buildPickPanel()
         end
         local n, most = 0, 0
         local coinsAll, coinSeen = {}, {}
-        for i, col in ipairs(self.cols) do
+        for i, column in ipairs(self.cols) do
             local r0 = DP.RANGES[i]
             local mine = level >= r0[1] and (level <= r0[2] or i == DP.COLS)
-            col.head:SetText(KTEXT.range:format(r0[1], r0[2]))
-            if mine then col.head:SetTextColor(DP.ORANGE[1], DP.ORANGE[2], DP.ORANGE[3]) else col.head:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3]) end
-            col.tag:SetShown(mine)
-            col.bg:SetShown(mine)
+            column.head:SetText(KTEXT.range:format(r0[1], r0[2]))
+            if mine then column.head:SetTextColor(DP.ORANGE[1], DP.ORANGE[2], DP.ORANGE[3]) else column.head:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3]) end
+            column.tag:SetShown(mine)
+            column.bg:SetShown(mine)
             local items = byCol[i]
             table.sort(items, function(a, b)
                 if (a.min or 0) ~= (b.min or 0) then return (a.min or 0) < (b.min or 0) end
@@ -3204,7 +3204,7 @@ local function buildPickPanel()
                 self.rows[n] = r
                 r.item = e
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", col, "TOPLEFT", 0, -DP.HEAD_H - (j - 1) * DP.ROW_H)
+                r:SetPoint("TOPLEFT", column, "TOPLEFT", 0, -DP.HEAD_H - (j - 1) * DP.ROW_H)
                 local Dn = ns.Dungeons
                 local fid, kind = Dn.Art(e.key)
                 if fid then
@@ -3242,7 +3242,7 @@ local function buildPickPanel()
         end
         for i = n + 1, #self.rows do self.rows[i]:Hide() end
         local colH = DP.HEAD_H + most * DP.ROW_H
-        for _, col in ipairs(self.cols) do col:SetHeight(colH) end
+        for _, column in ipairs(self.cols) do column:SetHeight(colH) end
         local parts = {}
         for i = 1, math.min(3, #coinsAll) do
             local c = coinsAll[i]
@@ -3254,7 +3254,7 @@ local function buildPickPanel()
             2 * DP.PAD + colH + (#parts > 0 and DP.LEGEND_H or 0))
     end
     -- closes when the field it hangs on hides, or when the mouse stays away from both for two seconds
-    P:SetScript("OnUpdate", ns.Perf.Wrap("OnUpdate DungeonPick", function(self, elapsed)
+    panel:SetScript("OnUpdate", ns.Perf.Wrap("OnUpdate DungeonPick", function(self, elapsed)
         local f = self.owner
         if f and not f:IsVisible() then self:Hide() return end
         if self:IsMouseOver() or (f and f:IsMouseOver()) then
@@ -3264,9 +3264,9 @@ local function buildPickPanel()
             if self.away > 2 then self:Hide() end
         end
     end))
-    P:SetScript("OnHide", function(self) if self.owner and self.owner.arrow then self.owner.arrow:UpdateArrow() end end)
-    P:Hide()
-    return P
+    panel:SetScript("OnHide", function(self) if self.owner and self.owner.arrow then self.owner.arrow:UpdateArrow() end end)
+    panel:Hide()
+    return panel
 end
 
 -- The picker field on page B: the open dungeon's name and level, a click opens the panel (again: closes it).
@@ -3275,22 +3275,22 @@ local function buildPick(B, onPick, list, chosen)
     local f = W.Picker(B, DP.FIELD_W)
     f:SetScript("OnClick", function(self)
         pickPanel = pickPanel or buildPickPanel()
-        local P = pickPanel
-        if P:IsShown() and P.owner == self then
-            P:Hide()
+        local panel = pickPanel
+        if panel:IsShown() and panel.owner == self then
+            panel:Hide()
             return
         end
-        P.owner, P.onPick, P.away = self, onPick, 0
-        P:Fill(list(), chosen())
-        P:ClearAllPoints()
-        P:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+        panel.owner, panel.onPick, panel.away = self, onPick, 0
+        panel:Fill(list(), chosen())
+        panel:ClearAllPoints()
+        panel:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
         -- a main window of the panel's strata: above its frame (as W.Menu)
         local top = self
         while top:GetParent() and top:GetParent() ~= UIParent do top = top:GetParent() end
         if top ~= self and top.GetFrameStrata and top:GetFrameStrata() == "FULLSCREEN_DIALOG" then
-            P:SetFrameLevel(math.min(9000, (top:GetFrameLevel() or 1) + 520))
+            panel:SetFrameLevel(math.min(9000, (top:GetFrameLevel() or 1) + 520))
         end
-        P:Show()
+        panel:Show()
         self.arrow:UpdateArrow()
     end)
     f.arrow.isOpen = function() return pickPanel ~= nil and pickPanel:IsShown() and pickPanel.owner == f end
