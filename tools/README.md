@@ -277,7 +277,7 @@ Five addon folders (F-202, D-130; F-228, D-158; F-253, D-187), each with its TOC
   `Locales/Locale.lua` with `enUS_core.lua`, `enUS_selftest.lua`, `enUS_raid*.lua` and `enUS_forever.lua`, plus
   `Media/` (every texture, also the modules') and `LICENSES/`; on Forever only (camelot lines): `Collect/` (item
   scan, collector, drops and their guild exchange, quest XP), `Gear/Gear.lua` (the item library), professions, mage
-  scrolls, layer, duels, the page tools, `UI/ItemKit.lua` and the `Data/*` several parts read.
+  scrolls, duels, the page tools, `UI/ItemKit.lua` and the `Data/*` several parts read.
 - `Amisia_Gear/`, the module "Amisia: Ausrüstung" (WoW Forever only): `Gear/` (module, BiS, play style, model,
   comparison, catalog, enchants, guild wishes, items without source), the gear and planner pages, doll and slot
   card under `UI/`, its `Data/*`, `Locales/enUS_gear.lua`.

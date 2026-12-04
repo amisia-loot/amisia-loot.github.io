@@ -37,13 +37,13 @@ local OUTSIDER_FOR = 60     -- seconds the data parts of a sender outside the gu
 -- seconds between two handled messages per sender; a new keeper's gathering (RQ with "G") apart, and a guild
 -- queue state with a battleground that popped, was joined or declined (QW with a P, J or L entry: QWP, F-227) apart,
 -- and a guild bank pull by whisper (BQ L/C/LC: BQL, F-238) apart from the question to the guild (BQ ? / ?C)
-local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 60, LV = 8, LQ = 15, SV = 8, KV = 8, KQ = 15, PV = 60, PVW = 60, PQ = 60, PH = 300, GQ = 30, MQ = 30, WS = 1, AQ = 30, XQ = 10, XA = 10, IQ = 300, RO = 30, RX = 10, QR = 10, YQ = 10, YI = 10, ZQ = 30, NV = 8, AC = 300, PC = 60, PB = 300, OQ = 300, EA = 10, EQ = 300, TQ = 30, QW = 10, QWP = 1, BQ = 10, BQL = 10 }
+local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 60, LV = 8, LQ = 15, SV = 8, KV = 8, KQ = 15, PV = 60, PVW = 60, PQ = 60, PH = 300, GQ = 30, MQ = 30, WS = 1, AQ = 30, XQ = 10, XA = 10, IQ = 300, RO = 30, RX = 10, QR = 10, NV = 8, AC = 300, PC = 60, PB = 300, OQ = 300, EA = 10, EQ = 300, TQ = 30, QW = 10, QWP = 1, BQ = 10, BQL = 10 }
 -- the same per first field: a drop question per week, a drop request per (first) bucket; a source
 -- question per kind, a source request per kind and bucket; a roll window answer and a bags-full note per round; a raid
 -- sign-up per night; the raid IDs of a character; a soft-reserve question per list (its import epoch);
 -- a feedback answer per report id; the group quest state per dungeon; a raid note question per note; a guild
 -- order's state per order id and revision, a crafter's step per order id
-local KEYED_GAP = { DQ = 60, DR = 60, CQ = 60, CR = 60, WA = 2, WF = 10, AN = 10, IV = 60, SQ = 5, FA = 5, QS = 3, NQ = 5, EJ = 5, ZA = 5, OA = 2, OT = 3 }
+local KEYED_GAP = { DQ = 60, DR = 60, CQ = 60, CR = 60, WA = 2, WF = 10, AN = 10, IV = 60, SQ = 5, FA = 5, QS = 3, NQ = 5, EJ = 5, OA = 2, OT = 3 }
 local KEYED_MAX = 64        -- keyed gaps remembered per sender before the old ones are cleared
 
 -- PARTY only in an own home party (D-97: the routes and points shared with a group of five; D-110: the
@@ -589,19 +589,6 @@ local VALID = {
         return #f >= 4 and dungeonKey(f[1]) and isNum(f[2], 1, 9) and isFlags(f[3], "T") and questStates(f[4])
     end,
     QR = function(f) return #f >= 2 and commaList(f[1], 4, dungeonKey) and isNum(f[2], 1, 9) end,
-    -- the layer change in the guild (Gear/LayerChange.lua, D-117): YQ <zone map> <zoneUID> <request id> asks the
-    -- guild; YA <request id> <zone map> <zoneUID> answers from another layer; YI <request id> <zone map>
-    -- <the host's zoneUID> asks that member for the invite
-    YQ = function(f) return #f >= 3 and isNum(f[1], 1, 999999) and isNum(f[2], 1, 4294967295) and isHex(f[3], 4) end,
-    YA = function(f) return #f >= 3 and isHex(f[1], 4) and isNum(f[2], 1, 999999) and isNum(f[3], 1, 4294967295) end,
-    YI = function(f) return #f >= 3 and isHex(f[1], 4) and isNum(f[2], 1, 999999) and isNum(f[3], 1, 4294967295) end,
-    -- the zone (F-216, D-141): ZQ <request id> <zone map> <zoneUID|0> whispered to a player of the zone outside the
-    -- guild; ZA <request id> <zone map> <zoneUID|0> <1 helps|0> the answer of every Amisia user there
-    ZQ = function(f) return #f >= 3 and isHex(f[1], 4) and isNum(f[2], 1, 999999) and (f[3] == "0" or isNum(f[3], 1, 4294967295)) end,
-    ZA = function(f)
-        return #f >= 4 and isHex(f[1], 4) and isNum(f[2], 1, 999999) and (f[3] == "0" or isNum(f[3], 1, 4294967295))
-            and (f[4] == "0" or f[4] == "1")
-    end,
     -- the guild characters (Core/GuildChars.lua, F-210, D-135): AC <main> <name:itemlevel|name:->... (1 to 10
     -- characters); a field out of its bounds drops the whole message
     AC = function(f)
@@ -1017,8 +1004,7 @@ end
 -- key is replaced), opts.jitter (random delay of 0 to n seconds before the first try), opts.low
 -- (lowest priority: goes only while nothing else waits, ttl default 120), opts.when (a function; the
 -- entry waits while it does not return true), opts.sent (a function called once the message went),
--- opts.anyone (a whisper to a name outside group and guild: only Feedback's FB and FA, D-61, and the layer's ZQ,
--- ZA and YI to players of the zone, D-141).
+-- opts.anyone (a whisper to a name outside group and guild: only Feedback's FB and FA, D-61).
 function ns.CommSend(kind, fields, chan, target, opts)
     if not available then return nil, L["Addon-Nachrichten sind nicht verfügbar."] end
     if kind == "BL" then return nil, L["Daten gehen über CommSendBlob."] end
@@ -1041,56 +1027,6 @@ function ns.CommCancel(key)
         end
     end
     return n
-end
-
--- A third prefix in plain text (D-145, F-220): the wire format of the other layer addon, spoken by
--- Gear/LayerForeign.lua alone. Registered here, so that Comm.lua stays the only file that registers and
--- sends; nothing of Amisia's envelope, queue or limits: the caller keeps its own throttle. Returns whether
--- the client took the prefix and its result (the layer self-test shows it; never listed by name in a report).
-local plain = {}
-function ns.CommPlainPrefix(prefix)
-    if type(prefix) ~= "string" or prefix == "" or #prefix > 16 or prefix == PREFIX_CTRL or prefix == PREFIX_DATA then return false end
-    if plain[prefix] ~= nil then return plain[prefix].ok, plain[prefix].result end
-    local info = _G.C_ChatInfo
-    local register = type(info) == "table" and info.RegisterAddonMessagePrefix
-    if type(register) ~= "function" or type(info.SendAddonMessage) ~= "function" then
-        plain[prefix] = { ok = false, result = "missing" }
-        return false, "missing"
-    end
-    local okCall, result = pcall(register, prefix)
-    result = okCall and ns.Plain(result) or result
-    local ok = okCall and (result == 0 or result == 1 or result == true)
-    plain[prefix] = { ok = ok, result = result }
-    return ok, result
-end
-
--- One whisper of plain text on a prefix of CommPlainPrefix: never in the chat lockdown, a battleground or
--- an arena, never to a name that just went offline, one line without codes. chan "GUILD" (F-221, D-146: the
--- answer to the other layer addon's guild line): to the own guild instead, target unused. Returns the client's
--- result (0 sent, 3 throttled, 4 refused for this chat type, 11 lockdown, ...) or nil and the reason.
-function ns.CommSendPlain(prefix, text, target, chan)
-    if not available or not (plain[prefix] and plain[prefix].ok) then return nil, "prefix" end
-    if type(text) ~= "string" or text == "" or #text > MAX_TEXT or text:find("[%c]") then return nil, "text" end
-    local guild = chan == "GUILD"
-    if guild then
-        if not inGuild() then return nil, "guild" end
-        target = nil
-    elseif chan ~= nil and chan ~= "WHISPER" then
-        return nil, "chan"
-    elseif type(target) ~= "string" or target == "" or gone(target) then
-        return nil, "target"
-    end
-    if lockedNow() then return 11 end
-    if inPvP() then return nil, "pvp" end
-    local okCall, result = pcall(C_ChatInfo.SendAddonMessage, prefix, text, guild and "GUILD" or "WHISPER", target)
-    if not okCall then return 9 end
-    result = ns.Plain(result)
-    if result == true or result == nil then result = 0 end
-    if result == 0 and not guild then
-        local k = nameKey(target)
-        if k then whisperedAt[k] = GetTime() end
-    end
-    return result
 end
 
 -- The blob counter starts from the clock, not at 1: receivers remember a finished set (art:key:seq
@@ -1473,7 +1409,7 @@ end
 -- again.
 ns.SYNC_SETTINGS = { key = "sync", label = L["Sync und Version"], order = 85, group = "amisia", pages = { "about", "versions" }, items = {
     { key = "sync.enabled", type = "toggle", label = L["Raid-Stand mit anderen Amisia-Clients abgleichen"], default = true,
-      tip = L["Nur Vergaben, Plus-Eins, Ersatzbank und Bosskills des laufenden Raids; die Lootleitung hält den Stand. Anmeldungen, Gildenbank, Layer und das übrige Teilen haben eigene Schalter."] },
+      tip = L["Nur Vergaben, Plus-Eins, Ersatzbank und Bosskills des laufenden Raids; die Lootleitung hält den Stand. Anmeldungen, Gildenbank und das übrige Teilen haben eigene Schalter."] },
     { key = "sync.debug", type = "toggle", label = L["Sync-Nachrichten im Chat (Fehlersuche)"], default = false, expert = true, tip = L["Schreibt jede Sync-Nachricht in den Chat. Nur zur Fehlersuche."] },
 } }
 ns.RegisterSettings(ns.SYNC_SETTINGS)

@@ -177,9 +177,8 @@ def test_two_prefixes_and_one_sender(comm):
             continue
         assert 'SendAddonMessage' not in text, f'{rel} sends addon messages past Comm.lua'
         assert 'RegisterAddonMessagePrefix' not in text, f'{rel} registers a prefix of its own'
-        # D-145: the third prefix in plain text, the other layer addon's, spoken by one file only
-        if rel != 'Gear/LayerForeign.lua':
-            assert 'CommSendPlain' not in text and 'CommPlainPrefix' not in text, f'{rel} speaks the other layer addon\'s format'
+        # D-195: the third prefix in plain text (D-145, the other layer addon's) went with the layer part
+        assert 'CommSendPlain' not in text and 'CommPlainPrefix' not in text, f'{rel} speaks the other layer addon\'s format'
 
 
 # ---------------------------------------------------------------- export
@@ -299,7 +298,7 @@ def test_the_module_map_has_every_toc_file(arch):
 # ---------------------------------------------------------------- decision guards
 # the Forever parts (D-57): exactly these files load on Forever only; tests/test_tbc_raid.lua loads the rest alone
 FOREVER_DIRS = ('Data/', 'Collect/', 'Gear/')
-FOREVER_FILES = {'Core/Duels.lua', 'Core/SelfTestLayer.lua', 'Raid/Handover.lua', 'UI/GearDoll.lua', 'UI/SlotCard.lua', 'UI/DuelInfo.lua',
+FOREVER_FILES = {'Core/Duels.lua', 'Raid/Handover.lua', 'UI/GearDoll.lua', 'UI/SlotCard.lua', 'UI/DuelInfo.lua',
                  'UI/ItemKit.lua'} | {
     f'UI/Pages/{p}.lua' for p in ('Gear', 'JournalParts', 'Dungeons', 'RaidJournal', 'Map', 'Professions', 'Quests', 'Talents',
                                   'MageScrolls', 'Duels', 'Tools', 'Export', 'Planner')}
@@ -613,11 +612,10 @@ OTHER_ADDONS = ('gargul', 'rclootcouncil', 'questie', 'atlasloot', 'oneforall', 
 
 # D-05, exception of 2026-11-14 (F-205, D-131): the folder names of the addons that show a dungeon's bosses
 # and time stand in one line of code, the list the dungeon bar looks for; nowhere else, no text, no comment.
-# D-145 (F-220): the other layer addon's prefix (also its folder name) in one constant line of Gear/LayerForeign.lua.
+# D-145's exception (the other layer addon's prefix in Gear/LayerForeign.lua) went with the layer part (D-195).
 NAMED_IN_CODE = {
     'fojji': ('Gear/DungeonBar.lua', 'local OTHER_DUNGEON_ADDONS = {'),
     'foreverdungeonjournal': ('Gear/DungeonBar.lua', 'local OTHER_DUNGEON_ADDONS = {'),
-    'layerswap': ('Gear/LayerForeign.lua', 'local OTHER_PREFIX = "'),
 }
 
 
@@ -675,14 +673,12 @@ def test_other_addons_are_not_named_in_the_addon():
 
 def test_the_named_exception_stays_narrow():
     assert set(NAMED_HERE) == {'gargul'}
-    assert set(NAMED_IN_CODE) == {'fojji', 'foreverdungeonjournal', 'layerswap'}
-    assert _named_where_allowed('Gear/LayerForeign.lua', 'local OTHER_PREFIX = "X"', 'layerswap')
-    assert not _named_where_allowed('Gear/LayerForeign.lua', '-- X', 'layerswap')
-    assert not _named_where_allowed('Gear/LayerChange.lua', 'local OTHER_PREFIX = "X"', 'layerswap')
-    # exactly one line names it, and no document either (D-05, D-145)
+    assert set(NAMED_IN_CODE) == {'fojji', 'foreverdungeonjournal'}
+    assert not _named_where_allowed('Gear/LayerForeign.lua', 'local OTHER_PREFIX = "X"', 'layerswap')
+    # no line names the other layer addon any more, and no document either (D-05, D-195)
     lines = [ln for rel, text in addon_files(exts=('.lua', '.toc', '.xml'), skip=('Data/',))
              for ln in text.splitlines() if 'layerswap' in ln.lower()]
-    assert len(lines) == 1, lines
+    assert not lines, lines
     for doc in (DECISIONS, os.path.join(ROOT, 'docs', 'ARCHITECTURE.md'), os.path.join(ROOT, 'docs', 'FEATURES.md'),
                 os.path.join(ROOT, 'CHANGELOG.md')):
         assert 'layerswap' not in read(doc).lower(), f'{doc} names the other layer addon'

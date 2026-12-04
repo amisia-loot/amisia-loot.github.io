@@ -52,11 +52,6 @@ local SIDE_WINDOWS = {
       tip = L["Eine Soft-Reserve-Liste einfügen, prüfen und übernehmen."],
       visible = function() return ns.IsOfficerView() and ns.ToggleSoftResFrame ~= nil end,
       toggle = function() if ns.ToggleSoftResFrame then ns.ToggleSoftResFrame() end end },
-    -- F-185: the window "Layer" (Forever only, Gear/LayerWindow.lua), at the end of the tab Gilde
-    { key = "layer", label = L["Layer"], group = "guild", frame = "AmisiaLayerFrame",
-      tip = L["Dein Layer in dieser Zone und der Wechsel in der Gilde."],
-      visible = function() return ns.LayerWindow ~= nil end,
-      toggle = function() if ns.LayerWindow then ns.LayerWindow.Toggle() end end },
     -- F-227: the window "Gilden-Warteschlange" (Raid/GuildQueue.lua), also without an own queue (view only)
     { key = "bgqueue", label = L["Gilden-Warteschlange"], group = "guild", frame = "AmisiaGuildQueue",
       tip = L["Wer aus der Gilde gerade auf ein Schlachtfeld wartet."],
@@ -216,7 +211,6 @@ function ns.ResetPositions()
     if ns.ResetDungeonBarPosition then ns.ResetDungeonBarPosition() end
     if ns.ResetQuestItemsPosition then ns.ResetQuestItemsPosition() end
     if ns.ResetQuestStartPosition then ns.ResetQuestStartPosition() end
-    if ns.ResetLayerPosition then ns.ResetLayerPosition() end
     if ns.ResetMinimapPosition then ns.ResetMinimapPosition() end
     if ns.ResetRaidNotePosition then ns.ResetRaidNotePosition() end
     if ns.ResetGuildQueuePosition then ns.ResetGuildQueuePosition() end
@@ -1104,7 +1098,7 @@ end
 
 -- The tabs with a visible page, left to right from TAB_X (the gear tab at the right end), the open one
 -- chosen; the side bar's head shows the open tab. F.tabOrder: the shown tabs in order. A side window alone
--- keeps no tab (its click would open no page: the window "Layer" in a guild tab without pages).
+-- keeps no tab (its click would open no page: a side window in a tab without pages).
 local function updateTabs(byGroup)
     local order, x = {}, M.TAB_X
     for _, g in ipairs(ns.PANEL_GROUPS) do

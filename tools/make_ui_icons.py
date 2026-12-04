@@ -53,7 +53,7 @@ ICONS = {
     'members': 'users', 'calls': 'megaphone', 'versions': 'badge-check', 'calendar': 'calendar-days', 'bank': 'landmark', 'duels': 'swords', 'tools': 'wrench',
     'settings': 'settings', 'about': 'info', 'feedback': 'message-square',
     # the side windows
-    'win_talents': 'network', 'win_rolls': 'dice-5', 'win_softres': 'clipboard-list', 'win_layer': 'layers',
+    'win_talents': 'network', 'win_rolls': 'dice-5', 'win_softres': 'clipboard-list',
     # the professions page (D-82): the filter menu's button and the favourite star; the recipe wish's bell (F-233)
     'prof_filter': 'filter', 'prof_star': 'star', 'prof_bell': 'bell',
 }

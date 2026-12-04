@@ -1,7 +1,7 @@
 ## Interface: 16001, 20506, 11509
 ## Title: Amisia
-## Notes: Raid loot, rolls and gear for your guild. This is Amisia's core: window, settings, overview, guild sync, the raid tools and, on WoW Forever, professions and the guild's layer, duels and tools. The tabs Gear, Dungeons & Raids and Talents come as modules of their own (WoW Forever only); all folders belong together.
-## Notes-deDE: Raid-Loot, Rolls und Ausrüstung für deine Gilde. Das ist der Kern von Amisia: Fenster, Einstellungen, Übersicht, Gildenabgleich, die Raid-Werkzeuge und auf WoW Forever Berufe sowie Layer, Duelle und Werkzeuge der Gilde. Die Reiter Ausrüstung, Dungeons & Raids und Talente sind eigene Module (nur WoW Forever); alle Ordner gehören zusammen.
+## Notes: Raid loot, rolls and gear for your guild. This is Amisia's core: window, settings, overview, guild sync, the raid tools and, on WoW Forever, professions, duels and the guild's tools. The tabs Gear, Dungeons & Raids and Talents come as modules of their own (WoW Forever only); all folders belong together.
+## Notes-deDE: Raid-Loot, Rolls und Ausrüstung für deine Gilde. Das ist der Kern von Amisia: Fenster, Einstellungen, Übersicht, Gildenabgleich, die Raid-Werkzeuge und auf WoW Forever Berufe, Duelle und Werkzeuge der Gilde. Die Reiter Ausrüstung, Dungeons & Raids und Talente sind eigene Module (nur WoW Forever); alle Ordner gehören zusammen.
 ## Author: mrvulo
 ## Version: 2.125.3
 ## Category: VuloUI
@@ -163,14 +163,9 @@ Gear\ProfCooldowns.lua [AllowLoadGameType camelot]
 Gear\ProfBound.lua [AllowLoadGameType camelot]
 Gear\GuildOrders.lua [AllowLoadGameType camelot]
 Gear\MageScrolls.lua [AllowLoadGameType camelot]
-Gear\Layer.lua [AllowLoadGameType camelot]
-Gear\LayerChange.lua [AllowLoadGameType camelot]
-Gear\LayerForeign.lua [AllowLoadGameType camelot]
-Gear\LayerWindow.lua [AllowLoadGameType camelot]
 UI\Pages\Professions.lua [AllowLoadGameType camelot]
 UI\Pages\MageScrolls.lua [AllowLoadGameType camelot]
 UI\DuelInfo.lua [AllowLoadGameType camelot]
 UI\Pages\Duels.lua [AllowLoadGameType camelot]
 UI\Pages\Tools.lua [AllowLoadGameType camelot]
-Core\SelfTestLayer.lua [AllowLoadGameType camelot]
 Core\PerfReport.lua

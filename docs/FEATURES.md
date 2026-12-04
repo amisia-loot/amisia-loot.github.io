@@ -150,6 +150,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du zehn Wechsel in einer Stunde gemacht hast, dann zeigt der Knopf "Warten m:ss" bis die Stunde um ist, auch nach `/reload` und neuem Einloggen.
 - Prüfung: Wenn du `/amisia selbsttest layer` tippst, dann zeigt der Bericht "Build 71037, eigene Nummern: ja", die Wechsel der Stunde und in einer Gruppe das Phasen-Zeichen jedes Mitglieds.
 - Notiz: Spec docs/specs/2026-11-21-layer-build-71037.md. Nutzer 2026-11-21 mit dem eingefügten Quelltext der neuesten Version des verbreiteten Layer-Addons: "schau dir die neuste version von <ihm> an und verbessere unsere", dann "Passt, bauen".
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-228 Module je Reiter: Ausrüstung, Dungeons & Raids, Talente; Raid, Berufe, Gilde im Kern
 - Version: 2.104.0
@@ -181,6 +182,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du nach einem Wechsel 10 Minuten still stehst und ein Nutzer des anderen Layer-Addons fragt, dann lädt Amisia ihn ein (der Layer ist noch bekannt).
 - Prüfung: Wenn du "Im Gildenchat fragen" klickst, dann steht `inv layer <LS ...>` in der Chatzeile, und ein Helfer des anderen Layer-Addons aus der Gilde lädt ein.
 - Notiz: Spec docs/specs/2026-11-16-layer-genau-so.md; DECISIONS D-146. Nutzer 2026-11-16 mit dem eingefügten Quelltext jenes Addons: "mach das layer genau so", dann "Passt, bauen". 2.117.5: die Plündermethode kommt bei einem Fremden im Kampf erst nach dem Kampf zurück (das Spiel lehnt sie im Kampf ab; `tests/test_layer_zone.lua`).
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-220 Layer-Wechsel mit den Nutzern des verbreiteten Layer-Addons
 - Version: 2.98.0
@@ -191,6 +193,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn das Spiel einen Neustart der Welt ankündigt, dann zeigt die Leiste "Neustart in m:ss".
 - Prüfung: Wenn du `/amisia selbsttest layer` tippst, dann zeigt der Bericht Server-Teil und Zonen-Kennung des Ziels und unter "Anderes Layer-Addon", ob Bitten in seinem Format rausgehen.
 - Notiz: Spec docs/specs/2026-11-16-layer-verbreitetes-addon.md; DECISIONS D-145. Nutzer 2026-11-16: "will es genauso wie <das verbreitete Layer-Addon> und es soll damit auch gehen", "Ja, Ausnahme erlauben", "Passt, bauen".
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-216 Layer-Wechsel mit allen Amisia-Nutzern der Zone
 - Version: 2.94.0
@@ -201,6 +204,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn ein Fremder mit Amisia dich über "Layer wechseln" fragt und du hilfst, dann lädt Amisia ihn ohne Frage ein und die Beute steht auf "Jeder gegen jeden".
 - Prüfung: Wenn du `/amisia selbsttest layer` tippst, dann steht im Bericht unter "Layer: Zone fragen", ob `/who` und leise Nachrichten an Fremde gehen.
 - Notiz: Spec `docs/specs/2026-11-15-layer-zone.md`. Nutzer 2026-11-15: "layer soll genau so gehen wie das addon <ein anderes Layer-Addon> oder besser". Dessen Nutzer erreicht Amisia nur über die Chat-Zeile "inv layer" (D-04).
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-215 Aufrufe: ein Spieler reicht, Stufe und Rollen eintippen
 - Version: 2.93.0
@@ -220,6 +224,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du als Helfer jemanden einlädst und er beitritt, dann steht grün "Geholfen: 1 haben gefragt, 1 eingeladen, 1 gekommen."
 - Prüfung: Wenn du einen Layer kennst, dann steht unter "Layer A" grau "Kennung <Zahl> · <Zone>"; ein Klick auf eine Zeile eines anderen Layers unter "Gesehen in dieser Zone" fragt nur nach diesem.
 - Notiz: Spec `docs/specs/2026-11-15-layer-fenster.md`. Nutzer 2026-11-15 zu einem Bild eines anderen Layer-Addons: "können wir das genauso machen ... oder besser", gewählt: nur das Fenster, keine neuen Nachrichten.
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-204 Fenster Layer zu einer kleinen Leiste einklappen
 - Version: 2.86.0
@@ -227,6 +232,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du im Fenster Layer (`/amisia layer`) oben rechts neben dem x auf das rote "-" klickst, dann wird es zu einer kleinen Leiste mit dem Layer-Symbol, groß "Layer B" (oder "Layer ?") und grau darunter der Zone (ohne bekannten Layer "Ziele einen NPC an."); ein Klick auf die Leiste öffnet das Fenster wieder an derselben Stelle.
 - Prüfung: Wenn die Leiste steht und du `/reload` machst, dann ist sie danach wieder da; in einem Dungeon verschwindet sie und draußen kommt sie wieder; ihr x schließt sie, bis du das Fenster wieder öffnest und einklappst.
 - Notiz: Nutzer 2026-11-14: "können wir das große Fenster einklappen lassen und dann so aussehen wie das zweite Bild". Wartende Antworten auf "Gilde fragen" stehen grün als "Antworten: 2" in der grauen Zeile.
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-202 Module: Kern, Raid und Ausrüstung & Dungeons als eigene Addons
 - Version: 2.85.0
@@ -274,6 +280,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du dabei allein und nicht im Kampf bist, dann steht unter "Layer: Aufrufe ohne Tastendruck" für Einladen "erlaubt: der Server antwortet ..." und für Annehmen und Verlassen "nicht gesperrt", oder "vom Spiel gesperrt: ..." mit dem Namen der Funktion; die Chatzeile nennt alle drei kurz. Bitte den Bericht kopieren und schicken.
 - Prüfung: Wenn du nach einem Layer-Wechsel in einer Gruppe (F-185, F-191) einen NPC anzielst und den Test noch einmal startest, dann steht unter "Layer: diese Sitzung" "Layer-Wechsel ohne Zonenwechsel: 1, davon 1 in einer Gruppe" und im Ergebnis "Kennung folgt dem Layer: ja".
 - Notiz: Spec `docs/specs/2026-11-13-layer-fuer-alle.md`; DECISIONS D-124. Der Test lädt nur einen Namen ein, den niemand hat; in einer Gruppe ruft er Annehmen und Verlassen nicht auf. Nichts geht in den Chat, nichts wird gespeichert (Statistik und Verlauf leben in der Sitzung).
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-191 Layer-Wechsel auch mit Spielern außerhalb der Gilde
 - Version: 2.83.0
@@ -284,6 +291,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn zusätzlich "Fremde ohne Frage einladen" an ist und ein Fremder im Kanal Allgemein deiner Zone "inv layer" schreibt, dann lädt Amisia ihn ohne Frage ein ("... eingeladen (Layer-Wechsel)."); dieselbe Bitte per Flüstern fragt weiter.
 - Prüfung: Wenn du in keiner Gilde bist, dann steht im Fenster "Layer" statt "Du bist in keiner Gilde." der Satz "Frag im Kanal: wer dich einlädt, bringt dich auf seinen Layer."
 - Notiz: Spec `docs/specs/2026-11-13-layer-fuer-alle.md`; DECISIONS D-124 (ändert D-117: nicht mehr nur in der Gilde). Der Weg ist allein die Chat-Zeile, die Spieler mit und ohne Layer-Addon schreiben; Addons, die auf Chat-Bitten hören, laden dich damit ein und ihre Nutzer kannst du einladen. Die versteckten Nachrichten eines anderen Layer-Addons spricht Amisia nicht. Ungeprüft: ob der Forever-Client Kanalzeilen an Addons gibt und ob Kanal 1 dort Allgemein ist (`/amisia selbsttest layer` listet die Kanäle).
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-189 Drop-Austausch sichtbar: wer teilt, Jetzt abgleichen
 - Version: 2.82.0
@@ -326,6 +334,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn ein Gildenmitglied in deiner Zone 'inv layer' in den Gildenchat schreibt, dann fragt Amisia "<Name> bittet im Chat um einen Layer-Wechsel. Einladen?"; "Im Gildenchat fragen" im Fenster öffnet die Chatzeile mit "/g inv layer", und nach dem Abschicken nimmt Amisia eine Minute lang die Einladung eines Gildenmitglieds an.
 - Notiz: Spec `docs/specs/2026-11-12-layer.md`; DECISIONS D-117. Ungeprüft: ob die Zonen-Kennung in den Kreatur-GUIDs auf dem Forever-Client die Layer trennt wie auf den anderen Classic-Clients, ob ein Addon dort einladen, annehmen und verlassen darf (`/amisia selbsttest gruppe`: "Layer: Wechsel in der Gilde", "Layer: Kreatur-GUID") und wie lange die Kennungen leben (Amisia vergisst sie nach 6 Stunden und bei `/reload`). Seit 2026-11-27 (D-172) standardmäßig aus: ohne geänderte Schalter keine Leiste und "Helfen: AUS" nach dem Login; ein Klick auf "Helfen" schaltet es an, auch für die nächsten Logins.
 - Notiz: Läuft neben anderen Layer-Addons: eigenes Präfix und eigene Nachrichten (YQ, YA, YI) zwischen Amisia-Clients; die Chat-Bitten anderer Layer-Addons ("inv layer") versteht Amisia nur im Gildenchat und im Flüstern von Gildenmitgliedern, Zahlen darin zählen nicht.
+- Notiz: entfernt mit dem nächsten Release (D-195): Amisia hat keinen Layer-Teil mehr; das meistgenutzte Layer-Addon macht das.
 
 ### F-184 Leistung messen: wo Amisia Rechenzeit braucht
 - Version: 2.79.0

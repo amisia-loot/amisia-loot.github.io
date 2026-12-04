@@ -499,7 +499,7 @@ local seen = table.concat(tabsOf, " | "):gsub(talentMarks, "", 1):gsub(" L%d+", 
 local settingsPart = seen:match(" | settings amisia [^|]-( gear prof dungeons guild raid talents about feedback)$")
 assert(seen:match("^(.-) | settings ") == "planner gear raid dungeon pvp craft world rep"
     .. " | dungeons raidjournal quests map | professions overview camp favor orders cooldowns | talents talents"
-    .. " | members calls calendar bank duels versions" .. (NS.LayerWindow and " layer" or "") .. " bgqueue"
+    .. " | members calls calendar bank duels versions" .. " bgqueue"
     and settingsPart ~= nil, seen)
 NS.Set("ui.view", "officer")
 NS.ShowPage("overview")
@@ -507,7 +507,7 @@ NS.ShowPage("overview")
 assert(navAll() == "overview softres softres raidnote rolls rolls awards raidlog points stats lootlog raids export", navAll())
 NS.Set("ui.expert", true)
 NS.ShowTab("guild")
-assert(navAll() == "members calls calendar bank duels versions tools" .. (NS.LayerWindow and " layer" or "") .. " bgqueue", navAll())
+assert(navAll() == "members calls calendar bank duels versions tools" .. " bgqueue", navAll())
 -- ShowTab opens a tab's last page
 NS.ShowPage("map")
 NS.ShowTab("raid"); assert(NS.CurrentPage() == "overview", NS.CurrentPage())

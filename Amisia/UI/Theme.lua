@@ -241,7 +241,6 @@ T.NAV_ICONS = {
     ["win:talents"] = own("win_talents"),
     ["win:rolls"] = own("win_rolls"),
     ["win:softres"] = own("win_softres"),
-    ["win:layer"] = own("win_layer"),
 }
 
 -- The symbol of each tab (D-73, D-81), the same gold line art as the side bar's.
@@ -615,36 +614,6 @@ T.BGQUEUE = { W = 250, EDGE_X = -360, TOP = 30, PAD = 10, BOTTOM = 10, BAR_H = 1
 -- each side), BOTTOM to the lower edge. The window grows with a second line of the text.
 T.QUESTSTART = { W = 260, PAD = 18, TOP = 32, ICON = 44, MARK = 22, MARK_X = 10, MARK_Y = 4, GAP = 10, LINE_H = 14,
     BOTTOM = 14, MARK_ART = "Interface\\GossipFrame\\AvailableQuestIcon" }
-
--- The window "Layer" (F-185, Gear/LayerWindow.lua, AmisiaLayerFrame): W wide, content PAD from both edges,
--- TOP under the window's top the current layer (VALUE_H) over the grey zone line (LINE_H); GAP before each
--- heading (HEAD_H); the layers seen in rows ROW_H high (ROWS at most); the red button, the status (two
--- lines of LINE_H), the answers (ANSWERS rows ANSWER_H high, the name NAME_W wide, the link at the right end) and the
--- link "Gruppe verlassen"; BOTTOM to the lower edge. TICK: the ages' refresh while shown. The chip
--- (AmisiaLayerChip): CHIP_W by CHIP_H on a dark ground (SHADE) with a gold edge, its text CHIP_PAD in.
--- The minimize button (MIN square, MIN_OLD on the old clients) folds the window to the bar
--- AmisiaLayerMiniBar (F-204): MINI_W by MINI_H, the window's symbol MINI_ICON square at MINI_ICON_X, from
--- MINI_TEXT_X the layer (MINI_NAME_Y) over the grey line (MINI_SUB_Y), both MINI_TEXT_W wide; its x
--- MINI_X square, MINI_X_R from the right. F-214: the heading "Dein Layer" (HEAD_H) over the layer; a row
--- of a layer and the two rows "Im Gildenchat fragen" / "Im Kanal fragen" light HOVER white under the
--- mouse; those two rows ASK_H high, their symbol ASK_ICON square, the title ASK_TITLE_Y under the row's
--- top from ASK_TEXT_X, the grey line ASK_LINE_GAP under it; the red buttons "Layer wechseln" and
--- "Helfen" BTN_W wide side by side. F-220: the bar on one line (layer.barOneLine) MINI_ONE_H high.
-T.LAYER = { W = 300, PAD = 14, TOP = 30, VALUE_H = 22, LINE_H = 14, GAP = 8, HEAD_H = 16, ROW_H = 18, ROWS = 6,
-    ANSWERS = 5, ANSWER_H = 22, NAME_W = 160, BOTTOM = 14, TICK = 5, CHIP_W = 84, CHIP_H = 22, CHIP_PAD = 6, SHADE = 0.78,
-    MIN = 24, MIN_OLD = 20, MINI_W = 210, MINI_H = 36, MINI_ICON = 22, MINI_ICON_X = 9, MINI_TEXT_X = 38,
-    MINI_NAME_Y = 7, MINI_SUB_Y = -7, MINI_TEXT_W = 142, MINI_X = 20, MINI_X_R = 6, MINI_ONE_H = 26,
-    HOVER = 0.08, ASK_H = 34, ASK_ICON = 22, ASK_TEXT_X = 30, ASK_TITLE_Y = 3, ASK_LINE_GAP = 2, BTN_W = 132,
-    -- D-166: the link "Einstellungen" at the right end of the head line "Dein Layer", SET_W kept free for it
-    SET_W = 100,
-    -- F-229: the event field where the numbers are private (in place of the list): a symbol EV_ICON square, the
-    -- heading from EV_TEXT_X in its colour (EV_COL) with a time at the right, the lines under it, and the hour's
-    -- moves as EV_PIPS squares EV_PIP wide, EV_PIP_GAP apart (used ones gold, the rest dark)
-    EV_ICON = 16, EV_TEXT_X = 22, EV_PIP = 8, EV_PIP_GAP = 3, EV_PIPS = 10, EV_TAG_W = 50,
-    EV_COL = { ok = T.GREEN, warn = T.ORANGE, info = T.LABEL },
-    EV_TEX = { ok = "Interface\\RaidFrame\\ReadyCheck-Ready", warn = "Interface\\RaidFrame\\ReadyCheck-NotReady",
-        info = "Interface\\RaidFrame\\ReadyCheck-Waiting" },
-    EV_PIP_ON = { 0.89, 0.72, 0.34, 1 }, EV_PIP_OFF = { 0.25, 0.25, 0.28, 0.9 } }
 
 T.DUNGEONBAR = { H = 26, PAD = 6, GAP = 10, NAME_W = 130, CLOSE = 14, SHADE = 0.78, LIST_GAP = 2, LIST_W = 300, ROW_H = 18,
     ROW_NAME_W = 196, ROW_NOTE_W = 84, MAX_ROWS = 20, TICK = 0.5, NOTE_INDENT = 14 }

@@ -620,33 +620,6 @@ function S.questStart()
     return AmisiaQuestStart
 end
 
--- The window "Layer" (F-185): two layers seen in Elwynn, one the guild reported, the current one; two
--- answers of the guild to "Gilde fragen". chip: the layer chip instead.
-function S.layer(chip)
-    STUB.instance = { name = "Elwynn Forest", type = "none", id = 0 }
-    STUB.maps[1429] = { name = "Wald von Elwynn", mapType = 3 }
-    STUB.place.map = 1429
-    NS.Layer._reset()
-    STUB.fire("ZONE_CHANGED_NEW_AREA")
-    local function read(z, s)
-        STUB.targetGUID = ("Creature-0-%d-0-5250-299-%s"):format(z, s)
-        STUB.fire("PLAYER_TARGET_CHANGED")
-    end
-    read(3999, "0A1"); read(3999, "0A2")
-    STUB.tick(400)
-    read(4012, "0B1"); read(4012, "0B2")
-    NS.Layer.Heard(1429, 5120)
-    if chip then
-        NS.Set("layer.chip", true)
-        return AmisiaLayerChip
-    end
-    local t = GetTime()
-    NS.LayerChange._reset({ req = { id = "abcd", map = 1429, uid = 4012, at = t, answers = {
-        { name = "Fraktur", uid = 5120, at = t }, { name = "Anna Bergmann", uid = 3999, at = t } } } })
-    NS.LayerWindow.Show()
-    return AmisiaLayerFrame
-end
-
 -- The target window (F-203): the client's map pin in Durotar, the player walking towards it; compact
 -- with true.
 function S.targetWindow(compact)
@@ -1344,9 +1317,6 @@ S.WINDOWS = {
     -- the target window with its compass (F-203), detailed and compact
     { key = "targetwin", view = "raider", open = function() return S.targetWindow() end },
     { key = "targetwin-compact", view = "raider", open = function() return S.targetWindow(true) end },
-    -- the window "Layer" and the layer chip (F-185)
-    { key = "layer", view = "raider", open = function() return S.layer() end },
-    { key = "layer-chip", view = "raider", open = function() return S.layer(true) end },
     -- the link to copy (F-176): the author's Discord
     { key = "linkwindow", view = "raider", open = function()
         return NS.W.ShowLink(NS.Theme.LINKS[2].name, NS.Theme.LINKS[2].url)

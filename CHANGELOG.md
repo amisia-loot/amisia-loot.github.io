@@ -5,18 +5,24 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
-- feat(loot): new page Loot lists the items looted in raids, dungeons or everywhere (F-261)
+- refactor(layer): remove Amisia's own layer part (D-195)
 
-    The new page Loot in the Raid tab lists the last 200 rare and better items anyone looted, with time, player,
-    item and the boss just killed. You can search it, filter it by quality, copy it as CSV and clear it. The new
-    setting "Record loot" (Settings, Recording) says where: in raids (default), in raids and dungeons, or always.
-    The list stays on your computer and is never sent.
+    Amisia no longer detects or changes layers: the window "Layer" with its chip and bar, "Change layer", "Help",
+    the layer settings, the layer self-test and the key binding are gone. Use the widely used layer addon for that
+    instead; Amisia's saved layer lists and settings are cleared on the next login.
 
 - feat(raid): export attendance as CSV (F-264)
 
     The Statistik page has a "CSV" button for officers: it shows the players as the list shows them (range,
     class, role, order) as CSV to copy into Excel or Google Sheets, with attendance, raids, bosses, bench, late,
     items, items per raid, streak, last item and characters. "List" brings the list back.
+
+- feat(loot): new page Loot lists the items looted in raids, dungeons or everywhere (F-261)
+
+    The new page Loot in the Raid tab lists the last 200 rare and better items anyone looted, with time, player,
+    item and the boss just killed. You can search it, filter it by quality, copy it as CSV and clear it. The new
+    setting "Record loot" (Settings, Recording) says where: in raids (default), in raids and dungeons, or always.
+    The list stays on your computer and is never sent.
 
 - feat(gear): search all items from the gear page (F-263)
 

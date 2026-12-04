@@ -1,6 +1,5 @@
 -- Amisia minimap button and addon compartment entry: left click opens the Amisia window, right click
--- a quick menu with the window's tabs (each opens its pages in the same menu), the window "Layer"
--- (Forever), the target window, the raid note, the guild queue (in a guild), the dungeon bar (in a
+-- a quick menu with the window's tabs (each opens its pages in the same menu), the target window, the raid note, the guild queue (in a guild), the dungeon bar (in a
 -- dungeon while closed), the pull and break timer (leading or assisting a group), the settings and the
 -- recording switch. Drag the button around the minimap; Alt + drag
 -- places it anywhere on the screen (F-195, D-125: settings.minimap.x/y, the centre in the button's own
@@ -64,11 +63,6 @@ function ns.MinimapMenuEntries(group)
                 tipTitle = g.label, tip = table.concat(names, ", ") }
         end
     end
-    -- F-185: the window "Layer" in the first level, its tooltip the layer now (Forever only, Gear/LayerWindow.lua)
-    if ns.LayerWindow then
-        e[#e + 1] = { L["Layer"], function() ns.LayerWindow.Toggle() end, tipTitle = L["Layer"],
-            tip = (ns.Layer and ns.Layer.TooltipLine()) or L["Dein Layer in dieser Zone und der Wechsel in der Gilde."] }
-    end
     -- F-203: the target window in the first level (Forever, Gear/Map.lua)
     if ns.TargetWindow then
         e[#e + 1] = { L["Zielfenster"], function() ns.TargetWindow.Open() end, tipTitle = L["Zielfenster"],
@@ -121,8 +115,6 @@ local function tooltip(owner, anchor)
     elseif ns.IsEnabled and not ns.IsEnabled() then
         GameTooltip:AddLine(L["Aufnahme pausiert"], 0.88, 0.64, 0.27)
     end
-    local layer = ns.Layer and ns.Layer.TooltipLine()
-    if layer then GameTooltip:AddLine(layer, 0.8, 0.8, 0.8) end
     -- the guild's orders an own character can craft (F-231)
     local orders = ns.GuildOrders and ns.GuildOrders.TooltipLine()
     if orders then GameTooltip:AddLine(orders, 0.8, 0.8, 0.8) end

@@ -3156,7 +3156,7 @@ einfach zu finden machen". Das Fenster "Layer" hat einen eigenen Eintrag in der 
 (`SIDE_WINDOWS` "layer", Symbol `win_layer` aus Lucide "layers"), neben seinen Einstellungen. Ein Seitenfenster allein
 hält keinen Reiter mehr offen: ein Klick auf einen Reiter ohne Seite öffnete nichts.
 
-**Durchgesetzt durch:** `tests/test_layer.lua` (GUID, zwei Kreaturen, Gesteuertes, geheim, Instanz, Bosskampf, Sperre, Zonenwechsel, Ablauf, Buchstaben, Drossel, Fenster, Chip, Befehl, Minimap-Menü in der ersten Ebene, Selbsttest-Zeile), `tests/test_main_sidebar.lua` (Zeile "Layer" im Reiter Gilde), `tests/test_nav_find.lua` (Schnellmenü), `tests/test_layer_change.lua` (zwei Clients: Frage über GUILD, Antwort nur geflüstert von einem anderen Layer, Fremder und fremdes Präfix ohne Antwort, Bitte, Frage und sofortige Einladung, Grenzen, nur die Einladung des Gebetenen, Wechsel, Verlassen nur der eigenen Zweiergruppe, "Kein Wechsel"), `tests/test_layer_chat.lua` (Regel der Bitte, nur Gilde, Zone, gemeinsame Grenzen, eine Frage für YI und Chatzeile, Chatzeile geöffnet, Annehmen nur von Gildenmitgliedern nach der Chat-Bitte), `tests/ui_scene.lua` (Fenster `layer`, `layer-chip`), `tools/tests/test_contracts.py` (Nachrichtenarten und Abstände).
+**Durchgesetzt durch:** tests/test_layer.lua (GUID, zwei Kreaturen, Gesteuertes, geheim, Instanz, Bosskampf, Sperre, Zonenwechsel, Ablauf, Buchstaben, Drossel, Fenster, Chip, Befehl, Minimap-Menü in der ersten Ebene, Selbsttest-Zeile), `tests/test_main_sidebar.lua` (Zeile "Layer" im Reiter Gilde), `tests/test_nav_find.lua` (Schnellmenü), tests/test_layer_change.lua (zwei Clients: Frage über GUILD, Antwort nur geflüstert von einem anderen Layer, Fremder und fremdes Präfix ohne Antwort, Bitte, Frage und sofortige Einladung, Grenzen, nur die Einladung des Gebetenen, Wechsel, Verlassen nur der eigenen Zweiergruppe, "Kein Wechsel"), tests/test_layer_chat.lua (Regel der Bitte, nur Gilde, Zone, gemeinsame Grenzen, eine Frage für YI und Chatzeile, Chatzeile geöffnet, Annehmen nur von Gildenmitgliedern nach der Chat-Bitte), `tests/ui_scene.lua` (Fenster `layer`, `layer-chip`), `tools/tests/test_contracts.py` (Nachrichtenarten und Abstände).
 
 ## D-118 Werkzeuge: eine Zeile je Scan, Stand in Worten, ehrliche Prozente, ein nächster Schritt
 
@@ -3445,9 +3445,9 @@ gildenmitgliedern", davor zu Vorschlag 2 der Verbesserungen (Selbsttest für den
 Fragen von Fremden bekommt; ohne Frage nur im Zonenkanal; Kanal 1 als Vorgabe. Offen beim Nutzer: ob Amisia das
 versteckte Format eines anderen Layer-Addons sprechen soll (dafür müsste dessen Code gelesen werden, was D-04
 verbietet).
-**Durchgesetzt durch:** `tests/test_layer_others.lua` (aus: nichts; Frage, Abstand, Zonenkanal, Grenzen, Kanal-Bitte,
-ohne Gilde, Spur), `tests/test_selftest_layer.lua` (Bericht, Urteile, drei Aufrufe, gesperrt, Gruppe, Kampf, keine
-Funktionen, nichts gesendet), `tests/test_layer_chat.lua` (ohne die Einstellung bleiben Fremde und Kanäle ungelesen).
+**Durchgesetzt durch:** tests/test_layer_others.lua (aus: nichts; Frage, Abstand, Zonenkanal, Grenzen, Kanal-Bitte,
+ohne Gilde, Spur), tests/test_selftest_layer.lua (Bericht, Urteile, drei Aufrufe, gesperrt, Gruppe, Kampf, keine
+Funktionen, nichts gesendet), tests/test_layer_chat.lua (ohne die Einstellung bleiben Fremde und Kanäle ungelesen).
 
 ## D-125 Minimap-Symbol: Ziehen am Rand, Alt + Ziehen frei
 
@@ -3919,9 +3919,9 @@ Chat-Zeile zu Fremden). Wer helfen nicht will, schaltet es mit einem Klick für 
 zu ändern. Wer selbst fragt (auch während der Wahl), beantwortet keine Frage und bekommt keine Bitte, damit zwei, die
 zugleich "Layer wechseln" drücken, sich nicht gegenseitig wählen; eine Bitte im Gildenchat oder Kanal beendet die
 Wahl, damit nicht zwei Wege zugleich laufen.
-**Durchgesetzt durch:** `tests/test_layer_window.lua` (zwei Fragende, Chat statt Wahl, Warten, die Wahl nach 2,5 s, nur der Layer der Zeile, kein
+**Durchgesetzt durch:** tests/test_layer_window.lua (zwei Fragende, Chat statt Wahl, Warten, die Wahl nach 2,5 s, nur der Layer der Zeile, kein
 Kanal von selbst, der zweite Klick, ohne Gilde, Helfen aus für YQ, YI und Flüstern, die Frage schließt sich, eine
-fremde Frage bleibt, Zähler), `tests/test_layer.lua` (Kennung, Leiste, Menü).
+fremde Frage bleibt, Zähler), tests/test_layer.lua (Kennung, Leiste, Menü).
 **Geändert durch D-146 (2026-11-16):** Helfen ist kein Schalter der Sitzung mehr: "aus" bleibt über `/reload`
 (`AmisiaDB.layerHelp`), nur ein echtes Einloggen schaltet es an; eine eigene Frage hält es an, ein gelungener Wechsel
 noch 4 Minuten; der Knopf "Layer wechseln" wird während der Suche zu "Suche stoppen", in der Gruppe zu "Gruppe
@@ -3964,11 +3964,11 @@ Antwort blieb, 6 Stunden nicht wieder. Die Systemzeile "Kein Spieler namens ..."
 **Folge:** Amisia erreicht ohne Gilde alle Amisia-Nutzer der Zone; die Nutzer des anderen Addons nur über die
 Chat-Zeile "inv layer" (D-04: seine Nachrichten stehen nur in seinem Code). Die gespeicherten Namen bleiben lokal. Was
 der Client sperrt (`/who`, Beute), schaltet Amisia für die Sitzung ab; `/amisia selbsttest layer` zeigt es.
-**Durchgesetzt durch:** `tests/test_layer_zone.lua` (Zone ohne Gilde, Fenster "Wer" stumm, `ZQ` an alle außer sich,
+**Durchgesetzt durch:** tests/test_layer_zone.lua (Zone ohne Gilde, Fenster "Wer" stumm, `ZQ` an alle außer sich,
 `ZA` von allen, Zähler, Wahl eines Fremden, Einladen ohne Frage, Jeder gegen jeden einmal, Verlassen nach 5 s, Liste
 der Hosts, nächste Klasse, nicht doppelt gefragt, Stopp, nicht bewegt, Gäste entfernen, nur eigene Gäste, fremde Zone,
-kaputte Felder, Flut, `YI` ohne Antwort, Offline-Zeile, Befehle, Liste beim Laden), `tests/test_layer_change.lua`
-(Voreinstellungen), `tests/test_layer.lua` (Leiste in der Instanz), `tests/test_selftest_layer.lua`,
+kaputte Felder, Flut, `YI` ohne Antwort, Offline-Zeile, Befehle, Liste beim Laden), tests/test_layer_change.lua
+(Voreinstellungen), tests/test_layer.lua (Leiste in der Instanz), tests/test_selftest_layer.lua,
 `tools/tests/test_contracts.py` (Nachrichten, Schlüssel).
 
 ## D-142 Kalender in beide Richtungen: Gildentermine aus Amisia anlegen, alle Spieltermine zeigen, Text für Discord
@@ -4093,12 +4093,12 @@ Bitte nicht und vergleichen die Zonen-Kennung: gemischt kann ein Helfer vom selb
 15 s kein Wechsel, verlassen" fängt es. Ändert jenes Addon sein Format, werden seine Zeilen still verworfen; der
 Selbsttest ("Anderes Layer-Addon") und "gehört: 0" im Fenster zeigen es. Lehnt das Spiel das Flüstern auf dem Präfix
 ab (Ergebnis 4), ist es für die Sitzung aus. Zwei Einladungen zugleich: die erste eines Antwortenden zählt.
-**Durchgesetzt durch:** `tests/test_layer_foreign.lua` (Voreinstellungen, Server-Teil, `ZQ` nur an bekannte
+**Durchgesetzt durch:** tests/test_layer_foreign.lua (Voreinstellungen, Server-Teil, `ZQ` nur an bekannte
 Amisia-Nutzer und die Bitte an alle anderen, je Name einmal, `heard`/`same` gezählt, Bitte ohne Layer, Annehmen nur
 von Antwortenden, `SHARD_TRANSFER` als Wechsel, Helfer: `heard`, `same`, Einladung, `want`, kaputte Zeilen, Flut,
 das andere Addon geladen, Schalter aus, Helfen aus, Nähe, Neustart, Leiste in einer Zeile, Gilde zuletzt,
-Selbsttest-Zeile, Offline-Zeile, abgelehntes Flüstern), `tests/test_layer.lua` (GUID mit beiden Teilen),
-`tests/test_selftest_layer.lua`, `tests/test_layer_zone.lua` (ohne die Zusammenarbeit wie zuvor),
+Selbsttest-Zeile, Offline-Zeile, abgelehntes Flüstern), tests/test_layer.lua (GUID mit beiden Teilen),
+tests/test_selftest_layer.lua, tests/test_layer_zone.lua (ohne die Zusammenarbeit wie zuvor),
 `tools/tests/test_contracts.py::test_the_named_exception_stays_narrow` (der Name genau in einer Zeile, in keinem
 Dokument), `tools/tests/test_contracts.py::test_two_prefixes_and_one_sender` (nur `Core/Comm.lua` sendet, nur
 `Gear/LayerForeign.lua` spricht das fremde Format).
@@ -4158,12 +4158,12 @@ Minute, nie in Instanzen, nicht in der Gruppensuche, eigene Zone). Drei neue `Am
 `layerAsked`, `layerSeen`), eine neue Einstellung ("Leiste zeigen"), zwei neue Vorgaben (Leiste 55 %, Verlassen nach
 4 s); `layerHosts` speichert Einträge statt Zahlen (alte werden beim Laden umgesetzt). Ob `SendWho` den Kartenfilter
 nimmt, sagt nur das Spiel; lehnt es ab, fragt Amisia still nach dem Zonennamen.
-**Durchgesetzt durch:** `tests/test_layer_help.lua` (Sperre, `/reload`, Einloggen, Charakter, Pause, späte Annahme,
-Urteil, Leiter, nach der Gruppe, Nachlesen, Gildenzeile, Listen), `tests/test_layer.lua` (Abstimmung, Nachlesen,
-`SHARD_TRANSFER`, gespeicherte Layer, Leiste), `tests/test_layer_zone.lua` (Kartenfilter, Klassen, Stufenbereiche,
-gefragt ohne Antwort, offene Liste, Beute zurück, 4 s), `tests/test_layer_foreign.lua` (Antwort "h", Runden ohne
-Layer, Warnung, Wechsel erst nach dem Layer), `tests/test_layer_change.lua` (offene Einladungen, eine je Sekunde,
-120 s), `tests/test_layer_window.lua` (Knopf "Suche stoppen", "Gruppe verlassen"),
+**Durchgesetzt durch:** tests/test_layer_help.lua (Sperre, `/reload`, Einloggen, Charakter, Pause, späte Annahme,
+Urteil, Leiter, nach der Gruppe, Nachlesen, Gildenzeile, Listen), tests/test_layer.lua (Abstimmung, Nachlesen,
+`SHARD_TRANSFER`, gespeicherte Layer, Leiste), tests/test_layer_zone.lua (Kartenfilter, Klassen, Stufenbereiche,
+gefragt ohne Antwort, offene Liste, Beute zurück, 4 s), tests/test_layer_foreign.lua (Antwort "h", Runden ohne
+Layer, Warnung, Wechsel erst nach dem Layer), tests/test_layer_change.lua (offene Einladungen, eine je Sekunde,
+120 s), tests/test_layer_window.lua (Knopf "Suche stoppen", "Gruppe verlassen"),
 `tools/tests/test_contracts.py::test_two_prefixes_and_one_sender`.
 
 ## D-147 Termine des Spielkalenders in Amisia ändern und löschen, soweit das Spiel es dem Spieler erlaubt
@@ -4719,16 +4719,16 @@ Layer-Addon in seiner Version 1.14.42 (nur Verhalten und Nachrichtenformat geles
 - **Format:** die Bitte trägt `r2` zwischen den Layern und der Position; jedes `r<n>` wird gelesen und nicht als Grund
   zum Einladen oder Ablehnen genommen (bis 2.104 verwarf Amisia solche Bitten ganz).
 - **Fenster:** das Ereignisfeld (`SW.Event`), die Knopftexte für die Sperren, eine Tastenbelegung "Layer wechseln"
-  (`Amisia/Bindings.xml`).
+  (Amisia/Bindings.xml).
 **Grund:** Nutzer 2026-11-21 mit dem eingefügten Quelltext der neuesten Version jenes Addons: "schau dir die neuste
 version von <ihm> an und verbessere unsere"; zur Spec mit fünf Vorschlägen: "Passt, bauen". Seit Build 71037 gab
 Amisias Erkennung (2 von 5 Kreaturen) Zufall, und Helfer des eigenen Layers luden umsonst ein.
 **Folge:** Zwei neue `AmisiaDB`-Schlüssel (`layerCap`, `layerOwn`), `layerHelp` nur noch `off`; zwei Einstellungen
-weniger, eine Vorgabe anders; eine neue Datei `Amisia/Bindings.xml` (vom Client von selbst geladen, auf den anderen
+weniger, eine Vorgabe anders; eine neue Datei Amisia/Bindings.xml (vom Client von selbst geladen, auf den anderen
 Clients tut die Taste nichts). Wer zehnmal in einer Stunde wechselt, wartet; im Kampf geht keine Frage.
-**Durchgesetzt durch:** `tests/test_layer_private.lua` (Nummer, Wort des Helfers, Phasen-Zeichen, Stunde, Kampf,
-`/reload`, `r2`, kein blindes Einladen, Ereignisfeld, Taste), `tests/test_layer_help.lua` (keine Sperre, altes
-`forced`), `tests/test_layer_change.lua` (Verlassen nach 4 s ohne Einstellung), `tests/test_layer_foreign.lua`
+**Durchgesetzt durch:** tests/test_layer_private.lua (Nummer, Wort des Helfers, Phasen-Zeichen, Stunde, Kampf,
+`/reload`, `r2`, kein blindes Einladen, Ereignisfeld, Taste), tests/test_layer_help.lua (keine Sperre, altes
+`forced`), tests/test_layer_change.lua (Verlassen nach 4 s ohne Einstellung), tests/test_layer_foreign.lua
 (`r2`, Runden 1 und 4 s, Wort des Helfers beim Wechsel).
 
 ## D-160 CurseForge bekommt den Changelog in Kurzform
@@ -4938,7 +4938,7 @@ Tipp sagt.
 **Folge:** Eine neue Nachricht, die zum Raid-Stand gehört, fragt `ns.RaidSyncReady()`; jede andere
 `ns.CommReady()` und einen eigenen Schalter. Der Tipp des Schalters sagt, dass die übrigen Teile eigene
 Schalter haben.
-**Durchgesetzt durch:** `tests/test_comm.lua`, `tests/test_signup_comm.lua`, `tests/test_layer_change.lua`,
+**Durchgesetzt durch:** `tests/test_comm.lua`, `tests/test_signup_comm.lua`, tests/test_layer_change.lua,
 `tests/test_bank_needs.lua` (Sync aus, die Nachricht geht), `tests/test_sync_raid.lua`, `tests/test_sync_ops.lua`
 (Sync aus, kein Raid-Abgleich), `tests/test_drop_sync.lua`.
 
@@ -5755,3 +5755,25 @@ Datei schreiben.
 Instanz grau). Die Raid-Aufnahme und das Raid-Archiv bleiben, wie sie sind.
 **Durchgesetzt durch:** `tests/test_loot_log.lua` (Orte je Einstellung, Boss und Zeitfenster, keine grünen,
 geschobenen, Entzauberungs- und geheimen Zeilen, Deckel, Formen der gespeicherten Liste, Suche, Qualität, CSV, Leeren).
+
+## D-195 Kein eigener Layer-Teil mehr: das meistgenutzte Layer-Addon macht das
+
+**Datum:** 2026-12-04
+**Entscheidung:** Amisia hat keinen Layer-Teil mehr. Entfernt sind das Erkennen des Layers aus Kreatur-GUIDs, das
+Fenster "Layer" mit Chip und Leiste, "Layer wechseln" und "Helfen" in der Gilde und in der Zone, das Sprechen des
+Formats des meistgenutzten Layer-Addons, die Layer-Prüfung des Selbsttests, die Tastenbelegung "Layer wechseln"
+(`Bindings.xml`) und die Einstellungsabschnitte `layer` und `layerview`. Die Nachrichten `YQ`, `YA`, `YI`, `ZQ` und
+`ZA` und der dritte Präfix in Klartext (`ns.CommPlainPrefix`, `ns.CommSendPlain`) gibt es nicht mehr; ältere Clients
+schicken sie noch eine Weile, neue verwerfen sie still als unbekannte Art. Der Migrationsschritt 11 löscht beim Laden
+`layerAsked`, `layerCap`, `layerHelp`, `layerHosts`, `layerOwn`, `layerSeen` und die gespeicherten Layer-Einstellungen
+und Fensterplätze. Wer Layer wechseln will, installiert das Layer-Addon selbst; Amisia nennt es nirgends (D-05) und
+übernimmt keinen Code (es steht unter "All Rights Reserved", D-04, D-157). Das beendet D-117, D-124, D-139, D-141,
+D-145, D-146, D-159 und D-172; die Features F-185, F-191, F-192, F-204, F-214, F-216, F-220, F-221 und F-229 sind
+entfernt.
+**Grund:** Nutzer 2026-12-04: "können wir unseren [Layer-Wechsel] entfernen und den original [Layer-Wechsel] miteinbinen einfach" (der Name des anderen Addons ersetzt, D-05);
+auf die Antwort, dass Einbinden die Lizenz nicht erlaubt: "Alles entfernen". Zwei Layer-Addons nebeneinander fragen
+und helfen doppelt; das Original wird von den meisten Spielern ohnehin genutzt und folgt den Änderungen des Spiels.
+**Folge:** Fast 5000 Zeilen und elf Testdateien weniger. Gildenmitglieder ohne das andere Addon können über Amisia
+keinen Layer mehr wechseln. Die Specs der Layer-Features unter `docs/specs` bleiben als Geschichte.
+**Durchgesetzt durch:** `tools/tests/test_contracts.py` (kein Code spricht mehr Klartext auf einem fremden Präfix,
+keine Zeile nennt das andere Addon), `tests/test_migrate.lua` (Schritt 11).

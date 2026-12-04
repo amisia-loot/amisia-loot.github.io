@@ -93,3 +93,11 @@ q9({})
 db = { questPlaces = { [3701] = { d = 3, p = { m1428 = "Relikt" } } }, questxp = { v = 1 } }
 NS.MIGRATIONS[10](db)
 assert(db.questPlaces == nil and db.questxp.v == 1, "questPlaces dropped")
+-- step 11 (D-195): the layer part went; its lists, settings and window places go, nothing else
+db = { layerHosts = { a = 1 }, layerAsked = {}, layerCap = {}, layerHelp = {}, layerOwn = {}, layerSeen = {}, crafters = { v = 1 },
+    settings = { layer = { answer = true }, layerWindow = { x = 1 }, layerChip = {}, layerBar = {}, ui = { language = "deDE" } } }
+NS.MIGRATIONS[11](db)
+assert(db.layerHosts == nil and db.layerAsked == nil and db.layerCap == nil and db.layerHelp == nil and db.layerOwn == nil
+    and db.layerSeen == nil and db.crafters.v == 1, "the layer lists dropped")
+assert(db.settings.layer == nil and db.settings.layerWindow == nil and db.settings.layerChip == nil and db.settings.layerBar == nil
+    and db.settings.ui.language == "deDE", "the layer settings dropped")

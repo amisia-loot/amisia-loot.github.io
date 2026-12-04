@@ -132,7 +132,7 @@ assert(vf.summary:GetText():find("^%d+ with Amisia"), vf.summary:GetText())
 NS.ShowPage("about")
 assert(ab.cmdTitle:GetText() == "Commands")
 local help = table.concat(NS.SlashHelpLines(true), "\n")
-for _, w in ipairs({ "/amisia settings [section or search word] - open the settings", "/amisia selftest [short] [waypoint] [calendar [write]] [group] [data] [layer] - checks the client",
+for _, w in ipairs({ "/amisia settings [section or search word] - open the settings", "/amisia selftest [short] [waypoint] [calendar [write]] [group] [data] - checks the client",
                      "/amisia late <HH:MM>|off - raid start", "/amisia names - shows how Amisia reads names",
                      "/amisia help - all commands", "/amisia sync [now|on|off|ranks|debug|selftest] - state of the sync" }) do
     assert(has(help, w), w .. "\n" .. help)

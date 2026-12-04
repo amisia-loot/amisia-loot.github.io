@@ -119,18 +119,8 @@ STUB.officer = true
 NS.Set("ui.view", "officer")
 NS.ShowTab("guild")
 assert(navAll():match("^members calls calendar bank duels"), navAll())
--- the window "Layer" at the end of the guild tab (F-185, Forever), lit while it is open; after it the guild
--- queue in a guild (D-167)
-assert(not NS.LayerWindow or navAll():match(" layer bgqueue$"), navAll())
-if NS.LayerWindow then
-    local was = STUB.instance
-    STUB.instance = { name = "Elwynn Forest", type = "none", id = 0 }   -- the window is not there in an instance
-    row("win", "layer").button:Click()
-    assert(AmisiaLayerFrame:IsShown() and row("win", "layer").entry.on, "the row opens the window")
-    NS.LayerWindow.Hide()
-    assert(not row("win", "layer").entry.on, "and goes dark again")
-    STUB.instance = was
-end
+-- the guild queue at the end of the guild tab in a guild (D-167); the window "Layer" went (D-195)
+assert(navAll():match(" bgqueue$") and not navAll():find(" layer", 1, true), navAll())
 -- the raid tab in the order of a raid night (Export next to the archive), the officer windows under
 -- their pages (Aufstellung and Raid-Check need the guild rights the test lacks)
 NS.ShowTab("raid")

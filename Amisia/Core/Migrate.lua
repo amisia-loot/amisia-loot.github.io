@@ -200,6 +200,13 @@ ns.MIGRATIONS = {
     -- 10 (F-246 withdrawn): 2.117.0 kept where an objective of a dungeon quest moved on
     -- (AmisiaDB.questPlaces); the feature went again (D-178), and so do its observations
     function(db) db.questPlaces = nil end,
+    -- 11 (D-195): Amisia's own layer part went (the most-used layer addon does it); its settings, window
+    -- places and saved lists go with it
+    function(db)
+        for _, k in ipairs({ "layerAsked", "layerCap", "layerHelp", "layerHosts", "layerOwn", "layerSeen" }) do db[k] = nil end
+        local s = type(db.settings) == "table" and db.settings
+        if s then s.layer, s.layerWindow, s.layerChip, s.layerBar = nil, nil, nil, nil end
+    end,
 }
 
 local newer   -- the schema of a file a newer Amisia saved, for the one chat line
