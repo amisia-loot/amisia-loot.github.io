@@ -1307,7 +1307,10 @@ python tools/build_professions.py [--wago DIR] [--att ~/addons/_cache/att] [--sc
   rounded) when it is exported, else from the hand-kept `tools/prof_cooldowns.json` (`spells`: spell ->
   "category:hours", with a comment why; the file is only that fallback; an old plain list counts as "0:0").
   The same map stands once more before the lazy table as `ns.PROF_COOLDOWNS`, so the addon reads it at
-  login without building the data (D-28, D-163).
+  login without building the data (D-28, D-163); there also the cooldown spells that are no recipe as
+  "category:hours:s" (F-258, D-191: the spell of each name in `SELF_COOLDOWN_NAMES`, Forever's legacy talent
+  "Dedicated Study", with a cooldown of an hour or more; only with `SpellCooldowns`), and before it
+  `ns.PROF_CD_REAGENTS = { [spell] = "item:n,..." }`, the `G` of the `CD` recipes (the missing materials).
   `export_db2.ps1` lists `SpellCooldowns`, `SpellCategories` and `SkillTiers` for this.
 - The recipe source `S`: a specialisation's list of the structures files (Weaponsmithing,
   Armorsmithing, Gnomish and Goblin Engineering, Dragonscale, Elemental and Tribal Leatherworking):

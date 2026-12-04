@@ -83,6 +83,9 @@ SPEC_BLOCKS = {'WEAPONSMITHING', 'ARMORSMITHING', 'GNOMISH_ENGINEERING', 'GOBLIN
 COOLDOWN_MIN_MS = 10 * 60 * 1000
 HOUR_MS = 3600 * 1000
 COOLDOWNS = os.path.join(HERE, 'prof_cooldowns.json')
+# spells with a cooldown that are no recipe but belong on the cooldown tab, by their English name (F-258):
+# Forever's legacy talent of the professions; only the spell of that name with a cooldown of an hour or more
+SELF_COOLDOWN_NAMES = ('Dedicated Study',)
 STANDING = {'Hated': 1, 'Hostile': 2, 'Unfriendly': 3, 'Neutral': 4, 'Friendly': 5, 'Honored': 6,
             'Revered': 7, 'Exalted': 8}
 FAVOR_CURRENCY = 3402
@@ -755,6 +758,16 @@ def combine(client, att, seen=None, cooldowns=None, trainers=None, known=None):
         cd_all = dict(cooldowns or {})
     CD = {sp: v for sp, v in sorted(cd_all.items()) if sp in listed}
     report['cooldowns'] = {'from': 'table' if client['cooldownTable'] else 'file', 'recipes': len(CD)}
+    # F-258: the cooldown spells that are no recipe (Dedicated Study), "<category>:<hours>:s"; only with the table
+    SELF = {}
+    if client['cooldownTable']:
+        cats = client.get('categories') or {}
+        for sp, ms in sorted(client['cooldowns'].items()):
+            if client['names'].get(sp) in SELF_COOLDOWN_NAMES and ms >= HOUR_MS and sp not in CD:
+                SELF[sp] = cooldown_value(cats.get(sp), ms) + ':s'
+    report['cooldowns']['self'] = len(SELF)
+    # the reagents of the cooldown recipes, for the missing materials of a ready line (F-258)
+    CDR = {sp: G[sp] for sp in CD if sp in G}
     # the trainers of each skill line of P (their NPCs go into N)
     TR = {}
     for sl, _key in P:
@@ -790,7 +803,7 @@ def combine(client, att, seen=None, cooldowns=None, trainers=None, known=None):
             where = e['p']
         N[nid] = f'{name}|{where}|{fac}'
 
-    return {'P': P, 'R': R, 'I': I, 'G': G, 'V': V, 'RS': RS, 'S': S, 'SP': SP, 'BOP': BOP, 'CD': CD, 'N': N, 'Q': Q, 'TR': TR, 'CAMP': camp_objects(client),
+    return {'P': P, 'R': R, 'I': I, 'G': G, 'V': V, 'RS': RS, 'S': S, 'SP': SP, 'BOP': BOP, 'CD': CD, 'SELF': SELF, 'CDR': CDR, 'N': N, 'Q': Q, 'TR': TR, 'CAMP': camp_objects(client),
             'FAVOR': favor_info(client, att, R), 'L': L, 'TD': TD, 'client': client['client'],
             'source': (att.get('commit') or '')[:10], 'report': report}
 
@@ -862,7 +875,7 @@ def favor_info(client, att, R):
 
 
 def empty():
-    return {'P': [], 'R': {}, 'I': {}, 'G': {}, 'V': {}, 'RS': {}, 'S': {}, 'SP': {}, 'BOP': [], 'CD': {}, 'N': {}, 'Q': {}, 'TR': {}, 'CAMP': [],
+    return {'P': [], 'R': {}, 'I': {}, 'G': {}, 'V': {}, 'RS': {}, 'S': {}, 'SP': {}, 'BOP': [], 'CD': {}, 'SELF': {}, 'CDR': {}, 'N': {}, 'Q': {}, 'TR': {}, 'CAMP': [],
             'FAVOR': {'currency': FAVOR_CURRENCY, 'cert': {}, 'writ': {}, 'vendor': {'A': [], 'H': []}},
             'L': {}, 'TD': {}, 'client': '', 'source': '', 'report': {}}
 
@@ -957,8 +970,13 @@ def render(data, built):
            '-- L: [spell] = copper a trainer read in the game asks. TD: [npc] = the time of its reading the data holds.',
            # the cooldown recipes once more, outside the lazy table: the cooldown exchange (F-232, D-163)
            # checks and reads them at login and on every message without building the data (D-28)
-           '-- PROF_COOLDOWNS: CD again, read without building PROFESSIONS (Gear/ProfCooldowns.lua).',
-           'ns.PROF_COOLDOWNS = {' + ','.join(f'[{k}]={lua_str(v)}' for k, v in sorted(data['CD'].items())) + '}',
+           '-- PROF_COOLDOWNS: CD again, read without building PROFESSIONS (Gear/ProfCooldowns.lua), and the cooldown',
+           '-- spells that are no recipe (F-258, Dedicated Study): "category:hours:s", shown, never sent to the guild.',
+           'ns.PROF_COOLDOWNS = {' + ','.join(f'[{k}]={lua_str(v)}' for k, v in
+                                             sorted({**data['CD'], **(data.get('SELF') or {})}.items())) + '}',
+           '-- PROF_CD_REAGENTS: [spell] = "item:n,..." the reagents of a cooldown recipe (G\'s), read without building',
+           '-- PROFESSIONS (the missing materials of a ready line, F-258).',
+           'ns.PROF_CD_REAGENTS = {' + ','.join(f'[{k}]={lua_str(v)}' for k, v in sorted((data.get('CDR') or {}).items())) + '}',
            '-- PROF_BOP: the reagents bound when picked up (F-242), read without building PROFESSIONS (Gear/ProfBound.lua).',
            'ns.PROF_BOP = {' + ','.join(f'[{k}]=true' for k in data.get('BOP') or []) + '}',
            '-- PROF_DROPS: [npc] = "item:skill line:rank,..." the recipe items a mob drops (I\'s D<npc>), read without',

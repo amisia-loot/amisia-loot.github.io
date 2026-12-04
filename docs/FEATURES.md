@@ -1602,6 +1602,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du mit der Maus auf einen Schritt gehst, dessen Materialien alle einen Händlerpreis haben, dann nennt der Tooltip "Verkauf beim Händler" mit der Stückzahl und "Gewinn" oder "Verlust".
 - Notiz: DECISIONS D-176. Nur Händlerpreise, kein Auktionshaus.
 
+### F-258 Berufs-Abklingzeiten: Dedicated Study und fehlende Materialien
+- Version: 2.124.0
+- Status: gebaut
+- Prüfung: Wenn ein Charakter das Berufs-Vermächtnistalent "Dedicated Study" hat (auf Deutsch heißt die Zeile so, wie der Client den Zauber nennt), dann steht es auf Berufe > Abklingzeiten unter "Deine Charaktere" als eigene Zeile mit Restzeit und Glocke, und wenn es während des Spiels bereit wird, steht "<Name> ist bereit (<Charakter>)." im Chat, mit Banner und Ton.
+- Prüfung: Wenn dir für eine Transmutation oder Mondstoff Material fehlt (Taschen und Bank zusammen), dann steht in ihrer Zeile rot "Es fehlt: 1× Arkanitkristall" (was fehlt, mit Anzahl), der Tooltip der Zeile nennt je Material "hast / brauchst", und mit dem Material in der Tasche steht dort wieder das zuletzt hergestellte Rezept.
+- Prüfung: Wenn du dich frisch einloggst (kein `/reload`) und eine solche Abklingzeit bereit ist, dann steht in der Zeile "Amisia: bereit: ..." hinter ihr, was fehlt, z. B. "Transmutation (Name; Es fehlt: 1× Arkanitkristall)"; dasselbe hängt an der Meldung, wenn sie im Spiel bereit wird.
+- Notiz: DECISIONS D-191. Das Studium geht nicht an die Gilde (niemand kann es für dich nutzen). Material eines Twinks zählt so, wie er es zuletzt gesehen hat; hat er es nie gezählt, steht nichts.
+
 ### F-248 Berufs-Abklingzeiten: auch kurze ab einer Stunde
 - Version: 2.119.0
 - Status: gebaut

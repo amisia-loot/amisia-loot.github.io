@@ -2146,7 +2146,9 @@ local function fillCooldown(r, e)
     r.name:SetText(name)
     r.what:SetText(e.label)
     r.state:SetText(PCd and PCd.TimeText(e.at) or "")
-    r.recipe:SetText(GREY .. (PCd and PCd.SpellName(e.spell) or "") .. "|r")
+    -- F-258: an own line whose recipe lacks something says what instead of the last recipe
+    local miss = e.own and PCd and PCd.MissingText(e.name, e.spell)
+    r.recipe:SetText(miss and (T.RED .. miss .. "|r") or (GREY .. (PCd and PCd.SpellName(e.spell) or "") .. "|r"))
 end
 
 local function cooldownTooltip(owner, e)
@@ -2155,6 +2157,10 @@ local function cooldownTooltip(owner, e)
     GameTooltip:SetText(e.name)
     GameTooltip:AddLine(("%s: %s"):format(e.label, ns.ProfCooldowns.TimeText(e.at)), 1, 1, 1)
     GameTooltip:AddLine(L["Zuletzt: %s"]:format(ns.ProfCooldowns.SpellName(e.spell)), 1, 1, 1)
+    -- F-258: what the recipe lacks, have / need
+    for _, m in ipairs(e.own and ns.ProfCooldowns.Missing(e.name, e.spell) or {}) do
+        GameTooltip:AddLine(("%s: %s%d / %d|r"):format(ns.ProfCooldowns.ItemName(m.item), T.RED, m.have, m.need), 1, 1, 1)
+    end
     if not e.own then GameTooltip:AddLine(L["Klick: Flüstern oder Einladen"], 0.6, 0.6, 0.6, true) end
     if e.own then
         GameTooltip:AddLine(ns.ProfCooldowns.Muted(e.name, e.group) and L["Hinweis aus. Glocke: wieder melden, wenn es bereit wird."]

@@ -117,8 +117,12 @@ def test_sell_prices_for_the_route_estimate(data, plain):
 def test_cooldown_recipes(data, plain):
     assert data['CD'] == {3321: '310:24'}, ('SpellCooldowns: a day on Copper Chain Vest (category 310 from '
                                            'SpellCategories); 1.5 s on Copper Bracers is no cooldown')
-    assert data['report']['cooldowns'] == {'from': 'table', 'recipes': 1}
+    assert data['report']['cooldowns'] == {'from': 'table', 'recipes': 1, 'self': 1}
     assert plain['CD'] == {}, 'without the table and without a hand-kept list: none'
+    # F-258: Dedicated Study, no recipe, its spell with the cooldown only (the other of that name has none)
+    assert data['SELF'] == {1225469: '2615:23:s'} and plain['SELF'] == {}, 'the cooldown spells that are no recipe'
+    assert 1225469 not in data['CD'], 'never a recipe of the route'
+    assert data['CDR'] == {3321: '2840:4,2880:1,3371:1'}, 'the reagents of the cooldown recipes'
     fallback = bp.combine(bp.read_client(WAGO), bp.read_att(ATT), cooldowns={2663: '0:95', 999999: '310:23'})
     assert fallback['CD'] == {2663: '0:95'}, 'the hand-kept list serves without the table, only for listed recipes'
     assert fallback['report']['cooldowns']['from'] == 'file'
@@ -180,6 +184,8 @@ def test_render_is_valid_deterministic_lua(data):
     assert P.CD[3321] == '310:24' and P.CD[2663] is None, 'CD: the cooldown recipes with category and hours'
     ns = lua_data.load(text, 'ProfessionData.lua')
     assert ns.PROF_COOLDOWNS[3321] == '310:24' and ns.PROF_COOLDOWNS[2663] is None, 'CD once more outside the lazy table'
+    assert ns.PROF_COOLDOWNS[1225469] == '2615:23:s', 'with the cooldown spells that are no recipe (F-258)'
+    assert ns.PROF_CD_REAGENTS[3321] == '2840:4,2880:1,3371:1' and ns.PROF_CD_REAGENTS[2663] is None
 
 
 def test_trainers(data):
@@ -283,8 +289,14 @@ def test_shipped_estimates_and_cooldowns():
     assert P.CD[11479] == '0:1' and P.CD[18560] == '0:95', 'Transmute: Iron to Gold (an hour) and Mooncloth (95 hours)'
     assert P.CD[17187] == '310:47' and P.CD[17559] == '310:23', 'Arcanite and the element transmutes share category 310'
     with open(path, encoding='utf-8') as fh:
-        eager = lua_data.load(fh.read(), 'ProfessionData.lua').PROF_COOLDOWNS
-    assert dict(eager.items()) == dict(P.CD.items()), 'PROF_COOLDOWNS is CD'
+        ns = lua_data.load(fh.read(), 'ProfessionData.lua')
+    eager = dict(ns.PROF_COOLDOWNS.items())
+    selfs = {k: v for k, v in eager.items() if v.endswith(':s')}
+    assert {k: v for k, v in eager.items() if k not in selfs} == dict(P.CD.items()), 'PROF_COOLDOWNS is CD ...'
+    assert selfs == {1225469: '2615:23:s'}, '... and Dedicated Study (F-258)'
+    cdr = dict(ns.PROF_CD_REAGENTS.items())
+    assert cdr == {k: v for k, v in P.G.items() if k in dict(P.CD.items())}, 'PROF_CD_REAGENTS: G of the CD recipes'
+    assert cdr[17187], 'Arcanite: its reagents'
     assert P.CD[2963] is None, 'Bolt of Linen Cloth has none'
     # the recipe items a mob drops (F-250): I's D<npc> sources with their recipe's skill line and rank
     with open(path, encoding='utf-8') as fh:

@@ -35,6 +35,20 @@ assert(has(rows[3].name:GetText(), "(du)"))
 assert(rows[3].bell:IsShown() and not rows[6].bell:IsShown() and not rows[1].bell:IsShown(), "the bell on own rows only")
 assert(has(rows[6].state:GetText(), "bereit") and has(rows[6].name:GetText(), "(offline)"), "Bob ready first, though offline")
 assert(has(rows[7].state:GetText(), "in 2 Std."))
+-- F-258: an own row whose recipe lacks something says what (red), with have / need in its tooltip; a guild row not
+NS.PROF_CD_REAGENTS = { [2330] = "2447:2" }
+STUB.item(2447, "Friedensblume", 1)
+NS.Refresh()
+rows = f.cdList.rows
+assert(has(rows[3].recipe:GetText(), "Es fehlt: 2× Friedensblume"), rows[3].recipe:GetText())
+assert(has(rows[4].recipe:GetText(), "Kupferkettenweste"), "nothing known to lack: the last recipe")
+local tip = {}
+local keepAdd = GameTooltip.AddLine
+GameTooltip.AddLine = function(_, t) tip[#tip + 1] = tostring(t) end
+rows[3].scripts.OnEnter(rows[3])
+GameTooltip.AddLine = keepAdd
+assert(has(table.concat(tip, "\n"), "Friedensblume: ") and has(table.concat(tip, "\n"), "0 / 2"), table.concat(tip, "\n"))
+NS.PROF_CD_REAGENTS = nil
 -- a click on a guild member: the menu with Flüstern; an own row: nothing
 local opened = 0
 local menu = NS.W.Menu

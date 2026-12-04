@@ -5656,3 +5656,22 @@ mit dem Kopf einer Gruppe in "Alle Plätze"). Die Wahl über den eigenen Namen b
 bar nicht").
 **Durchgesetzt durch:** `tests/test_gear_planner.lua` (die Reihe, "Alle Plätze", die Plätze am Modell),
 `tests/test_planner_class.lua` (das Wappen des Magiers).
+
+## D-191 Berufs-Abklingzeiten: Dedicated Study und fehlende Materialien
+
+**Datum:** 2026-12-04
+**Entscheidung:** Ergänzt D-163 und D-175. (1) Neben den Rezepten mit Abklingzeit zeigt der Reiter Abklingzeiten Zauber
+mit Abklingzeit, die kein Rezept sind, zuerst Forevers Berufs-Vermächtnistalent "Dedicated Study": `build_professions.py`
+nimmt aus den Client-Tabellen den Zauber dieses englischen Namens mit einer Abklingzeit ab einer Stunde
+(`SELF_COOLDOWN_NAMES`) und schreibt ihn mit `:s` in `ns.PROF_COOLDOWNS` ("category:hours:s"), nie in `CD` (kein
+Schritt der Route). Ein Charakter hat die Zeile, wenn `IsPlayerSpell` ihn kennt; den Namen nennt der Client. Glocke,
+Meldung und Login-Zeile wie bei Transmutation; nie in `PC` an die Gilde (niemand kann es für einen anderen nutzen), und
+ein gehörtes `PC`, das ihn nennt, wird ganz verworfen. (2) Eine eigene Zeile nennt, was ihrem Rezept fehlt: die Reagenzien
+aus `ns.PROF_CD_REAGENTS` (das `G` der Rezepte mit Abklingzeit, außerhalb der faulen Tabelle, D-28) gegen Taschen und
+Bank, ein Twink mit dem, was er zuletzt gezählt hat (`prof.bags`); hat er ein Material nie gezählt, steht nichts statt
+einer falschen Angabe. Es steht rot in der Zeile statt des letzten Rezepts, mit "hast / brauchst" im Tooltip, in der
+Login-Zeile und in der Meldung. Bei Transmutationen zählt das zuletzt hergestellte Rezept. (3) Die Login-Zeile kommt
+schon bei jedem frischen Login (nicht nach `/reload`, D-175): nichts Neues.
+**Grund:** Nutzer 2026-12-04 ("können wir das machen", "Ja, beides bauen").
+**Durchgesetzt durch:** `tests/test_prof_cooldowns_study.lua`, `tests/test_prof_cooldowns_page.lua`,
+`tools/tests/test_build_professions.py` (`SELF`, `CDR`, die ausgelieferten Tabellen).

@@ -24,6 +24,10 @@
 -- AmisiaDB.prof.cdMute = { ["<own character>|<line>"] = true }: lines whose alert and login line are off (F-241,
 -- D-175; 200 at most). An own line that gets ready while playing says so in the chat, the played character's
 -- with a banner and a sound (prof.cdAlert, prof.cdSound); nothing that got ready before the addon loaded.
+-- F-258 (D-191): Dedicated Study, Forever's legacy talent of the professions, is a line too (a cooldown spell that is no
+-- recipe, "category:hours:s" in the data, known by IsPlayerSpell), never sent to the guild and dropped when heard; the
+-- own lines name what their recipe lacks (ns.PROF_CD_REAGENTS against the bags and bank, an alt's as it saved them) on
+-- the tab, in the alert and in the login line.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -79,14 +83,26 @@ end
 ---------------------------------------------------------------------------
 local function cdData() return type(ns.PROF_COOLDOWNS) == "table" and ns.PROF_COOLDOWNS or nil end
 
--- The category (0 none) and the hours of a recipe's cooldown, nil for a recipe without one.
+-- The category (0 none) and the hours of a recipe's cooldown, nil for a recipe without one; third, true for a
+-- cooldown spell that is no recipe (F-258, Dedicated Study: "category:hours:s"), shown but never sent.
 function PC.Info(spell)
     local d = cdData()
     local v = d and type(spell) == "number" and d[spell]
     if type(v) ~= "string" then return nil end
     local c, h = v:match("^(%d+):(%d+)$")
+    local own = false
+    if not c then
+        c, h = v:match("^(%d+):(%d+):s$")
+        own = true
+    end
     if not c then return nil end
-    return tonumber(c), tonumber(h)
+    return tonumber(c), tonumber(h), own
+end
+
+-- F-258: whether a cooldown stays with the own characters (no recipe, nothing the guild could ask for).
+function PC.SelfOnly(spell)
+    local _, _, own = PC.Info(spell)
+    return own == true
 end
 
 -- The line a recipe belongs to ("c310" a category, "s18560" a recipe of its own), nil when its cooldown is
@@ -381,15 +397,93 @@ function PC.Own()
     return out
 end
 
--- The ready lines of the own characters: { { label, name, group } } (the login line and the chat's answer).
+-- The ready lines of the own characters: { { label, name, group, spell } } (the login line and the chat's answer).
 function PC.OwnReady()
     local out = {}
     for _, c in ipairs(PC.Own()) do
         for _, l in ipairs(c.lines) do
-            if leftOf(l.at) <= 0 then out[#out + 1] = { label = l.label, name = c.name, group = l.group } end
+            if leftOf(l.at) <= 0 then out[#out + 1] = { label = l.label, name = c.name, group = l.group, spell = l.spell } end
         end
     end
     return out
+end
+
+---------------------------------------------------------------------------
+-- F-258 (D-191): the materials an own character lacks for a line's recipe
+---------------------------------------------------------------------------
+-- The reagents of a cooldown recipe (ns.PROF_CD_REAGENTS, outside the lazy data): { { item, n } }, nil without.
+function PC.Reagents(spell)
+    local d = type(ns.PROF_CD_REAGENTS) == "table" and ns.PROF_CD_REAGENTS[spell]
+    if type(d) ~= "string" then return nil end
+    local out = {}
+    for item, n in d:gmatch("(%d+):(%d+)") do out[#out + 1] = { tonumber(item), tonumber(n) } end
+    return #out > 0 and out or nil
+end
+
+-- How many of an item an own character holds, bags and bank: the played one from the client, another one from
+-- what it saved (prof.bags, ProfRoute.lua; an item it counts but has none of: 0); nil when that is unknown.
+local function holds(name, item)
+    if name == myName() then
+        local R = ns.ProfRoute
+        if R and R.Have then return R.Have(item) end
+        local f = C_Item and C_Item.GetItemCount
+        return type(f) == "function" and tonumber(ns.Plain(call(f, item, true))) or nil
+    end
+    local p = profRoot(false)
+    local e = p and type(p.bags) == "table" and p.bags[name]
+    if type(e) ~= "table" or type(e.items) ~= "table" then return nil end
+    local n = tonumber(e.items[item])
+    if n then return n end
+    for _, t in ipairs(type(e.track) == "table" and e.track or {}) do
+        if t == item then return 0 end
+    end
+    return nil
+end
+
+-- What an own character lacks for a recipe: { { item, need, have } } (empty: nothing), nil when its reagents or
+-- the character's counts are unknown.
+function PC.Missing(name, spell)
+    local list = PC.Reagents(spell)
+    if not list then return nil end
+    local out = {}
+    for _, g in ipairs(list) do
+        local have = holds(name, g[1])
+        if have == nil then return nil end
+        if have < g[2] then out[#out + 1] = { item = g[1], need = g[2], have = have } end
+    end
+    return out
+end
+
+local function itemName(id)
+    local api = _G.C_Item
+    local n = type(api) == "table" and ns.Plain(call(api.GetItemNameByID, id)) or nil
+    if (type(n) ~= "string" or n == "") and type(api) == "table" then n = ns.Plain(call(api.GetItemInfo, id)) end
+    return type(n) == "string" and n ~= "" and n or ("Item " .. tostring(id))
+end
+PC.ItemName = itemName
+
+-- "Es fehlt: 1× Arkanitkristall, 2× Mondstoff" (what is short), nil when nothing is missing or it is unknown.
+function PC.MissingText(name, spell)
+    local m = PC.Missing(name, spell)
+    if not m or #m == 0 then return nil end
+    local parts = {}
+    for _, x in ipairs(m) do parts[#parts + 1] = L["%d× %s"]:format(x.need - x.have, itemName(x.item)) end
+    return L["Es fehlt: %s"]:format(table.concat(parts, ", "))
+end
+
+-- The names of the reagents asked of the client early, so the login line names them.
+local function loadReagentNames()
+    local api = _G.C_Item
+    if type(api) ~= "table" or type(api.RequestLoadItemDataByID) ~= "function" then return end
+    local seen = {}
+    for _, d in pairs(type(ns.PROF_CD_REAGENTS) == "table" and ns.PROF_CD_REAGENTS or {}) do
+        for item in tostring(d):gmatch("(%d+):%d+") do
+            if not seen[item] then
+                seen[item] = true
+                pcall(api.RequestLoadItemDataByID, tonumber(item))
+            end
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -489,7 +583,9 @@ function PC.CheckAlerts()
         alerted[d.key] = d.line.at
         if on and not PC.Muted(d.char.name, d.line.group) then
             n = n + 1
-            ns.msg("|cff4fbf7a" .. L["%s ist bereit (%s)."]:format(d.line.label, d.char.name) .. "|r")
+            local miss = PC.MissingText(d.char.name, d.line.spell)
+            ns.msg("|cff4fbf7a" .. L["%s ist bereit (%s)."]:format(d.line.label, d.char.name) .. "|r"
+                .. (miss and (" " .. miss .. ".") or ""))
             if d.char.current then mine[#mine + 1] = d.line.label end
         end
     end
@@ -618,6 +714,7 @@ end)
 -- F-248: the recipe a line goes out with: itself from 20 hours on, else a recipe of its line from 20 hours on (a short
 -- transmute's line is the transmute line), nil for a line under 20 hours (an older receiver would drop the message).
 local function sendSpell(g, spell)
+    if PC.SelfOnly(spell) then return nil end   -- F-258: Dedicated Study stays home
     local _, h = PC.Info(spell)
     if h and h >= LIM.sendHours then return spell end
     for _, other in ipairs(groups()[g] or {}) do
@@ -759,7 +856,7 @@ function PC.Take(sender, f)
             local spell, sec = part:match("^(%d+)=(%d+)$")
             spell, sec = tonumber(spell), tonumber(sec)
             local g = spell and PC.Group(spell)
-            if not g or not sec or sec > LIM.secMax or lines[g] then return 0 end
+            if not g or PC.SelfOnly(spell) or not sec or sec > LIM.secMax or lines[g] then return 0 end
             lines[g] = true
             n = n + 1
             if n > LIM.perChar then return 0 end
@@ -849,7 +946,11 @@ ns.Listen("PROF_CHANGED", function() readSoon() end)
 function PC.LoginLine()
     local parts = {}
     for _, r in ipairs(PC.OwnReady()) do
-        if not PC.Muted(r.name, r.group) then parts[#parts + 1] = ("%s (%s)"):format(r.label, r.name) end
+        if not PC.Muted(r.name, r.group) then
+            -- F-258: what that character lacks for it
+            local miss = PC.MissingText(r.name, r.spell)
+            parts[#parts + 1] = miss and ("%s (%s; %s)"):format(r.label, r.name, miss) or ("%s (%s)"):format(r.label, r.name)
+        end
     end
     if #parts == 0 then return nil end
     return L["bereit: %s."]:format(table.concat(parts, ", "))
@@ -859,7 +960,10 @@ local entered = false
 ns.OnEvent("PLAYER_ENTERING_WORLD", function(_, isReload)
     if entered then return end
     entered = true
-    C_Timer.After(LIM.loginRead, function() PC.ReadOwn() end)
+    C_Timer.After(LIM.loginRead, function()
+        PC.ReadOwn()
+        loadReagentNames()
+    end)
     -- the line once per login: a /reload says nothing again
     if ns.Plain(isReload) == true then return end
     C_Timer.After(LIM.loginLine, function()
