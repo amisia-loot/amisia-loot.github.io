@@ -7,7 +7,7 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.125.0",
+version="2.125.1",
 versions={
 {"2.125.0",{
 {"F-259","Raidbilder: eigenes Bild je Raid","Each raid gets its own picture in the raid list","dungeons"},
