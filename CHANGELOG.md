@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.126.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.126.0) (2026-12-04)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.125.3...v2.126.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(dungeons): dungeon cards, a dungeon picker and the currencies of each dungeon (F-265)
 
     The Dungeons page now starts with picture cards: each shows the dungeon's level, its open quests ("! N"),

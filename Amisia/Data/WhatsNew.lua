@@ -7,10 +7,14 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.125.3",
+version="2.126.0",
 versions={
-{"2.125.2",{
-{"F-260","Bossporträts: rund und sauber","Clean round boss portraits everywhere","dungeons"},
+{"2.126.0",{
+{"F-265","Dungeon-Karten, Dungeon-Auswahl und Währungen der Dungeons","Dungeon cards, a dungeon picker and the currencies of each dungeon","dungeons"},
+{"F-264","Anwesenheit als CSV exportieren","Export attendance as CSV","all"},
+{"F-261","Beute-Liste: Loot in Raids, Dungeons oder überall aufzeichnen","New page Loot lists the items looted in raids, dungeons or everywhere","all"},
+{"F-263","Suchfeld auf der Seite Ausrüstung","Search all items from the gear page","gear"},
+{"F-262","Gilde abfragen: Rezepte der Gilde per Knopf, alle 30 Minuten","\"Ask guild\" button asks the guild for its recipes, every 30 minutes","forever"},
 }},
 {"2.125.0",{
 {"F-259","Raidbilder: eigenes Bild je Raid","Each raid gets its own picture in the raid list","dungeons"},
