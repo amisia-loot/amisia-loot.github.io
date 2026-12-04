@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.123.2",
+version="2.124.0",
 versions={
+{"2.124.0",{
+{"F-258","Berufs-Abklingzeiten: Dedicated Study und fehlende Materialien","Dedicated Study and missing materials on the profession cooldowns","forever"},
+}},
 {"2.123.1",{
 {"F-257","Ausrüstungsplaner für eine andere Klasse","Class crests over the gear planner's list instead of the slot symbols","gear"},
 {"F-252","Ausrüstung übersichtlicher: alle Plätze nach Platz, \"BiS\"","Class crests over the gear planner's list instead of the slot symbols","gear"},
@@ -27,9 +30,6 @@ versions={
 {"F-254","Neuer Lauf nach einem Zurücksetzen durch andere","A dungeon reset by someone else starts a new run","dungeons"},
 {"F-255","Selbsttest: Anzahl eines Gegenstands in den Taschen","The self-test compares the bag count of one item","all"},
 {"F-256","Eigene Gewichte: Skalen-Zeilen einfügen","Own weights also read bracketed scale lines","gear"},
-}},
-{"2.120.0",{
-{"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Hyjal Summit and the Barrow Deeps list their bosses","dungeons"},
 }},
 },
 }

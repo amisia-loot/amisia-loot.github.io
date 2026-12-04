@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.124.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.124.0) (2026-12-04)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.123.2...v2.124.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(prof): Dedicated Study and missing materials on the profession cooldowns (F-258)
 
     The professions legacy talent Dedicated Study now shows on the cooldown tab with its own line, bell and ready
