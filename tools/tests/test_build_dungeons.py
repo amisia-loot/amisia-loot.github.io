@@ -600,3 +600,31 @@ def test_learned_rares_skip_the_other_wings_rares_and_bosses_and_unknown_names(t
     added = build_dungeons.add_learned_rares(dungeons, {'lbrs': 229, 'ubrs': 229, 'deadmines': 36},
                                              {'deadmines': {10509: 'Jed'}})
     assert added == [('deadmines', 10509, 'Jed')]
+
+
+def test_observed_kill_names_fill_a_boss_npc_no_other_source_names(tmp_path):
+    # D-193: Lady Illucia Barov stands in AllTheThings only in a crs list and the NPC scan never asked
+    # 10502; the guild's observed kill names her, so the scan fallback finds her by the deDE encounter name
+    drops = tmp_path / 'drop_obs.json'
+    drops.write_text(json.dumps({'npc': {'10502': 'Lady Illucia Barov', '10505': 'Anders', 'x': 'kaputt'}}),
+                     encoding='utf-8')
+    scans = {'npcs': {'deDE': {10505: {'name': 'Instrukteurin Malicia', 'sub': '', 'rank': '', 'kind': ''}}}}
+    assert build_dungeons.add_drop_names(scans, str(drops)) == 1
+    assert scans['npcs']['deDE'][10505]['name'] == 'Instrukteurin Malicia', 'a scanned line wins'
+    assert scans['npcs']['deDE'][10502]['name'] == 'Lady Illucia Barov'
+    dungeons = {'scholo': {'order': ['Instructor Malicia', 'Lady Illucia Barov'], 'enc': [2803, 2806],
+                           'npcs': [10505, 0]}}
+    taken = build_dungeons.boss_npcs_from_scan(dungeons, scans, {'deDE': {2806: 'Lady Illucia Barov'}})
+    assert taken == [('scholo', 'Lady Illucia Barov', 10502)] and dungeons['scholo']['npcs'] == [10505, 10502]
+    assert build_dungeons.add_drop_names({}, str(tmp_path / 'none.json')) == 0, 'no archive: nothing'
+
+
+def test_every_boss_of_the_committed_facts_has_its_npc():
+    # the round portraits show a boss by its NPC (D-193): every boss of a released dungeon names one;
+    # raids before their release (encrypted in the client) and group encounters may lack it
+    with open(os.path.join(TOOLS, 'forever_dungeons_client.json'), encoding='utf-8') as fh:
+        client = json.load(fh)['dungeons']
+    allowed = {('hyjal', 'Time-Lost Battalion')}
+    missing = [(k, n) for k, rec in client.items() for n, npc in zip(rec.get('order') or [], rec.get('npcs') or [])
+               if npc == 0 and (k, n) not in allowed]
+    assert missing == [], missing

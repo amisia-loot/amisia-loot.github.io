@@ -394,6 +394,34 @@ def encounter_names(dirs, locale='deDE'):
     return {}
 
 
+DROP_ARCHIVE = os.path.join(HERE, 'drop_obs.json')
+DROP_LOCALE = 'deDE'
+
+
+def add_drop_names(scans, path=DROP_ARCHIVE, loc=DROP_LOCALE):
+    """Adds the NPC names of the guild's observed kills (tools/drop_obs.json `npc`, written by the client in
+    loc) to the NPC scan of loc where the scan by id has no line for that NPC, so boss_npcs_from_scan finds a
+    boss that neither AllTheThings nor the scan names (Lady Illucia Barov, only in a crs list of ATT, D-193).
+    In place; returns how many were added."""
+    if not os.path.exists(path):
+        return 0
+    with open(path, encoding='utf-8') as fh:
+        names = json.load(fh).get('npc') or {}
+    part = scans.setdefault('npcs', {}).setdefault(loc, {})
+    as_str = any(isinstance(k, str) for k in part)
+    added = 0
+    for nid, name in sorted(names.items()):
+        try:
+            k = int(nid)
+        except (TypeError, ValueError):
+            continue
+        key = str(k) if as_str else k
+        if k > 0 and name and key not in part:
+            part[key] = {'name': name, 'sub': '', 'rank': '', 'kind': ''}
+            added += 1
+    return added
+
+
 def boss_npcs_from_scan(dungeons, scans, enc_names):
     """Fills the NPC id of a boss no other source names (npcs 0) from the NPC scan by id
     (build_scan_archive.id_scans): a scanned NPC whose name is the encounter's name in the scan's
@@ -741,6 +769,9 @@ def main(argv=None):
         svs = args.sv if args.sv is not None else build_scan_archive.default_svs()
         dbs = [build_scan.load_sv(p) for p in svs]
         scans = build_scan_archive.id_scans(args.scan_archive or None, dbs)
+        added = add_drop_names(scans)
+        if added:
+            print(f'NPC names of observed kills: {added} not in the scan')
         enc_names = {loc: encounter_names(DE_DIRS, loc) for loc in (scans.get('npcs') or {}) if loc not in ('enUS', 'enGB')}
         for loc, names in sorted(enc_names.items()):
             print(f'NPC scan {loc}: {len(scans["npcs"][loc])} names; DungeonEncounter.{loc}: '

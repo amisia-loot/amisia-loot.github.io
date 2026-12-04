@@ -1834,13 +1834,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 ## Addon: Ausrüstung und Welt
 
 ### F-260 Bossporträts: rund und sauber
-- Version: 2.125.2
+- Version: 2.125.4
 - Status: gebaut
 - Prüfung: Wenn du auf Dungeons & Raids Onyxias Hort öffnest, dann zeigen die Bossliste links und das Bild des gewählten Bosses Onyxias Kopf rund im goldenen Ring, und nichts ragt über den Ring oder die Stufenplakette hinaus.
 - Prüfung: Wenn du einen Dungeon mit mehreren Bossen öffnest (z. B. Blackrocktiefen), dann hat jeder Boss sein rundes Bild, auch rechts im Kopfbild des Dungeons; ein Boss ohne Bild zeigt den Totenkopf. Beim zweiten Öffnen kommen die Bilder sofort.
 - Prüfung: Wenn im Fenster "Lauf-Zeiten" ein Boss getötet ist, dann ist sein rundes Bild grau und blass, die lebenden in Farbe.
 - Prüfung: Wenn du erst einen Dungeon mit Ork-Bossen öffnest (z. B. den Flammenschlund) und danach Onyxias Hort, dann zeigt Onyxia ihr eigenes Bild (einen schwarzen Drachen), nicht das Gesicht eines anderen Bosses.
 - Prüfung: Wenn du danach `/amisia selbsttest` machst, dann steht unter "Dungeonbilder" die Zeile "Bossbilder" mit "N gelernt: 10184=..." (Onyxia vorne, wenn sie zuletzt kam); bitte diese Zeile melden, falls ein Bild noch falsch ist.
+- Prüfung: Wenn du Scholomance öffnest, dann hat Lady Illucia Barov ihr eigenes rundes Bild statt des Totenkopfs.
 - Notiz: DECISIONS D-193. 2.125.2 zeigte bei Onyxia einen Ork: das Hilfsmodell behielt nach `ClearModel` die ID des vorigen Bosses; seit 2.125.3 wird es dann nicht wieder benutzt.
 
 ### F-259 Raidbilder: eigenes Bild je Raid

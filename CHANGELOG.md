@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(dungeons): Lady Illucia Barov gets her portrait (F-260)
+
+    All boss portraits were checked against the game's own names. Lady Illucia Barov in Scholomance was the only
+    boss without a known creature and showed a skull; she now shows her own picture.
+
 ## [v2.125.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.125.3) (2026-12-04)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.125.2...v2.125.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

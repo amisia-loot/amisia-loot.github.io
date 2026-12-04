@@ -494,7 +494,8 @@ python3 tools/build_scan_lists.py [--wago DIR] [--sv FILE...] [--scan-archive FI
   scanned NPC whose name is the encounter's name in the scan's language: the order's own name for an English
   scan, `DungeonEncounter.<build>.deDE.csv` (`build.py tables --tables DungeonEncounter --locale deDE`, in
   `~/addons/_cache/wago` or `~/addons/_wago`) for a German one; of several, the nearest to the dungeon's other
-  bosses. The client names tooltips only in its own language, so without that table a German scan cannot
+  bosses. NPCs the scan never asked count with the names of the guild's observed kills (`add_drop_names`,
+  `tools/drop_obs.json` `npc`, deDE; D-193: Lady Illucia Barov). The client names tooltips only in its own language, so without that table a German scan cannot
   match. Rares without an encounter (the Drowned City's Gill, Umbra, Zin'aka) have no German name in any
   table: they need an English client or a sighting.
 

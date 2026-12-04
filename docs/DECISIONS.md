@@ -5707,6 +5707,14 @@ sofort, bei `OnModelLoaded` oder alle `T.DBOSS.PROBE_STEP` s bis `PROBE_TRIES` M
 D-104). Je NPC wird einmal je Sitzung gefragt; bis dahin und ohne ID zeigt das Porträt den Totenkopf. Ein Client ohne
 die Funktion zeigt weiter das Modell, jetzt so eingerückt (`MODEL_INSET`), dass sein Quadrat im Kreis bleibt. Keine Daten
 von außen: die IDs kommen aus dem Client.
+Nachtrag 2026-12-04 (Nutzer: "check überall ob das icon stimmt"): alle 263 Bosse der Dungeondaten gegen den Namen
+geprüft, den der Client zu ihrer NPC-Nummer nennt (Scan-Archiv deDE). Wo der Name abweicht, ist die Nummer trotzdem die
+richtige, das bestätigt AllTheThings über die Begegnungs-ID (Encounter "The Butcher" = NPC 250660 "The Baron",
+"Mana Elemental" = 246016 "Arcanic Enigma", "Infurnus" = 261316 Magmatus, "Plunder" = 261311). Ohne Nummer war nur
+Lady Illucia Barov (Scholomance; bei AllTheThings nur in einer crs-Liste, vom Scan nie gefragt): `build_dungeons.py`
+nimmt jetzt die NPC-Namen der beobachteten Kills der Gilde (`tools/drop_obs.json` `npc`, `add_drop_names`) als
+Scanzeilen dazu, wo der Scan keine hat, und findet sie so (10502). Barrow Deeps und Hyjal Summit sind vor dem
+09.12. im Client verschlüsselt und nicht prüfbar; "Time-Lost Battalion" ist eine Gruppe ohne eigenen NPC.
 **Grund:** Nutzer 2026-12-04 mit Bild von Onyxia ("alle bilder von allen bossen perfect und richtig ... sauber also rund",
 "alle dungeons bosse auch"): das Modell ist ein Quadrat, das über den Ring ragte, und seine Porträtkamera zeigte bei
 großen Kreaturen falsche Teile (Onyxias Klaue über der Plakette).
@@ -5719,4 +5727,5 @@ nach `ClearModel` keine ID mehr nennt; sonst nimmt der nächste Boss ein neues. 
 "Bossbilder" (`W.PortraitLog`) je gelerntem NPC die ID, die Zahl der Nachfragen und "*" für ein wieder benutztes Modell.
 **Durchgesetzt durch:** `tests/test_portrait_face.lua` (sofort, spät, bei OnModelLoaded, einmal je NPC, ohne ID, das alte ID behaltende Modell, die Selbsttest-Zeile,
 abgelehnt, abgeblendet), `tests/test_portrait_load.lua` (der Weg ohne Bilder), `tests/test_dungeon_journal.lua` (das
-Kopfbild).
+Kopfbild), `tools/tests/test_build_dungeons.py` (`test_observed_kill_names_fill_a_boss_npc_no_other_source_names`,
+`test_every_boss_of_the_committed_facts_has_its_npc`).
