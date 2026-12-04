@@ -672,6 +672,7 @@ T.DBOSS = {
     ART_PORT_GAP = 3,          -- the boss's portrait on a dungeon's header image: its margin there
     MODEL_INSET = 0.15,        -- a model's margin per side as a share of the size: its square stays inside the circle
     PROBE_STEP = 0.2, PROBE_TRIES = 15, -- asking a creature's display id: every PROBE_STEP s, at most PROBE_TRIES times
+    LOG_MAX = 60,              -- the display ids the self-test can name (W.PortraitLog)
     DIM_ALPHA = 0.45,          -- the model's (or skull's) alpha in a portrait stepped back (W.DimPortrait)
     RING_DIM = { 0.45, 0.45, 0.45 },
     RING = "Interface\\AddOns\\Amisia\\Media\\Icons\\ui\\boss_ring",

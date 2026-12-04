@@ -1202,16 +1202,29 @@ end
 -- the creature (SetCreature works for creatures never seen, D-104), GetDisplayInfo names it, at once or once
 -- the creature's data has arrived (OnModelLoaded, else asked again every PROBE_STEP s, PROBE_TRIES times).
 -- DISPLAY keeps per NPC what was learned this session (false: the client named none: the skull), WAITING
--- the portraits that wait for an NPC's id, PROBES the idle model frames.
-local DISPLAY, WAITING, PROBES = {}, {}, {}
+-- the portraits that wait for an NPC's id, PROBES the idle model frames, LOG what was learned in order
+-- (npc, id, tries, again: a probe used before; /amisia selbsttest "Bossbilder").
+-- A probe goes back to PROBES only when ClearModel leaves it without a display id: the client keeps the
+-- last creature's id after ClearModel, and a probe given a creature not loaded yet then named the old one
+-- (2.125.2: Onyxia showed an orc of a dungeon opened before).
+local DISPLAY, WAITING, PROBES, LOG = {}, {}, {}, {}
 local setFace
 
 local function hasFaces()
     return type(SetPortraitTextureFromCreatureDisplayID) == "function"
 end
 
-local function learned(npc, id)
+local function displayOf(pr)
+    local ok, id = pcall(pr.GetDisplayInfo, pr)
+    id = ok and tonumber(ns.Plain(id)) or nil
+    return id and id > 0 and id or nil
+end
+
+local function learned(npc, id, pr)
     DISPLAY[npc] = id or false
+    if #LOG < T.DBOSS.LOG_MAX then
+        LOG[#LOG + 1] = { npc = npc, id = id or false, tries = pr and pr.tries or 0, again = pr and pr.used or false }
+    end
     local list = WAITING[npc]
     WAITING[npc] = nil
     for p in pairs(list or {}) do
@@ -1223,18 +1236,20 @@ local function release(pr)
     pr.npc = nil
     if pr.ClearModel then pcall(pr.ClearModel, pr) end
     pr:Hide()
-    PROBES[#PROBES + 1] = pr
+    if not displayOf(pr) then
+        pr.again = true
+        PROBES[#PROBES + 1] = pr
+    end
 end
 
 -- True when the probe pr is done: its creature's display id is known (or it has none to ask for).
 local function probeCheck(pr)
     local npc = pr.npc
     if not npc then return true end
-    local ok, id = pcall(pr.GetDisplayInfo, pr)
-    id = ok and tonumber(ns.Plain(id)) or nil
-    if not id or id <= 0 then return false end
+    local id = displayOf(pr)
+    if not id then return false end
     release(pr)
-    learned(npc, id)
+    learned(npc, id, pr)
     return true
 end
 
@@ -1243,7 +1258,7 @@ local function probeTick(pr, npc)
     pr.tries = pr.tries + 1
     if pr.tries > T.DBOSS.PROBE_TRIES or not (C_Timer and C_Timer.After) then
         release(pr)
-        learned(npc, false)
+        learned(npc, false, pr)
         return
     end
     C_Timer.After(T.DBOSS.PROBE_STEP, function() probeTick(pr, npc) end)
@@ -1268,13 +1283,18 @@ local function learn(npc, p)
     WAITING[npc] = setmetatable({ [p] = true }, { __mode = "k" })
     local pr = table.remove(PROBES) or newProbe()
     if not pr then return learned(npc, false) end
-    pr.npc, pr.tries = npc, 0
+    pr.npc, pr.tries, pr.used = npc, 0, pr.again or false
     pr:Show()
     if not pcall(pr.SetCreature, pr, npc) then
         release(pr)
         return learned(npc, false)
     end
     probeTick(pr, npc)
+end
+
+-- What the portraits learned this session, in order: { npc, id (false: none), tries, again } (self-test).
+function W.PortraitLog()
+    return LOG
 end
 
 -- Portrait p with a picture shows npc's picture, the skull while its id is asked for or without one.

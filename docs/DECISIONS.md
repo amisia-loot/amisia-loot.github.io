@@ -5712,6 +5712,11 @@ von außen: die IDs kommen aus dem Client.
 großen Kreaturen falsche Teile (Onyxias Klaue über der Plakette).
 **Folge:** `W.DimPortrait` macht Bild und Totenkopf grau und blass (ein Modell nur blass, wie bisher). Das Kopfbild hat
 kein eigenes `PlayerModel` mehr, sondern `a.port` (`T.DBOSS.ART_PORT_GAP`).
-**Durchgesetzt durch:** `tests/test_portrait_face.lua` (sofort, spät, bei OnModelLoaded, einmal je NPC, ohne ID,
+Nachtrag 2026-12-04 (2.125.2 im Spiel, Bild des Nutzers: Onyxia mit dem Gesicht eines Orks): ein Hilfsmodell wurde für
+den nächsten Boss wieder benutzt, der Client behält nach `ClearModel` aber die Anzeige-ID des vorigen, und solange die
+neue Kreatur noch lädt, nannte `GetDisplayInfo` die alte. Ein Hilfsmodell kommt deshalb nur zurück in den Vorrat, wenn es
+nach `ClearModel` keine ID mehr nennt; sonst nimmt der nächste Boss ein neues. `/amisia selbsttest` nennt unter
+"Bossbilder" (`W.PortraitLog`) je gelerntem NPC die ID, die Zahl der Nachfragen und "*" für ein wieder benutztes Modell.
+**Durchgesetzt durch:** `tests/test_portrait_face.lua` (sofort, spät, bei OnModelLoaded, einmal je NPC, ohne ID, das alte ID behaltende Modell, die Selbsttest-Zeile,
 abgelehnt, abgeblendet), `tests/test_portrait_load.lua` (der Weg ohne Bilder), `tests/test_dungeon_journal.lua` (das
 Kopfbild).

@@ -747,6 +747,20 @@ local function sectionArt(R)
         end
         if #parts > 0 then add(R, "WERT", L["Raidbilder"], table.concat(parts, ", ")) end
     end
+    -- the display ids the round boss portraits read this session (D-193): NPC=display id ("-" none), after
+    -- how many asks, "*" a probe used before, the newest first; the user compares them with the pictures
+    local W = ns.W
+    if type(SetPortraitTextureFromCreatureDisplayID) ~= "function" then
+        add(R, "WERT", L["Bossbilder"], L["SetPortraitTextureFromCreatureDisplayID fehlt: Modelle statt Bilder"])
+    elseif W and W.PortraitLog then
+        local log, parts = W.PortraitLog(), {}
+        for i = #log, 1, -1 do   -- the newest first: a long line is cut at its end
+            local e = log[i]
+            parts[#parts + 1] = ("%d=%s/%d%s"):format(e.npc, e.id and tostring(e.id) or "-", e.tries, e.again and "*" or "")
+        end
+        add(R, "WERT", L["Bossbilder"], #parts > 0 and L["%d gelernt: %s"]:format(#parts, table.concat(parts, ", "))
+            or L["noch keins: erst eine Bossliste öffnen"])
+    end
     check(R, L["Bossmodell"], function()
         -- made once per session, as the template frames
         if not artModel then

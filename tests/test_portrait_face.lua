@@ -22,12 +22,17 @@ _G.CreateFrame = function(kind, ...)
     if kind == "PlayerModel" then
         probes = probes + 1
         models[#models + 1] = f
-        f.SetCreature = function(self, id) setCalls[#setCalls + 1] = id; self.creature = id end
-        f.ClearModel = function(self) self.creature = nil end
+        f.SetCreature = function(self, id)
+            setCalls[#setCalls + 1] = id
+            self.creature = id
+            if not LATE[id] then self.last = KNOWN[id] end
+        end
+        -- STALE: a client that keeps the last creature's display id after ClearModel
+        f.ClearModel = function(self) self.creature = nil; if not STALE then self.last = nil end end
         f.GetDisplayInfo = function(self)
             local id = self.creature
-            if not id or LATE[id] then return 0 end
-            return KNOWN[id] or 0
+            if id and not LATE[id] then return KNOWN[id] or 0 end
+            return STALE and self.last or 0
         end
     end
     return f
@@ -106,6 +111,30 @@ assert(p2.face.desaturated and p2.face:GetAlpha() == BV.DIM_ALPHA and p2.skull.d
 assert(p2.ring.vertexColor[1] == BV.RING_DIM[1], "a grey ring")
 W.DimPortrait(p2, false)
 assert(not p2.face.desaturated and p2.face:GetAlpha() == 1 and p2.ring.vertexColor[1] == W.GOLD[1], "and back")
+
+-- a client that keeps the last creature's id after ClearModel (2.125.2: Onyxia showed the orc of a dungeon
+-- opened before): such a probe is not used again, the next creature not loaded yet waits on a fresh one
+STALE = true
+KNOWN[6001], KNOWN[6002] = 6100, 6200
+W.SetPortrait(p, 6001)
+assert(p.face.display == 6100, "the orc")
+local before = probes
+LATE[6002] = true
+W.SetPortrait(q, 6002)
+assert(probes == before + 1, "a fresh probe, not the one that still names the orc")
+assert(q.skull:IsShown() and not q.face:IsShown(), "the skull while Onyxia loads, never the orc")
+LATE[6002] = nil
+STUB.tick(BV.PROBE_STEP)
+assert(q.face.display == 6200, "Onyxia's picture")
+local log = W.PortraitLog()
+local last = log[#log]
+assert(last.npc == 6002 and last.id == 6200 and last.tries >= 1 and not last.again, "the self-test's log: " .. tostring(last.npc) .. " " .. tostring(last.id) .. " " .. tostring(last.tries) .. " " .. tostring(last.again))
+STALE = nil
+
+-- the self-test names what the portraits learned: NPC=id/asks, "-" none, "*" a probe used before
+local text = NS.SelfTest.Run().text
+assert(type(text) == "string" and text:find("Bossbilder", 1, true), "the line Bossbilder: " .. tostring(text):sub(1, 300))
+assert(text:find("10184=8570/0", 1, true) and text:find("6002=6200/1", 1, true) and text:find("9999=-/", 1, true), text:match("Bossbilder[^\n]*"))
 
 _G.CreateFrame = create
 print("portrait face: picture from the display id, asked once, late, on load, moved on, none, refused, dimmed")
