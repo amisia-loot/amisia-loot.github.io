@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.125.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.125.2) (2026-12-04)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.125.1...v2.125.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(dungeons): clean round boss portraits everywhere (F-260)
 
     Boss portraits on Dungeons & Raids, in the run timer window and on a dungeon's header picture are now the game's

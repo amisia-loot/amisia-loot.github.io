@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.125.1",
+version="2.125.2",
 versions={
+{"2.125.2",{
+{"F-260","Bossporträts: rund und sauber","Clean round boss portraits everywhere","dungeons"},
+}},
 {"2.125.0",{
 {"F-259","Raidbilder: eigenes Bild je Raid","Each raid gets its own picture in the raid list","dungeons"},
 }},
@@ -22,11 +25,6 @@ versions={
 }},
 {"2.123.0",{
 {"F-257","Ausrüstungsplaner für eine andere Klasse","Plan gear for another class in the gear planner","gear"},
-}},
-{"2.122.0",{
-{"F-253","Quests als eigenes Modul \"Amisia: Quests\"","Quests are a module of their own, off by default","dungeons"},
-{"F-252","Ausrüstung übersichtlicher: alle Plätze nach Platz, \"BiS\"","Slot filter and a list of every slot in the gear planner","gear"},
-{"F-251","Dungeons und Raids als ruhigere Tabelle: Zugang, Quests, \"NEU\", Größe in Farbe","Calmer tables for Dungeons and Raids with access, quests and plaques","dungeons"},
 }},
 },
 }
