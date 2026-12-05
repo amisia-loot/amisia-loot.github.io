@@ -215,6 +215,34 @@ assert(#toasts == 0, "toasts switched off")
 NS.Reset("bis.toast")
 clear()
 
+-- an own pick of the planner that is no wish and no upgrade: "In deinem Plan" with the wish's sound,
+-- also with upgrades switched off; not once owned
+assert(NS.BisSetPick("LEGS", 205) == true, "the cloth trousers as the own pick")
+assert(not me.wish[205])
+assert(NS.Set("bis.toastUpgrade", false))
+sounds = #STUB.sounds
+STUB.fire("CHAT_MSG_RAID", "1. " .. LINKS[205] .. " frei", "Vulo")
+assert(#toasts == 1 and toasts[1].why == "plan", "a planned item: " .. tostring(toasts[1] and toasts[1].why))
+assert(f.title:GetText() == "In deinem Plan" and has(f.item:GetText(), "Stoffhose"), tostring(f.title:GetText()))
+assert(#STUB.sounds == sounds + 1 and STUB.sounds[#STUB.sounds] == SOUNDKIT.RAID_WARNING, "with the wish's sound")
+clear()
+-- another spec's pick does not count
+local spec = NS.BisSpec()
+me.pick.OTHER, me.pick[spec] = me.pick[spec], nil
+STUB.fire("CHAT_MSG_RAID", "1. " .. LINKS[205] .. " frei", "Vulo")
+assert(#toasts == 0, "only the spec in use")
+me.pick[spec], me.pick.OTHER = me.pick.OTHER, nil
+clear()
+STUB.bags[0] = { 205 }
+STUB.fire("BAG_UPDATE_DELAYED"); STUB.tick(1.1)
+STUB.fire("CHAT_MSG_RAID", "1. " .. LINKS[205] .. " frei", "Vulo")
+assert(#toasts == 0, "nothing for a planned item you have")
+STUB.bags[0] = {}
+STUB.fire("BAG_UPDATE_DELAYED"); STUB.tick(1.1)
+NS.Reset("bis.toastUpgrade")
+assert(NS.BisSetPick("LEGS", nil))
+clear()
+
 -- one at a time, at most three: the oldest waiting one goes
 NS.WishAdd(202, 2)
 NS.WishAdd(203, 2)

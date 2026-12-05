@@ -55,7 +55,7 @@ local KILLED = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "
 -- the hints of the parts Wunschliste, Karte and Zugang (D-72)
 local WISH_HINT = L["Gewünscht und empfohlen, nach Boss. Wünsche setzt und streichst du mit Rechtsklick auf ein Item, auch hier."]
 local MAP_HINT = L["Die Karte kommt aus dem Spiel; fehlt sie dort, kann Amisia keine zeigen. Mausrad: zoomen, Ziehen: verschieben, Pfeile: Ebenen."]
-local ACCESS_HINT = L["Grün: du hast den Schlüssel. Klick auf einen Schritt: Wegpunkt zum Annehmen der Quest."]
+local ACCESS_HINT = L["Grün: du hast den Schlüssel. Pfeil eines Schritts: Wegpunkt dorthin, Raute: auf der Weltkarte zeigen."]
 -- the texts of the journal parts (image, XP, marks, dressing room), in one place for the translation
 local DTEXT = {
     level = "Level %s · %s",
@@ -2757,7 +2757,6 @@ local KTEXT = {
     cardsTip = L["Die Dungeons als Bildkarten: Schlüssel oben rechts, offene Quests unten rechts."],
     tableTip = L["Die Dungeons als Tabelle mit Gebiet, Zone und Wegpunkt."],
     have = L["Du hast ihn."], missing = L["Du hast ihn nicht."],
-    one = L["Einer der Gruppe reicht."], each = L["Jeder braucht sie selbst."],
     nextStep = L["Nächster Schritt: %s"], noSteps = L["Wie du ihn bekommst: Reiter Zugang."],
     keyClick = L["Klick: Reiter Zugang mit allen Schritten."],
     openQuests = L["%d offene Quests"], oneQuest = L["1 offene Quest"],
@@ -2788,24 +2787,24 @@ local function cardNames(e)
     return label:upper(), f.wing and wing or name
 end
 
--- The tooltip of key k on a card: its name, what it opens, who needs it, have or the next step to it.
-local function keyTip(owner, k)
+-- The tooltip of key k (of dungeon dkey) on a card: its name, what it opens, who needs it, have or the next step to
+-- it (a quest or an action, F-266).
+local function keyTip(owner, k, dkey)
     local A = JP.KEY_TEXT
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:AddLine(K.itemText(k.item))
     local tail = table.concat({ A.need[k.need] or "", A.why[k.why] or "" }, " · "):gsub("^ · ", ""):gsub(" · $", "")
     if tail ~= "" then GameTooltip:AddLine(tail, 0.85, 0.85, 0.85) end
-    GameTooltip:AddLine(k.why == "attune" and KTEXT.each or KTEXT.one, 0.85, 0.85, 0.85, true)
+    GameTooltip:AddLine(JP.EachNeeds(k) and A.each or A.one, 0.85, 0.85, 0.85, true)
     if JP.HasItem(k.item) then
         GameTooltip:AddLine(KTEXT.have, 0.31, 0.82, 0.42)
     else
         GameTooltip:AddLine(KTEXT.missing, 1, 0.4, 0.4)
-        local Dn, nextTitle = ns.Dungeons, nil
-        for _, qid in ipairs(JP.KeyQuests(k)) do
-            local n = Dn.QuestNode(qid)
-            local st = n and Dn.QuestState(n) or "open"
-            if st ~= "done" and st ~= "gone" then
-                nextTitle = n and n.title or A.unknown:format(qid)
+        -- the first open step, a quest or an action (F-266)
+        local nextTitle
+        for _, e in ipairs((JP.StepStates(k, dkey, false))) do
+            if e.next then
+                nextTitle = e.title
                 break
             end
         end
@@ -2892,7 +2891,10 @@ local function newDungeonCard(V)
         k.icon = k:CreateTexture(nil, "ARTWORK")
         k.icon:SetAllPoints()
         k.edges = W.Border(k, 0, 0, 0, 1)
-        k:SetScript("OnEnter", function(self) if self.k then keyTip(self, self.k) end end)
+        k:SetScript("OnEnter", function(self)
+            local e = self:GetParent().item
+            if self.k then keyTip(self, self.k, e and e.key) end
+        end)
         k:SetScript("OnLeave", hideTip)
         k:SetScript("OnClick", function(self)
             local e = self:GetParent().item

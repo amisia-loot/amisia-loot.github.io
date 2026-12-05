@@ -639,6 +639,34 @@ function S.targetWindow(compact)
     return f
 end
 
+-- The window "Abfahrten" at Ratchet's dock (F-267): the ship to Booty Bay lies at the dock (green "legt ab"),
+-- measured 2 minutes ago.
+function S.transportWindow()
+    -- the window is the module Dungeons & Raids' (F-267): without it there is none
+    if not (NS.Map and NS.Transport) then return end
+    STUB.instance = { name = "Brachland", type = "none", id = 0 }
+    STUB.maps[1413] = STUB.maps[1413] or { name = "Brachland", mapType = 3 }
+    STUB.maps[1413].world = { 1, 0, 0, 1000, 1000 }
+    STUB.maps[1434] = STUB.maps[1434] or { name = "Schlingendorntal", mapType = 3 }
+    STUB.maps[1434].world = { 0, 0, 0, 1000, 1000 }
+    STUB.areas[35], STUB.areas[392] = STUB.areas[35] or "Beutebucht", STUB.areas[392] or "Ratschet"
+    -- the docks of Ratchet and Booty Bay, whatever map data an earlier scene left
+    NS.MAP = NS.MAP or { game = "forever", P = {}, G = {}, E = {}, F = {} }
+    NS.MAP.T = { { 1413, 6370, 3860, "S", "N", { { 35, "Booty Bay", "RB", "A" } } },
+        { 1434, 2590, 7310, "S", "N", { { 392, "Ratchet", "RB", "B" } } } }
+    NS.Map._reset()
+    NS.Map._resetPlaces()
+    NS.Transport._reset()
+    NS.TransportsLoaded(AmisiaDB)
+    local now = NS.Transport.Now()
+    AmisiaDB.transports.routes.RB = { per = 3000, dB = 1500, wA = 300, wB = 200, t = now, how = "r" }
+    AmisiaDB.transports.realms[GetNormalizedRealmName()] = { RB = { ph = now - 2850, t = now - 1200, how = "r" } }
+    NS.Set("map.transportTimes", true)
+    NS.Set("map.transportWindow", true)
+    NS.TransportWindow.Update({ t = now, ok = true, cont = 1, wx = 640, wy = 390 })
+    return _G.AmisiaTransportTimer
+end
+
 -- Further states of pages, shot after the pages themselves (in every view the page shows in):
 -- { page, name, open = fn() } opens the page in that state through its public entry point; module =
 -- "gear", "dungeons", "talents" or "quests" marks a state of a core page that needs that module
@@ -733,6 +761,15 @@ S.STATES = {
             end
         end
         if best then NS.ShowDungeonQuest(bestKey, best) end
+    end },
+    -- the part Zugang of the Scholomance (F-266): the Skeleton Key, its ten steps, two done, the third next
+    { page = "dungeons", name = "dungeons-access", open = function()
+        STUB.questsDone[5066], STUB.questsDone[5092] = true, true
+        STUB.maps[1422] = { name = "Westliche Pestländer", mapType = 3 }
+        STUB.maps[1446] = { name = "Tanaris", mapType = 3 }
+        STUB.maps[1449] = { name = "Krater von Un'Goro", mapType = 3 }
+        NS.Map._reset()
+        NS.ShowDungeon("scholo", "access")
     end },
     -- the detail view of a raid (F-143): the link back, the image, the bosses
     { page = "raidjournal", name = "raidjournal-detail", open = function() NS.ShowRaid("onyxia") end },
@@ -1317,6 +1354,8 @@ S.WINDOWS = {
     -- the target window with its compass (F-203), detailed and compact
     { key = "targetwin", view = "raider", open = function() return S.targetWindow() end },
     { key = "targetwin-compact", view = "raider", open = function() return S.targetWindow(true) end },
+    -- the window at a dock with its departure times (F-267)
+    { key = "transportwin", view = "raider", open = function() return S.transportWindow() end },
     -- the link to copy (F-176): the author's Discord
     { key = "linkwindow", view = "raider", open = function()
         return NS.W.ShowLink(NS.Theme.LINKS[2].name, NS.Theme.LINKS[2].url)

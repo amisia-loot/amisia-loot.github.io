@@ -25,6 +25,8 @@ Gear\RunTimer.lua
 Gear\Map.lua
 Gear\MapPins.lua
 Gear\MapPlaces.lua
+Gear\TransportTimes.lua
+Gear\TransportWindow.lua
 Gear\MapBeacon.lua
 Gear\QuestGiverPins.lua
 Gear\Routes.lua
@@ -32,6 +34,7 @@ Gear\RouteMap.lua
 Gear\DungeonNotes.lua
 Gear\DungeonBar.lua
 Gear\GroupQuests.lua
+Gear\AccessText.lua
 UI\Pages\JournalParts.lua
 UI\Pages\Dungeons.lua
 UI\Pages\RaidJournal.lua

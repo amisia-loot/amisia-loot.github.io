@@ -64,4 +64,6 @@ read_globals = {
     "GetParryChance", "GetBlockChance", "GetShieldBlock", "UnitDefense", "GetShapeshiftFormID", "ENCHANTED_TOOLTIP_LINE",
     -- the duellists' specialisation by inspecting them (Duels.lua)
     "CanInspect", "ClearInspectPlayer", "UnitAffectingCombat",
+    -- the departure times (Gear/TransportTimes.lua, F-267): standing on a moving transport
+    "GetUnitSpeed", "UnitOnTaxi", "IsFalling", "UnitIsDeadOrGhost",
 }

@@ -351,3 +351,20 @@ def test_recipes_a_quest_teaches_and_its_learned_at(db):
     assert q['recipes'] == [72903, 72904] and q['learnedAt'] == 150 and q['skill'] == 171
     assert q['rewards'] == [61099], 'the items stay rewards; the recipe is no item'
     assert db['quests'][72001]['recipes'] == [] and db['quests'][72001]['learnedAt'] == 0
+
+
+def test_symbolic_links_and_reputation():
+    """A vendor's sym list from a header that names itself (SymSelector.select, the Alliance PvP rank
+    quartermasters): pop, find and exclude (a header, an item's slot filter); a sym with an unknown selector
+    or another command adds nothing. minReputation as standing or points (a faction constant without a
+    number is left out)."""
+    db = att_data.load(os.path.join(HERE, 'fixtures', 'att_sym'))
+    assert db['errors'] == {}
+    sold = lambda npc: sorted(i for i, n, _ in db['sold'] if n == npc)  # noqa: E731
+    assert sold(83001) == [63001, 63002, 63006, 63010], 'no weapons, no trinket, no neck'
+    assert sold(83002) == [63005]
+    assert sold(83003) == [] and sold(83004) == []
+    assert db['syms'] == (2, 2)
+    assert db['npcs'][83001]['title'] == 'Armor Quartermaster' and db['npcs'][83001]['faction'] == 'A'
+    assert (63001, 'A') in db['pvp'], 'the selector header still counts as PvP gear'
+    assert db['item_rep'] == {63020: (2747, 6), 63021: (509, 5)}

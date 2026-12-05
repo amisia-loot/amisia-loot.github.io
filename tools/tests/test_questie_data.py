@@ -151,3 +151,10 @@ def test_the_item_names_are_read_as_text(tmp_path):
         "}]]\n", encoding='utf-8')
     assert questie_data.item_names(str(tmp_path)) == {15411: ('Mark of Fordring', 63), 38: ("Recruit's Shirt", 1)}
     assert questie_data.item_names(str(tmp_path / 'none')) == {}
+
+
+def test_quest_levels_for_the_quest_builds(tmp_path, capsys):
+    # D-198: quest level and required level of every quest in the quest file
+    assert questie_data.quest_levels(FIXTURE) == {4711: (30, 25)}
+    assert questie_data.quest_levels(str(tmp_path)) is None
+    assert 'build.py questie' in capsys.readouterr().err

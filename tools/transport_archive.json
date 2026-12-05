@@ -1,0 +1,55 @@
+{
+ "updated": "2026-12-05",
+ "routes": {
+  "AR": {
+   "period": null,
+   "depB": null,
+   "dwellA": null,
+   "dwellB": null,
+   "rounds": 0
+  },
+  "MA": {
+   "period": null,
+   "depB": null,
+   "dwellA": null,
+   "dwellB": null,
+   "rounds": 0
+  },
+  "MT": {
+   "period": null,
+   "depB": null,
+   "dwellA": null,
+   "dwellB": null,
+   "rounds": 0
+  },
+  "OG": {
+   "period": null,
+   "depB": null,
+   "dwellA": null,
+   "dwellB": null,
+   "rounds": 0
+  },
+  "OU": {
+   "period": null,
+   "depB": null,
+   "dwellA": null,
+   "dwellB": null,
+   "rounds": 0
+  },
+  "RB": {
+   "period": null,
+   "depB": null,
+   "dwellA": null,
+   "dwellB": null,
+   "rounds": 0
+  },
+  "UG": {
+   "period": null,
+   "depB": null,
+   "dwellA": null,
+   "dwellB": null,
+   "rounds": 0
+  }
+ },
+ "obs": []
+}

@@ -19,7 +19,9 @@
 -- over another sender's; a spell outside the data, a time out of 0-400000 s, more than 4 cooldowns of one
 -- character or 10 characters drop the whole message.
 --
--- AmisiaDB.prof.cd = { [own character] = { realm, faction = "A"/"H", [spell] = ready-from epoch } }
+-- AmisiaDB.prof.cd = { [own character] = { realm, faction = "A"/"H", guid, seen = epoch of the last reading,
+-- [spell] = ready-from epoch } }: another GUID under the same name (a new character) starts the entry afresh; an entry
+-- not read for 30 days whose lines are all ready goes at the load check, the 50 newest by seen stay (D-197).
 -- AmisiaDB.prof.cdHeard = { [name] = { by = sender, at = epoch heard, [spell] = ready-from epoch } } (7 days, 300 names)
 -- AmisiaDB.prof.cdMute = { ["<own character>|<line>"] = true }: lines whose alert and login line are off (F-241,
 -- D-175; 200 at most). An own line that gets ready while playing says so in the chat, the played character's
@@ -42,7 +44,8 @@ local LIM = {
     secMax = 400000,                    -- seconds a message may name
     charsMax = 10, perChar = 4,         -- characters of one PC, cooldowns of one character
     heardMax = 300, heardDays = 7,      -- names heard, days a name is kept without a new message
-    ownMax = 50,                        -- own characters kept
+    ownMax = 50,                        -- own characters kept (the newest by seen)
+    ownDays = 30,                       -- an own character not read this long, all its lines ready, goes (D-197)
     firstMin = 60, firstSpread = 120,   -- the first PC 60 to 180 s after the login
     changeGap = 65,                     -- after an own change at most once a minute (the receivers' gap is 60 s;
                                         -- the margin covers the time a low message waits in the queue)
@@ -187,6 +190,12 @@ local function myFaction()
     local f = ns.Plain(call(_G.UnitFactionGroup, "player"))
     return f == "Alliance" and "A" or f == "Horde" and "H" or nil
 end
+local function validGuid(v)
+    return type(v) == "string" and #v <= 64 and v:find("^Player%-%d+%-%x+$") ~= nil and v or nil
+end
+local function myGuid()
+    return validGuid(ns.Plain(call(_G.UnitGUID, "player")))
+end
 
 -- The spells of an entry ({ [spell] = epoch, ... } beside its other keys), by line: { [group] = spell }.
 local function entryGroups(e)
@@ -291,9 +300,26 @@ function PC.ReadOwn(trigger)
     -- the store is made only for a line to keep (a client without the functions stores nothing)
     local store = ownStore(false)
     local e = store and type(store[me]) == "table" and store[me] or {}
+    local t, any = now(), false
+    local guid = myGuid()
+    if guid and e.guid and e.guid ~= guid then
+        -- D-197: the same name, another character (deleted and made again, renamed onto it): nothing of the old
+        -- one's lines or switched-off alerts counts
+        if next(entryGroups(e)) ~= nil then any = true end
+        e = { realm = e.realm, faction = e.faction }
+        local p = profRoot(false)
+        if p and type(p.cdMute) == "table" then
+            local prefix = me .. "|"
+            for k in pairs(p.cdMute) do
+                if type(k) == "string" and k:sub(1, #prefix) == prefix then p.cdMute[k] = nil end
+            end
+        end
+        if store then store[me] = nil end
+    end
     e.realm = myRealm() or e.realm
     e.faction = myFaction() or e.faction
-    local t, any = now(), false
+    e.guid = guid or e.guid
+    e.seen = t
     local stored = entryGroups(e)
     local tg = trigger and PC.Group(trigger)
     for g, spells in pairs(groups()) do
@@ -1033,21 +1059,38 @@ function ns.ProfCooldownsLoaded(root)
     if type(p) ~= "table" then return end
     if p.cd ~= nil then
         if type(p.cd) ~= "table" then p.cd = nil else
-            local keep = {}
+            local keep, t, me = {}, now(), myName()
             for name, e in pairs(p.cd) do
                 if validName(name) and type(e) == "table" then
                     e.realm = cleanText(e.realm, 64)
                     e.faction = (e.faction == "A" or e.faction == "H") and e.faction or nil
+                    e.guid = validGuid(e.guid)
+                    -- D-197: an entry of an older version (no seen) ages from now on; none from the future
+                    e.seen = whole(e.seen) and math.min(e.seen, t) or t
                     for k in pairs(e) do
-                        if type(k) ~= "number" and k ~= "realm" and k ~= "faction" then e[k] = nil end
+                        if type(k) ~= "number" and k ~= "realm" and k ~= "faction" and k ~= "guid" and k ~= "seen" then
+                            e[k] = nil
+                        end
                     end
-                    if checkSpells(e) > 0 then keep[#keep + 1] = name else p.cd[name] = nil end
+                    local old = name ~= me and t - e.seen > LIM.ownDays * 86400
+                    if old then
+                        for k, v in pairs(e) do
+                            if type(k) == "number" and whole(v) and v > t then old = false end
+                        end
+                    end
+                    if not old and checkSpells(e) > 0 then keep[#keep + 1] = name else p.cd[name] = nil end
                 else
                     p.cd[name] = nil
                 end
             end
             if #keep > LIM.ownMax then
-                table.sort(keep)
+                -- the newest by their last reading stay, the played character always
+                table.sort(keep, function(a, b)
+                    if (a == me) ~= (b == me) then return a == me end
+                    local sa, sb = p.cd[a].seen, p.cd[b].seen
+                    if sa ~= sb then return sa > sb end
+                    return a < b
+                end)
                 for i = LIM.ownMax + 1, #keep do p.cd[keep[i]] = nil end
             end
         end

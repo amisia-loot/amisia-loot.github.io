@@ -2,15 +2,16 @@
 -- image (Übersicht, Karte, Quests, Wunschliste, Zugang, Zeiten, Notiz), the run in the bosses' header line (kills
 -- "n/m" with a bar, "Lauf zurücksetzen"), a boss's kill mark and menu, the instance map (the client's
 -- map art of the instance's floors, zoom and drag, the player's arrow inside) and the keys (each key
--- with its state and the quests that lead to it). The run comes from Gear/Runs.lua, the floors and
--- the keys from the facts (DungeonData.lua: maps, keys).
+-- with its state and the steps that lead to it: quest givers and places, Wegpunkt and Weltkarte; F-266). The
+-- run comes from Gear/Runs.lua, the floors and the keys from the facts (DungeonData.lua: maps, keys), the
+-- steps' texts from Gear/AccessText.lua.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
 local W, T = ns.W, ns.Theme
 local K = ns.ItemKit
 local D = T.DPART
-local GREY, GREEN = T.GREY, "|cff4fd06a"
+local GREY = T.GREY
 
 local P = {}
 ns.JournalParts = P
@@ -24,7 +25,7 @@ local PART_TIP = {
     map = L["Die Karte der Instanz aus dem Spiel, mit ihren Ebenen. Mausrad: zoomen, Ziehen: verschieben."],
     quests = L["Die Quests des Dungeons mit Stufe, Weg (erledigte Schritte der Vorquests) und Start. Klick auf eine Quest zeigt ihren Questweg: jeden Schritt mit Annehmen, Abgeben, Voraussetzung und Karte."],
     wish = L["Was du dir aus dieser Instanz wünschst und was deine Ausrüstungsplanung empfiehlt, nach Boss."],
-    access = L["Die Schlüssel der Instanz: ob du sie hast und die Quests, die zu ihnen führen."],
+    access = L["Die Schlüssel der Instanz: ob du sie hast und die Schritte, die zu ihnen führen, mit Ort, Wegpunkt und Weltkarte."],
     times = L["Deine Lauf-Zeiten in dieser Instanz: der beste Lauf mit seinen Zwischenzeiten, die beste Zeit je Boss und die letzten Läufe."],
     note = L["Deine eigene Notiz zu dieser Instanz und je Boss eine Zeile: Taktik, Weg, was du dort noch brauchst. Nur für dich, wird nie gesendet; beim Betreten steht sie in der Dungeon-Leiste."],
 }
@@ -360,15 +361,25 @@ function P.FillMap(B, e)
 end
 
 ---------------------------------------------------------------------------
--- The keys
+-- The keys (F-266, D-199): each key with its state, then the steps that lead to it
 ---------------------------------------------------------------------------
 local ATEXT = {
     need = { required = L["nötig"], optional = L["optional"] },
     why = { door = L["öffnet die Instanz"], part = L["öffnet einen Teil"], summon = L["ruft einen Boss"],
         attune = L["Einstimmung"], boss = L["für einen Boss"] },
-    have = L["vorhanden"], missing = L["fehlt"],
-    step = L["%d. %s"], unknown = L["Quest %d"],
-    stepTip = L["Klick: Wegpunkt zum Annehmen dieser Quest."],
+    badge = { required = L["NÖTIG"], optional = L["OPTIONAL"] },
+    one = L["Einer der Gruppe reicht."], each = L["Jeder braucht sie selbst."],
+    have = L["Schlüssel da"], missing = L["Kein Schlüssel"],
+    attuned = L["Eingestimmt"], notAttuned = L["Nicht eingestimmt"],
+    how = L["SO BEKOMMST DU IHN"], count = L["%d/%d erledigt"],
+    noWay = L["Amisia kennt keinen Weg zu diesem Schlüssel."],
+    done = L["Erledigt"], next = L["Nächster Schritt"],
+    step = L["%d. %s"], unknown = L["Quest %d"], oneOf = L["Eine von: %s"],
+    inside = L["im Dungeon (Eingang: %s %s)"], nowhere = L["Ort unbekannt"], access = L["Zugang: %s"],
+    way = L["Wegpunkt"], wayTip = L["Setzt Amisias Ziel und, wo es geht, den Wegpunkt des Spiels auf diesen Schritt."],
+    map = L["Weltkarte"], mapTip = L["Setzt das Ziel und öffnet die Weltkarte dort (nicht in Instanzen und im Kampf)."],
+    noPlace = L["Für diesen Schritt kennt Amisia keinen Ort."],
+    rowTip = L["Klick: Wegpunkt zu diesem Schritt."],
     none = L["Für diese Instanz kennt Amisia keinen Schlüssel."],
 }
 
@@ -387,83 +398,353 @@ local function hasItem(id)
 end
 
 P.HasItem = hasItem
-
--- The quests that lead to key k for the character's faction.
-local function keyQuests(k)
-    local faction = UnitFactionGroup and UnitFactionGroup("player")
-    local list = (faction == "Alliance" and k.questsA) or (faction == "Horde" and k.questsH) or k.quests
-    return type(list) == "table" and list or {}
-end
-P.KeyQuests = keyQuests
 P.KEY_TEXT = ATEXT
 
--- The rows of the keys: each key, then its steps; a step after an undone one is not to take yet.
+-- Whether key k is an attunement every member needs (one = false; without the field: why "attune").
+local function eachNeeds(k)
+    if k.one ~= nil then return k.one == false end
+    return k.why == "attune"
+end
+P.EachNeeds = eachNeeds
+
+-- The steps that lead to key k for the character's faction: steps for both, else stepsA or stepsH.
+local function keySteps(k)
+    if type(k.steps) == "table" then return k.steps end
+    local faction = UnitFactionGroup and ns.Plain(UnitFactionGroup("player"))
+    local list = (faction == "Alliance" and k.stepsA) or (faction == "Horde" and k.stepsH) or nil
+    return type(list) == "table" and list or {}
+end
+P.KeySteps = keySteps
+
+-- The client's title of a quest (its language), else the dungeon quest data's, else the data's English.
+local function questTitle(qid, s)
+    local Q = _G.C_QuestLog
+    local f = type(Q) == "table" and Q.GetTitleForQuestID
+    if type(f) == "function" then
+        local ok, t = pcall(f, qid)
+        t = ok and ns.Plain(t) or nil
+        if type(t) == "string" and t ~= "" then return t end
+    end
+    local node = ns.Dungeons.QuestNode(qid)
+    if node and node.title and node.title ~= "?" then return node.title end
+    return s and s.t or ATEXT.unknown:format(qid)
+end
+
+-- The state of a quest by the client's flags and the quest data: done, ready, active, locked, gone or open.
+local function questState(qid)
+    local Dn = ns.Dungeons
+    local node = Dn.QuestNode(qid)
+    local st = node and Dn.QuestState(node) or (Dn.OwnQuestState and Dn.OwnQuestState(qid)) or "open"
+    if st == "na" then st = "open" end
+    return st, node
+end
+
+-- Where a step leads: point (or nil), the dungeon it lies in (or nil). Its own points, a quest's points of the
+-- dungeon quest data, else the entrance of the dungeon it lies in.
+local function stepPlace(p, qid, inside)
+    local Map = ns.Map
+    local pts = Map and Map.ParsePoints and Map.ParsePoints(p) or {}
+    if #pts == 0 and qid then
+        local node = ns.Dungeons.QuestNode(qid)
+        if node and node.points and Map then pts = Map.ParsePoints(node.points) end
+    end
+    if #pts > 0 then return (ns.MapNearest(pts)), nil end
+    if type(inside) == "string" then return ns.DungeonEntrance and (ns.DungeonEntrance(inside)) or nil, inside end
+    return nil, nil
+end
+
+local PROGRESS = { done = true, ready = true, active = true }
+
+-- The steps of key k (of dungeon dkey) as the character stands: { n, s (the data's step), quest (true for a quest
+-- step), qid, title, giver, point, inside, state (done, ready, active, open, locked, gone; an action: done or
+-- "action"), done, next (the first not done), key (the map target's key) }, the number done. A later step done or
+-- in the log makes every earlier one done, the key there all of them (F-266).
+function P.StepStates(k, dkey, have)
+    if have == nil then have = hasItem(k.item) end
+    local out = {}
+    for n, s in ipairs(keySteps(k)) do
+        if type(s) == "table" then
+            local e = { n = n, s = s, quest = s.k == "q" }
+            if e.quest then
+                local alts = type(s.alt) == "table" and s.alt or { { q = s.q, t = s.t, g = s.g, p = s.p } }
+                local pick, best
+                local cands, owner = {}, {}
+                for _, a in ipairs(alts) do
+                    local qid = tonumber(a.q)
+                    if qid then
+                        local st = questState(qid)
+                        if PROGRESS[st] and (not best or st == "done") then pick, best = a, st end
+                        local pt = stepPlace(a.p, qid, nil)
+                        if pt then
+                            cands[#cands + 1] = pt
+                            owner[pt] = a
+                        end
+                    end
+                end
+                if not pick then
+                    local near = ns.MapNearest(cands)
+                    pick = near and owner[near] or alts[1]
+                end
+                e.qid = tonumber(pick.q)
+                e.state = best or (e.qid and questState(e.qid)) or "open"
+                local title = e.qid and questTitle(e.qid, pick) or "?"
+                e.title = #alts > 1 and ATEXT.oneOf:format(title) or title
+                e.giver = (e.qid and ns.Map and ns.Map.OwnName and ns.Map.OwnName("Q:" .. e.qid)) or pick.g
+                if not e.giver and e.qid then
+                    local node = ns.Dungeons.QuestNode(e.qid)
+                    e.giver = node and node.giver or nil
+                end
+                e.point, e.inside = stepPlace(pick.p, e.qid, s.inside)
+                e.key = e.qid and ("Q:" .. e.qid) or nil
+            else
+                e.title = ns.AccessText(s.t) or "?"
+                e.giver = s.g
+                e.point, e.inside = stepPlace(s.p, nil, s.inside)
+                e.state = (tonumber(s.i) and hasItem(tonumber(s.i))) and "done" or "action"
+                e.key = ("Z:%s:%d:%d"):format(tostring(dkey), tonumber(k.item) or 0, n)
+            end
+            e.desc = ns.AccessText(s.d)
+            out[#out + 1] = e
+        end
+    end
+    -- a later step done or under way: the earlier ones are done; the key there: all of them
+    local last = 0
+    for i, e in ipairs(out) do
+        if PROGRESS[e.state] or (not e.quest and e.state == "done") then last = i end
+    end
+    local done, open = 0, false
+    for i, e in ipairs(out) do
+        if have or i < last then e.state = "done" end
+        e.done = e.state == "done" or e.state == "gone"
+        if e.done then
+            done = done + 1
+        else
+            if e.state == "open" and open then e.state = "locked" end
+            if not open then e.next = true end
+            open = true
+        end
+    end
+    return out, done
+end
+
+-- The rows of the keys: each key, then the line "SO BEKOMMST DU IHN" (or that Amisia knows no way) and its steps.
 local function accessRows(dkey)
     local out = {}
     for _, k in ipairs(P.Keys(dkey) or {}) do
         if type(k) == "table" and tonumber(k.item) then
-            out[#out + 1] = { kind = "key", k = k, have = hasItem(k.item) }
-            local before = false   -- an earlier step not done
-            for i, qid in ipairs(keyQuests(k)) do
-                local n = ns.Dungeons.QuestNode(qid)
-                local st = n and ns.Dungeons.QuestState(n) or "open"
-                if st == "open" and before then st = "locked" end
-                if st ~= "done" then before = true end
-                out[#out + 1] = { kind = "step", n = i, qid = qid, node = n, state = st }
+            local have = hasItem(k.item)
+            out[#out + 1] = { kind = "key", k = k, have = have }
+            local steps, done = P.StepStates(k, dkey, have)
+            if #steps == 0 then
+                out[#out + 1] = { kind = "noway" }
+            else
+                out[#out + 1] = { kind = "head", done = done, total = #steps }
+                for _, e in ipairs(steps) do
+                    e.kind, e.k = "step", k
+                    out[#out + 1] = e
+                end
             end
         end
     end
     return out
 end
 
--- The keys view on B from top: a list of the keys (icon, name, why, have or not) and their steps
--- (state mark, title; a click sets the waypoint to where the quest is taken).
+-- The note of an access target for the map pin's tooltip ("Zugang: <Schlüssel>"): a step's own key (Z:) names
+-- its item; a quest step's key the one set from this tab in this session.
+local notes = {}
+function ns.AccessNote(key)
+    if type(key) ~= "string" then return nil end
+    local item = key:match("^Z:[^:]+:(%d+):%d+$")
+    if item then return ATEXT.access:format(ns.ItemName and ns.ItemName(tonumber(item)) or ("#" .. item)) end
+    return notes[key]
+end
+
+-- "Alchemist Arbington · Westliche Pestländer 42, 84", "Rattlegore · im Dungeon (Eingang: <Zone> 70, 74)", "Ort unbekannt".
+local function placeLine(e)
+    local Map = ns.Map
+    local where
+    if e.point and Map then
+        local zone, xy = Map.ZoneName(e.point.map), Map.Coords(e.point)
+        where = e.inside and ATEXT.inside:format(zone, xy) or ("%s %s"):format(zone, xy)
+    else
+        where = ATEXT.nowhere
+    end
+    return e.giver and (e.giver .. " · " .. where) or where
+end
+P.PlaceLine = placeLine
+
+-- Wegpunkt (open false) or Weltkarte (open true) for a step row's item: Amisia's target, the client's waypoint and
+-- world map only where Map.ClientSafe allows (ns.MapSetPoint and ns.MapShowOnWorldMap keep D-62, D-64).
+local function goStep(e, open)
+    if type(e) ~= "table" or e.kind ~= "step" then return end
+    if not e.point then
+        ns.msg(ATEXT.noPlace)
+        return
+    end
+    if e.k and e.key and e.key:sub(1, 2) == "Q:" then notes[e.key] = ATEXT.access:format(ns.ItemName and ns.ItemName(e.k.item) or "?") end
+    local ok, why = ns.MapSetPoint(e.point, e.title, e.key)
+    if ok and open and ns.MapShowOnWorldMap then ns.MapShowOnWorldMap(e.point) end
+    K.say(ok, why)
+end
+P.GoStep = goStep
+
+-- A plaque: a dark ground, a thin edge, a word.
+local function newBadge(parent)
+    local A = D.ACCESS
+    local b = CreateFrame("Frame", nil, parent)
+    b:SetHeight(A.BADGE_H)
+    b.bg = W.Flat(b, 0, 0, 0, 0)
+    b.edges = W.Border(b, 0, 0, 0, 0)
+    b.text = W.Text(b, T.FONT.text)
+    b.text:SetPoint("CENTER", 0, 0)
+    b:Hide()
+    return b
+end
+local function fillBadge(b, text, bg, edge, tc)
+    b.bg:SetColorTexture(bg[1], bg[2], bg[3], bg[4])
+    W.SetBorderColor(b.edges, edge[1], edge[2], edge[3], edge[4])
+    b.text:SetText(text)
+    b.text:SetTextColor(tc[1], tc[2], tc[3])
+    b:SetWidth((b.text:GetStringWidth() or 20) + 2 * D.ACCESS.BADGE_PAD)
+    b:Show()
+end
+
+local function colored(c, text) return ("|cff%02x%02x%02x%s|r"):format(c[1] * 255, c[2] * 255, c[3] * 255, text) end
+
+-- The mark of a step: the client's quest marks (D.QuestStateArt), the map legend's diamond for an action.
+local function setMark(t, e)
+    local A = D.ACCESS
+    if not e.quest and e.state ~= "done" then
+        if W.HasAtlas(A.DIAMOND) then
+            t:SetAtlas(A.DIAMOND)
+        else
+            t:SetTexture(A.MAP)
+        end
+        t:SetVertexColor(1, 1, 1)
+        return
+    end
+    local art, shade = ns.Dungeons.QuestStateArt(e.state)
+    t:SetTexture(art)
+    t:SetVertexColor(shade, shade, shade)
+end
+
+local function hasFile(path) return not (GetFileIDFromPath and GetFileIDFromPath(path) == nil) end
+
+-- The keys view on B from top: a list of rows ROW_H high: a key (icon, name with NÖTIG/OPTIONAL, what it
+-- opens, who needs it, have or not), the line over its steps, each step (mark, title, where, what to do,
+-- Wegpunkt and Weltkarte; a click on the row sets the waypoint).
 function P.BuildAccess(B, top)
     local A = D.ACCESS
     local list = W.List(B, 5, A.ROW_H, function(r)
         r.icon = r:CreateTexture(nil, "ARTWORK")
         r.icon:SetSize(A.ICON, A.ICON)
         r.icon:SetPoint("LEFT", 4, 0)
-        r.name = W.Text(r, T.FONT.text, 400)
-        r.state = W.Text(r, T.FONT.text, A.STATE_W)
-        r.state:SetPoint("RIGHT", -6, 0)
-        r.state:SetJustifyH("RIGHT")
-        r:SetScript("OnClick", function(self)
-            local e = self.item
-            if e and e.kind == "step" then K.say(ns.DungeonQuestWaypoint(e.qid, true, "accept", B.entry and B.entry.key)) end
-        end)
+        r.mark = r:CreateTexture(nil, "ARTWORK")
+        r.mark:SetSize(A.STEP_ICON, A.STEP_ICON)
+        r.mark:SetPoint("TOPLEFT", A.STEP_X, A.LINE_Y[1])
+        r.lines = {}
+        for i = 1, 3 do r.lines[i] = W.Text(r, i == 1 and T.FONT.text or T.FONT.dim) end
+        for _, fs in ipairs(r.lines) do
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+            if fs.SetMaxLines then fs:SetMaxLines(1) end
+        end
+        r.right = W.Text(r, T.FONT.text)
+        r.right:SetPoint("RIGHT", -6, 0)
+        r.right:SetJustifyH("RIGHT")
+        r.need = newBadge(r)
+        r.state = newBadge(r)
+        r.state:SetPoint("TOPRIGHT", -6, A.LINE_Y[1])
+        r.map = W.IconButton(r, A.BTN, { atlas = A.DIAMOND, file = A.MAP }, function(self)
+            goStep(self:GetParent().item, true)
+        end, "?")
+        r.map:SetPoint("RIGHT", -6, 0)
+        r.way = W.IconButton(r, A.BTN, hasFile(A.ARROW) and { file = A.ARROW } or {}, function(self)
+            goStep(self:GetParent().item, false)
+        end, "»")
+        r.way:SetPoint("RIGHT", r.map, "LEFT", -A.BTN_GAP, 0)
+        for _, b in ipairs({ r.way, r.map }) do
+            b:SetScript("OnEnter", function(self)
+                local e = self:GetParent().item
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                local way = self == self:GetParent().way
+                GameTooltip:AddLine(way and ATEXT.way or ATEXT.map)
+                GameTooltip:AddLine((e and e.point) and (way and ATEXT.wayTip or ATEXT.mapTip) or ATEXT.noPlace, 0.85, 0.85, 0.85, true)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
+        r:SetScript("OnClick", function(self) goStep(self.item, false) end)
         r:SetScript("OnEnter", function(self)
             local e = self.item
-            if not e then return end
+            if not e or (e.kind ~= "key" and e.kind ~= "step") then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if e.kind == "key" and GameTooltip.SetItemByID then
                 GameTooltip:SetItemByID(e.k.item)
-            else
-                GameTooltip:AddLine(ATEXT.stepTip, 0.85, 0.85, 0.85, true)
+            elseif e.kind == "step" then
+                GameTooltip:AddLine(e.title or "?", A.NEXT[1], A.NEXT[2], A.NEXT[3])
+                GameTooltip:AddLine(placeLine(e), 0.7, 0.7, 0.7, true)
+                if e.desc then GameTooltip:AddLine(e.desc, 1, 1, 1, true) end
+                GameTooltip:AddLine(e.point and ATEXT.rowTip or ATEXT.noPlace, 0.6, 0.6, 0.6, true)
             end
             GameTooltip:Show()
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end, function(r, e)
-        r.name:ClearAllPoints()
-        if e.kind == "key" then
-            local k = e.k
+        local L1, L2, L3 = r.lines[1], r.lines[2], r.lines[3]
+        local step, key = e.kind == "step", e.kind == "key"
+        local x = key and A.TEXT_X or step and (A.STEP_X + A.STEP_ICON + 6) or A.TEXT_X
+        local room = step and (A.BTN * 2 + A.BTN_GAP + 12) or 110
+        for i, fs in ipairs(r.lines) do
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", x, A.LINE_Y[i])
+            fs:SetPoint("TOPRIGHT", -room, A.LINE_Y[i])
+            fs:SetText("")
+        end
+        r.icon:SetShown(key)
+        r.mark:SetShown(step)
+        r.need:Hide()
+        r.state:Hide()
+        r.right:SetText("")
+        r.way:SetShown(step)
+        r.map:SetShown(step)
+        if key then
+            local k, DT = e.k, T.DTABLE
             local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(k.item)
             r.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-            r.icon:Show()
-            r.name:SetPoint("LEFT", A.TEXT_X, 0)
-            local why = ATEXT.why[k.why] or ""
-            local need = ATEXT.need[k.need] or ""
-            local tail = table.concat({ need, why }, " · "):gsub("^ · ", ""):gsub(" · $", "")
-            r.name:SetText(K.itemText(k.item) .. (tail ~= "" and (GREY .. "  " .. tail .. "|r") or ""))
-            r.state:SetText(e.have and (GREEN .. ATEXT.have .. "|r") or ("|cffff6060" .. ATEXT.missing .. "|r"))
+            L1:SetText(K.itemText(k.item))
+            -- the plaque right after the name (a key's name is short; the cap keeps it on the row)
+            local w = math.min(L1:GetStringWidth() or 0, 300)
+            r.need:ClearAllPoints()
+            r.need:SetPoint("LEFT", L1, "LEFT", w + 6, 0)
+            if k.need == "required" then
+                fillBadge(r.need, ATEXT.badge.required, DT.DAY_BG, DT.DAY_EDGE, DT.DAY_TEXT)
+            else
+                fillBadge(r.need, ATEXT.badge.optional, A.OPT_BG, A.OPT_EDGE, A.OPT_TEXT)
+            end
+            L2:SetText(k.opens and ns.AccessText(k.opens) or ATEXT.why[k.why] or "")
+            local each = eachNeeds(k)
+            L3:SetText(each and ATEXT.each or ATEXT.one)
+            if e.have then
+                fillBadge(r.state, each and ATEXT.attuned or ATEXT.have, DT.NEW_BG, DT.NEW_EDGE, DT.NEW_TEXT)
+            else
+                fillBadge(r.state, each and ATEXT.notAttuned or ATEXT.missing, A.MISS_BG, A.MISS_EDGE, A.MISS)
+            end
+        elseif e.kind == "head" then
+            L2:SetText(colored(A.NEXT, ATEXT.how))
+            r.right:SetText(GREY .. ATEXT.count:format(e.done, e.total) .. "|r")
+        elseif e.kind == "noway" then
+            L2:SetText(GREY .. ATEXT.noWay .. "|r")
         else
-            r.icon:Hide()
-            r.name:SetPoint("LEFT", A.TEXT_X + A.STEP_X, 0)
-            local n, st = e.node, e.state
-            local title = n and n.title or ATEXT.unknown:format(e.qid)
-            r.name:SetText(ns.Dungeons.QuestStateIcon(st) .. " " .. ATEXT.step:format(e.n, (st == "done" or st == "gone") and (GREY .. title .. "|r") or title))
-            r.state:SetText("")
+            setMark(r.mark, e)
+            local tag = e.done and ("  " .. colored(A.HAVE, ATEXT.done)) or (e.next and ("  " .. colored(A.NEXT, ATEXT.next))) or ""
+            local title = ATEXT.step:format(e.n, e.title or "?")
+            L1:SetText((e.done and (GREY .. title .. "|r") or title) .. tag)
+            L2:SetText(placeLine(e))
+            L3:SetText(e.desc or "")
+            r.way:SetEnabled(e.point ~= nil)
+            r.map:SetEnabled(e.point ~= nil)
+            r.way:SetAlpha(e.point and 1 or 0.4)
+            r.map:SetAlpha(e.point and 1 or 0.4)
         end
     end)
     list:SetPoint("TOPLEFT", 0, top)
@@ -477,11 +758,31 @@ function P.BuildAccess(B, top)
     return list
 end
 
+local accessViews = {}
 function P.FillAccess(B, e)
+    accessViews[B] = true
     local rows = e and accessRows(e.key) or {}
     B.accessView:SetItems(rows)
     B.accessView.empty:SetShown(#rows == 0)
 end
+
+-- A quest taken, handed in or dropped, the bags changed: the part Zugang fills again, only while it shows
+-- (ns.RefreshSoon draws once per frame); the client's completed flag can lag behind QUEST_TURNED_IN.
+local function accessChanged()
+    for B in pairs(accessViews) do
+        if B.accessView and B.accessView:IsVisible() then
+            if ns.RefreshSoon then ns.RefreshSoon() end
+            return
+        end
+    end
+end
+ns.OnEvent("QUEST_TURNED_IN", function()
+    accessChanged()
+    if C_Timer and C_Timer.After then C_Timer.After(1, accessChanged) end
+end)
+ns.OnEvent("QUEST_ACCEPTED", accessChanged)
+ns.OnEvent("QUEST_REMOVED", accessChanged)
+ns.OnEvent("BAG_UPDATE_DELAYED", accessChanged)
 
 ---------------------------------------------------------------------------
 -- The times (F-166, Gear/RunTimes.lua)

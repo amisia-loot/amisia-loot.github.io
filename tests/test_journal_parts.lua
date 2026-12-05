@@ -2,8 +2,8 @@
 -- Karte, Quests, Wunschliste, Zugang only with a key; the last one kept), the run in the bosses'
 -- header line ("1/4", the bar, "Lauf zurücksetzen"), a killed boss's tick and its menu, the
 -- Wunschliste (wished and recommended items by boss), the instance map (the client's art of each
--- floor, the floors' arrows, zoom, "no map") and the keys (have or not, the steps; a click sets the
--- waypoint).
+-- floor, the floors' arrows, zoom, "no map") and the keys (F-266: the key's head, have or not, the steps with
+-- their marks, places and buttons; a later step done ticks the earlier, one of several quests, per faction).
 local R = NS.Runs
 local fact
 for _, e in ipairs(NS.DUNGEON_FACTS.list) do if e.key == "thanes" then fact = e end end
@@ -115,36 +115,109 @@ for _, t in ipairs(v.tiles) do if t:IsShown() then shownTiles = shownTiles + 1 e
 assert(shownTiles == 2, "its tiles only")
 M.GetMapArtLayers, M.GetMapArtLayerTextures, M.GetMapInfo, M.GetPlayerMapPosition = keepM[1], keepM[2], keepM[3], keepM[4]
 
--- Zugang: a key shows its tab; the key with its state and its steps
-fact.keys = { { item = 7146, need = "required", why = "door", quests = { 1, 2 } } }
+-- Zugang (F-266): a key shows its tab; the key's head (icon, NÖTIG, what it opens, who needs it, have or not),
+-- the line over its steps, each step with its mark, title, giver and place, its line and two buttons
+STUB.maps[1436] = { name = "Westfall", mapType = 3 }
+STUB.maps[1449] = { name = "Un'Goro-Krater", mapType = 3 }
+NS.Map._reset()
+fact.keys = { { item = 7146, need = "required", why = "door", opens = "scholo.door", steps = {
+    { k = "q", q = 1, t = "First Quest", g = "Giver One", p = "1436:5000:4000", d = "scholo.clear" },
+    { k = "a", t = "scholo.forgeT", g = "Fire Plume Ridge Lava Lake", p = "1449:4886:4701", i = 14645, d = "scholo.forge" },
+    { k = "q", q = 2, t = "Second Quest", g = "Giver Two", d = "scholo.key" } } } }
 NS.Refresh()
 assert(B.parts.access:IsShown(), "the tab with a key")
 B.parts.access:Click()
 local A = B.accessView
-assert(A:IsShown() and #A.items == 3 and A.items[1].kind == "key" and A.items[2].kind == "step", "the key and two steps")
+assert(A:IsShown() and #A.items == 5 and A.items[1].kind == "key" and A.items[2].kind == "head" and A.items[3].kind == "step",
+    "the key, the line over the steps and three steps")
 local r1 = A.rows[1]
-assert(r1.state:GetText():find("fehlt", 1, true), "no key yet: " .. tostring(r1.state:GetText()))
-assert(r1.name:GetText():find("öffnet die Instanz", 1, true) and r1.name:GetText():find("nötig", 1, true), r1.name:GetText())
-local said
-local keepWay = NS.DungeonQuestWaypoint
-NS.DungeonQuestWaypoint = function(qid, open, what) said = { qid, open, what } return true end
-A.rows[2]:Click()
-NS.DungeonQuestWaypoint = keepWay
-assert(said and said[1] == 1 and said[2] == true and said[3] == "accept", "the step's waypoint")
+assert(r1.icon:IsShown() and r1.need:IsShown() and r1.need.text:GetText() == "NÖTIG", "the icon and NÖTIG")
+assert(r1.lines[2]:GetText() == "Öffnet das Tor der Scholomance." and r1.lines[3]:GetText() == "Einer der Gruppe reicht.", r1.lines[2]:GetText())
+assert(r1.state:IsShown() and r1.state.text:GetText() == "Kein Schlüssel", "no key yet: " .. tostring(r1.state.text:GetText()))
+assert(A.rows[2].lines[2]:GetText():find("SO BEKOMMST DU IHN", 1, true) and A.rows[2].right:GetText():find("0/3 erledigt", 1, true), "0/3")
+local s1, s2, s3 = A.rows[3], A.rows[4], A.rows[5]
+assert(s1.lines[1]:GetText():find("1. First Quest", 1, true) and s1.lines[1]:GetText():find("Nächster Schritt", 1, true), s1.lines[1]:GetText())
+assert(s1.lines[2]:GetText() == "Giver One · Westfall 50, 40", s1.lines[2]:GetText())
+assert(s1.lines[3]:GetText():find("Skelette und Ghule", 1, true), "the step's line")
+assert(s2.lines[1]:GetText():find("2. Unfertigen Skelettschlüssel schmieden", 1, true) and not s2.lines[1]:GetText():find("Nächster", 1, true))
+assert(s2.mark.atlas == "QuestNormal" and s2.lines[2]:GetText() == "Fire Plume Ridge Lava Lake · Un'Goro-Krater 49, 47", "the diamond, the lava lake")
+assert(s3.item.state == "locked" and s3.lines[2]:GetText() == "Giver Two · Ort unbekannt", "a later quest not yet; no place")
+assert(s3.way:IsShown() and not s3.way:IsEnabled() and not s3.map:IsEnabled() and s1.way:IsEnabled(), "without a place both buttons off")
+-- the arrow sets the target only, the diamond opens the world map too, the row does what the arrow does
+local set, shown = {}, 0
+local keepSet, keepShow = NS.MapSetPoint, NS.MapShowOnWorldMap
+NS.MapSetPoint = function(point, label, key) set[#set + 1] = { point = point, label = label, key = key } return true end
+NS.MapShowOnWorldMap = function() shown = shown + 1 return true end
+s1.way:Click()
+assert(#set == 1 and set[1].key == "Q:1" and set[1].label == "First Quest" and set[1].point.map == 1436 and shown == 0, "the arrow")
+s2.map:Click()
+assert(#set == 2 and set[2].key == "Z:thanes:7146:2" and set[2].point.map == 1449 and shown == 1, "the diamond and the world map")
+assert(NS.AccessNote("Z:thanes:7146:2"):find("Zugang: ", 1, true) and NS.AccessNote("Q:1"):find("Zugang: ", 1, true), "the pin's note")
+s1:Click()
+assert(#set == 3 and shown == 1, "the row: the arrow")
+s3.way:Click()
+assert(#set == 3, "no place: nothing set")
+NS.MapSetPoint, NS.MapShowOnWorldMap = keepSet, keepShow
+-- the first quest done: its tick and "Erledigt", the action next
+STUB.questsDone[1] = true
+NS.Refresh()
+assert(s1.item.done and s1.lines[1]:GetText():find("Erledigt", 1, true) and s1.mark.texture:find("ReadyCheck-Ready", 1, true), "done")
+assert(s2.item.next and s2.lines[1]:GetText():find("Nächster Schritt", 1, true) and A.rows[2].right:GetText():find("1/3", 1, true), "the action next")
+-- the action done by its item in the bags
+local keepCount = C_Item.GetItemCount
+C_Item.GetItemCount = function(id) return id == 14645 and 1 or 0 end
+NS.Refresh()
+assert(s2.item.done and s3.item.next and s3.item.state == "open", "the action done by its item, the last quest open")
+-- a later step in the log: the earlier ones count as done
+C_Item.GetItemCount = keepCount
+STUB.questsDone[1] = nil
+STUB.questsActive[2] = true
+NS.Refresh()
+assert(s1.item.done and s2.item.done and s3.item.state == "active" and s3.item.next, "a later step under way ticks the earlier")
+STUB.questsActive[2] = nil
+-- one of several quests: the nearest giver; one per faction (stepsA/stepsH)
+local keepNear = NS.MapNearest
+NS.MapNearest = function(points) return points[#points] end
+fact.keys[1].steps = nil
+fact.keys[1].stepsA = { { k = "q", alt = { { q = 11, t = "Call", g = "Crier West", p = "1436:1000:1000" },
+    { q = 12, t = "Call", g = "Crier Lake", p = "1449:2000:2000" } }, d = "scholo.callA" } }
+fact.keys[1].stepsH = { { k = "q", q = 21, t = "Horde Quest", g = "Horde Giver", d = "scholo.callH" } }
+NS.Refresh()
+assert(#A.items == 3 and s1.item.qid == 12 and s1.lines[1]:GetText():find("Eine von: Call", 1, true)
+    and s1.lines[2]:GetText():find("Crier Lake", 1, true), "one of: the nearest giver")
+STUB.questsDone[11] = true
+NS.Refresh()
+assert(s1.item.done and s1.item.qid == 11, "one of them done: the step done")
+STUB.questsDone[11] = nil
+NS.MapNearest = keepNear
+STUB.faction = "Horde"
+NS.Refresh()
+assert(s1.item.qid == 21 and s1.lines[1]:GetText():find("Horde Quest", 1, true), "the Horde's chain")
+STUB.faction = "Alliance"
+fact.keys[1].stepsA, fact.keys[1].stepsH = nil, nil
+fact.keys[1].steps = { { k = "q", q = 1, t = "First Quest", g = "Giver One", p = "1436:5000:4000", d = "scholo.clear" } }
+NS.Refresh()
 -- the row's access column (F-251): the red cross while the needed key is missing
 local ACC = NS.Theme.DTABLE.ACCESS_TEX
 B.back:Click()
 assert(B.table:RowOf("thanes").cells.access.texture == ACC.missing, "the key missing: the cross")
 NS.ShowDungeon("thanes")
--- the key in the bags: green, the tick in the table
-local keepCount = C_Item.GetItemCount
+-- the key in the bags: green, every step done, the tick in the table
 C_Item.GetItemCount = function(id) return id == 7146 and 1 or 0 end
 NS.Refresh()
-assert(A.rows[1].state:GetText():find("vorhanden", 1, true), "the key is there")
+assert(A.rows[1].state.text:GetText() == "Schlüssel da" and A.rows[3].item.done, "the key is there, every step done")
 B.back:Click()
 assert(B.table:RowOf("thanes").cells.access.texture == ACC.ok, "the key there: the tick")
 NS.ShowDungeon("thanes")
 C_Item.GetItemCount = keepCount
+-- a quest event or the bags fill the part again while it shows
+local soon = 0
+local keepSoon = NS.RefreshSoon
+NS.RefreshSoon = function() soon = soon + 1 end
+STUB.fire("BAG_UPDATE_DELAYED")
+STUB.fire("QUEST_ACCEPTED", 1)
+NS.RefreshSoon = keepSoon
+assert(soon == 2, "refreshed on the bags and the quest log: " .. soon)
 -- the part is kept; a dungeon without keys falls back to Übersicht
 assert(AmisiaDB.settings.bis.dpart == "access")
 fact.keys = nil

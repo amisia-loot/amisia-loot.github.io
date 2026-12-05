@@ -31,10 +31,14 @@ and render() writes the Lua file from that form only.
   turn-in no source knows (DECISIONS D-65), in own words: the dungeon where a start item lies, the
   turn-in NPC (an id of the data, or a name), the spots in the dungeon where the start item can lie
   (German and English). They fill gaps only: the data's own values stay, own observations go first.
+- --questie DIR (default ~/addons/_cache/questiedb, "" for none; none with --json): QuestieDB's Forever data
+  (GPL-3.0, tools/questie_data.py, D-157): its quest level and required level (D-198). The game goes first:
+  a quest level the collector or the quest scan saw stays; QuestieDB fills the other quest levels and beats
+  AllTheThings' required level. The changes go to the log.
 - --json FILE: the neutral form as JSON (hand-made data, tests).
 - Without any input the file is written empty: the addon then says the quest data is missing.
 
-No data of other quest databases goes in.
+No data of other quest databases goes in but QuestieDB's levels (D-198).
 """
 import argparse
 import copy
@@ -52,6 +56,7 @@ import att_data  # noqa: E402  (the AllTheThings reader)
 import build_gear  # noqa: E402  (dungeon name keys, Lua strings)
 import build_scan  # noqa: E402  (the SavedVariables sandbox, the collector's field checks)
 import modules  # noqa: E402  (where each Data/* file stands, F-228)
+import questie_data  # noqa: E402  (QuestieDB's quest levels, D-157, D-198)
 
 FACTS = os.path.join(HERE, 'forever_dungeons.json')
 OUT = modules.data_file('DungeonQuestData.lua')
@@ -474,6 +479,29 @@ def scanned_levels(scans):
             lvl = f.get('qlevel') or f.get('level') or 0
             if 0 < lvl <= 99:
                 out.setdefault(qid, lvl)
+    return out
+
+
+def apply_questie(data, levels, game=()):
+    """QuestieDB's levels ({quest id: (quest level, required level)}, questie_data.quest_levels) over the data's
+    (D-198): the game first (the quest ids in game took their quest level from the collector or the quest scan and
+    keep it), then QuestieDB, then AllTheThings. In place; returns {'level filled', 'level changed', 'min filled',
+    'min changed', 'game kept'}, each a list of (quest id, old, new) (game kept: (quest id, game, QuestieDB))."""
+    out = {k: [] for k in ('level filled', 'level changed', 'min filled', 'min changed', 'game kept')}
+    game = set(game)
+    for qid, q in data['quests'].items():
+        lvl, req = (levels or {}).get(qid, (0, 0))
+        old = int(q.get('level') or 0)
+        if lvl and lvl != old:
+            if qid in game:
+                out['game kept'].append((qid, old, lvl))
+            else:
+                out['level changed' if old else 'level filled'].append((qid, old, lvl))
+                q['level'] = lvl
+        old = int(q.get('minLevel') or 0)
+        if req and req != old:
+            out['min changed' if old else 'min filled'].append((qid, old, req))
+            q['minLevel'] = req
     return out
 
 
@@ -970,7 +998,8 @@ def render(data, built):
         f'-- Source: {data["source"]}' + (f' at {commit}' if commit else '')
         + ('; hand-kept hints (tools/quest_hints.json, D-65)' if data.get('hinted') else '')
         + ('; own observations of the Amisia collector' if data.get('observed') else '')
-        + ('; levels, XP and dungeon quests of the Amisia quest scan.' if data.get('scanned') else '.'),
+        + ('; levels, XP and dungeon quests of the Amisia quest scan' if data.get('scanned') else '')
+        + (f'; quest and required levels from {questie_data.QUESTIE_SOURCE}' if data.get('questie') else '') + '.',
         'local _, ns = ...',
         '',
     ] + HEADER + [
@@ -1031,8 +1060,12 @@ def main(argv=None):
     ap.add_argument('--report', default=None,
                     help=f'the report of the scanned dungeon quests (default {REPORT} when --out is the '
                          'addon\'s file, else none; "" none)')
+    ap.add_argument('--questie', default=None, help=f'QuestieDB download for the quest levels (default '
+                                                    f'{questie_data.QUESTIE_CACHE}, none with --json; "" none; D-198)')
     ap.add_argument('--out', default=OUT)
     args = ap.parse_args(argv)
+    if args.questie is None:
+        args.questie = '' if args.json else questie_data.QUESTIE_CACHE
     if args.wago is None:
         import client_tables
         args.wago = client_tables.default_dir()
@@ -1091,6 +1124,7 @@ def main(argv=None):
         obs = read_observed([build_scan.load_sv(p) for p in svs], load_obs_archive(args.obs_archive))
         if save_obs_archive(obs, args.obs_archive):
             log(f'{os.path.relpath(args.obs_archive, ROOT)}: {len(obs)} quests observed')
+        before = {qid: q.get('level') for qid, q in data['quests'].items()}
         took = apply_observed(data, obs)
         data['observed'] = took > 0
         log(f'collector: {len(obs)} quests with own observations from {len(svs)} file(s) and the archive; {took} taken')
@@ -1099,8 +1133,21 @@ def main(argv=None):
         xp = apply_scanned_xp(data, scans)
         data['scanned'] = lv > 0 or xp > 0 or data.get('placed', False)
         log(f'quest scan: {xp} quest XP values taken')
-        log(f'quest scan: {lv} quest levels taken; '
-            f'{sum(1 for q in data["quests"].values() if not q.get("level"))} of {len(data["quests"])} quests still without a level')
+        log(f'quest scan: {lv} quest levels taken')
+        # QuestieDB's levels (D-198): after the game's, which stay; before AllTheThings'
+        levels = questie_data.quest_levels(args.questie) if args.questie else None
+        if levels is not None:
+            game = {qid for qid, q in data['quests'].items() if q.get('level') and q.get('level') != before.get(qid)}
+            ch = apply_questie(data, levels, game)
+            data['questie'] = True
+            ex = lambda k: ', '.join(f'{q} {a}->{b}' for q, a, b in ch[k][:8]) + (' ...' if len(ch[k]) > 8 else '')  # noqa: E731
+            log(f'QuestieDB {(questie_data.commit_of(args.questie) or "?")[:10]}: quest level filled for '
+                f'{len(ch["level filled"])}, changed for {len(ch["level changed"])}; required level filled for '
+                f'{len(ch["min filled"])}, changed for {len(ch["min changed"])} (D-198)')
+            for k in ('level changed', 'min changed', 'game kept'):
+                if ch[k]:
+                    log(f'  {k}' + (' (the game\'s level stays; game->QuestieDB)' if k == 'game kept' else '') + f': {ex(k)}')
+        log(f'{sum(1 for q in data["quests"].values() if not q.get("level"))} of {len(data["quests"])} quests still without a level')
     text = render(data, time.strftime('%Y-%m-%d'))
     old = None
     if os.path.exists(args.out):

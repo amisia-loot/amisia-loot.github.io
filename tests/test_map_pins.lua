@@ -320,6 +320,18 @@ for _, e in ipairs(qp.edges) do assert(not e:IsShown(), "no frame") end
 assert(NS.MapSetPoint({ map = 1411, x = 0.3, y = 0.8 }, "Mine (Eingang)", "I:36"))
 STUB.tick(0.6)
 assert(pins()[1].icon.atlas == "Dungeon", tostring(pins()[1].icon.atlas))
+-- a step of a key's way without a quest (F-266): the map legend's diamond, no frame, its key named in the tooltip
+assert(NS.MapSetPoint({ map = 1411, x = 0.3, y = 0.8 }, "Unfertigen Skelettschlüssel schmieden", "Z:scholo:13704:8"))
+STUB.tick(0.6)
+local zp = pins()[1]
+assert(zp.entry.target and zp.icon.atlas == "QuestNormal" and not zp.ring:IsShown(), tostring(zp.icon.atlas))
+for _, e in ipairs(zp.edges) do assert(not e:IsShown(), "no frame around the diamond") end
+local zlines = {}
+local keepAdd = GameTooltip.AddLine
+GameTooltip.AddLine = function(_, text) zlines[#zlines + 1] = text end
+enter(zp)
+GameTooltip.AddLine = keepAdd
+assert(zlines[1] == "Unfertigen Skelettschlüssel schmieden" and has(zlines[2], "Zugang: "), table.concat(zlines, " | "))
 assert(NS.MapSetPoint({ map = 1411, x = 0.3, y = 0.8 }, "Irgendwo", "Q:99001", 204))
 STUB.tick(0.6)
 assert(pins()[1].icon.texture == 1204, "with an item: the item's icon")

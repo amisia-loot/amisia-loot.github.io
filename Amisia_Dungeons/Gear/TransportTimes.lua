@@ -1,0 +1,775 @@
+-- The departure times of the zeppelins and ships (F-267, D-200, spec docs/specs/2026-12-05-abfahrtszeiten.md).
+-- No client function tells where a transport is. Each route runs a fixed round (its period, both dwell times,
+-- the departure at B after the one at A); per realm only its phase is missing: the server time of one
+-- departure. The round comes from the shipped data (MapData.lua R, from tools/transport_archive.json) or
+-- from the player's own full round on board; the phase from the player's own ride (the player stands still,
+-- yet his place wanders: he stands on a moving transport), from "Legt jetzt ab" by hand at the dock, or
+-- from a member of the guild (ZA, on request ZQ; only own measurements are sent, nothing heard is passed
+-- on). Times in tenths of a second of the server's clock.
+--
+-- AmisiaDB.transports = { v = 1,
+--   realms = { [realm] = { [route] = { ph = server time of a departure (tenths), sd = "B" when ph is one at B
+--              (else at A), t = when measured (tenths), how = r on board / h by hand / g heard, from = the member } } },
+--   routes = { [route] = { per, dB, wA, wB (tenths, the own full round or two departures by hand), t, how } },
+--   obs = { { realm, route, side, ev d/a, t, how r/h }, ... 60 at most } }  -- build.py data reads obs
+-- Nothing reads game objects, the combat log or ClosestGameObjectPosition (D-20); nothing writes the map.
+local ADDON, ns = ...
+ns.Load(function()
+local Map = ns.Map
+local L = ns.L
+
+local TT = {}
+ns.Transport = TT
+
+local WEEK = 7 * 86400 * 10          -- tenths
+local MAX_AGE = WEEK                 -- a phase older than this is none
+local DOCK_R = 80                    -- yards: a rest this close to a dock is at that dock
+local NEAR = 150                     -- yards: the probe runs fast this close to a dock
+local SLOW_EVERY, FAST_EVERY = 2, 0.25
+local REST = 30                      -- tenths still before a departure, and before an arrival counts
+local MOVE = 0.05                    -- yards between two samples: the ground moves
+local JUMP = 60                      -- yards a second: faster is a teleport
+local AWAY_END = 200                 -- tenths at rest away from every dock: off board, the ride ends
+local DOCK_MAX = 6000                -- tenths docked without a departure: the player has left
+local BLIND_MAX = 1200               -- tenths without a usable sample (walking, flying): the ride ends
+local PER_MIN, PER_MAX = 600, 18000  -- a period between 1 and 30 minutes
+local OBS_MAX = 60
+local FUTURE = 600                   -- tenths a heard phase may lie ahead
+local PER_TOL = 0.03                 -- a heard period off the known one by more: the message is dropped
+local SEND_GAP = 600                 -- seconds between two own ZA of a route
+local ANSWER_GAP = 60                -- seconds between two answers for a route
+local ASK_GAP = 300                  -- seconds between two ZQ
+local ASK_MAX = 8
+
+local WHITE, GREEN, GREY = { 1, 1, 1 }, { 0.3, 0.9, 0.3 }, { 0.6, 0.6, 0.6 }
+
+local function other(side) return side == "A" and "B" or "A" end
+local function int(v, lo, hi)
+    return type(v) == "number" and v == math.floor(v) and v >= lo and (not hi or v <= hi)
+end
+local function routeKey(k) return type(k) == "string" and k:match("^%u%u$") ~= nil end
+
+---------------------------------------------------------------------------
+-- The clock: the server's seconds with the tenths the client's own clock adds since the last tick
+---------------------------------------------------------------------------
+
+local lastS, lastAt
+function TT.Now()
+    local s = GetServerTime and ns.Plain(GetServerTime())
+    if type(s) ~= "number" then return nil end
+    local g = GetTime()
+    if s ~= lastS then lastS, lastAt = s, g end
+    local frac = math.min(0.9, math.max(0, g - lastAt))
+    return math.floor((s + frac) * 10 + 0.5)
+end
+
+-- The time of the last weekly reset (tenths), or nil.
+local function lastReset(now)
+    local f = C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset
+    local left = f and ns.Plain(f())
+    if type(left) ~= "number" or left < 0 then return nil end
+    return now - (7 * 86400 - left) * 10
+end
+
+local function realm()
+    local r = GetRealmName and ns.Plain(GetRealmName())
+    if type(r) ~= "string" or r == "" then r = GetNormalizedRealmName and ns.Plain(GetNormalizedRealmName()) end
+    return type(r) == "string" and r ~= "" and r:sub(1, 64) or nil
+end
+
+---------------------------------------------------------------------------
+-- The saved state
+---------------------------------------------------------------------------
+
+-- Checks AmisiaDB.transports on ADDON_LOADED (the form in the head of this file). Running it twice changes nothing.
+function ns.TransportsLoaded(root)
+    local s = type(root.transports) == "table" and root.transports or {}
+    root.transports = s
+    s.v = 1
+    local realms = {}
+    for name, list in pairs(type(s.realms) == "table" and s.realms or {}) do
+        if type(name) == "string" and name ~= "" and #name <= 64 and type(list) == "table" then
+            local keep = {}
+            for k, e in pairs(list) do
+                if routeKey(k) and type(e) == "table" and int(e.ph, 1) and int(e.t, 1)
+                    and (e.how == "r" or e.how == "h" or e.how == "g") then
+                    keep[k] = { ph = e.ph, t = e.t, how = e.how, sd = e.sd == "B" and "B" or nil,
+                        from = e.how == "g" and type(e.from) == "string" and e.from:gsub("[%c|]", ""):sub(1, 48) or nil }
+                end
+            end
+            if next(keep) then realms[name] = keep end
+        end
+    end
+    s.realms = realms
+    local routes = {}
+    for k, e in pairs(type(s.routes) == "table" and s.routes or {}) do
+        if routeKey(k) and type(e) == "table" and int(e.per, PER_MIN, PER_MAX) then
+            local function part(v) return int(v, 1, e.per) and v or nil end
+            routes[k] = { per = e.per, dB = part(e.dB), wA = part(e.wA), wB = part(e.wB),
+                t = int(e.t, 1) and e.t or nil, how = e.how == "h" and "h" or "r" }
+        end
+    end
+    s.routes = routes
+    local obs = {}
+    for _, o in ipairs(type(s.obs) == "table" and s.obs or {}) do
+        if type(o) == "table" and type(o.realm) == "string" and o.realm ~= "" and #o.realm <= 64 and routeKey(o.route)
+            and (o.side == "A" or o.side == "B") and (o.ev == "d" or o.ev == "a") and int(o.t, 1)
+            and (o.how == "r" or o.how == "h") then
+            obs[#obs + 1] = { realm = o.realm, route = o.route, side = o.side, ev = o.ev, t = o.t, how = o.how }
+        end
+    end
+    while #obs > OBS_MAX do table.remove(obs, 1) end
+    s.obs = obs
+    for k in pairs(s) do
+        if k ~= "v" and k ~= "realms" and k ~= "routes" and k ~= "obs" then s[k] = nil end
+    end
+    return s
+end
+
+-- the bodies run on ADDON_LOADED with the saved data there (D-128); the event for a later load
+if AmisiaDB then ns.TransportsLoaded(AmisiaDB) end
+ns.OnEvent("ADDON_LOADED", function(name)
+    if name == ns.ADDON and AmisiaDB then ns.TransportsLoaded(AmisiaDB) end
+end)
+
+local function store()
+    if not AmisiaDB then return nil end
+    local s = AmisiaDB.transports
+    if type(s) ~= "table" or type(s.realms) ~= "table" or type(s.routes) ~= "table" or type(s.obs) ~= "table" then
+        s = ns.TransportsLoaded(AmisiaDB)
+    end
+    return s
+end
+
+-- The phase of a route on this realm: { ph, sd, t, how, from } or nil.
+local function entryOf(key)
+    local s, rl = store(), realm()
+    local list = s and rl and s.realms[rl]
+    return list and list[key] or nil
+end
+
+---------------------------------------------------------------------------
+-- The routes of the data and their rounds
+---------------------------------------------------------------------------
+
+local routesBuilt, routesOf
+-- { [route] = { key, ship, A = { dock, dest }, B = { dock, dest } } } of the docks in MapData.lua (both ends).
+function TT.Routes()
+    local P = Map.Places()
+    if routesOf == P then return routesBuilt end
+    local out = {}
+    for _, d in ipairs(P.docks) do
+        for _, t in ipairs(d.to) do
+            if t.route then
+                local r = out[t.route] or { key = t.route, ship = d.ship, side = d.side }
+                out[t.route] = r
+                r[t.side] = { dock = d, dest = t }
+            end
+        end
+    end
+    for k, r in pairs(out) do
+        if not (r.A and r.B) then out[k] = nil end
+    end
+    routesBuilt, routesOf = out, P
+    return out
+end
+
+-- The place at a route's side, as its name ("Orgrimmar"): the other end's destination.
+function TT.PlaceName(key, side)
+    local r = TT.Routes()[key]
+    local o = r and r[other(side)]
+    return o and Map.DestName(o.dest) or key
+end
+
+-- The side of a dock on a route, or nil.
+local function sideOf(key, dock)
+    local r = TT.Routes()[key]
+    if not r then return nil end
+    if r.A.dock == dock then return "A" end
+    if r.B.dock == dock then return "B" end
+    return nil
+end
+
+-- The round of a route: { per, dB, wA, wB, src = "data"/"own" } (tenths; nil where unknown). The shipped
+-- data wins; the own measurement fills what it lacks when both periods agree.
+function TT.Params(key)
+    local data = ns.HasData("MAP") and ns.Data("MAP") or nil
+    local R = type(data) == "table" and type(data.R) == "table" and data.R[key] or nil
+    local s = store()
+    local own = s and s.routes[key]
+    local function num(v) return type(v) == "number" and v > 0 and v or nil end
+    local p = {}
+    if type(R) == "table" and num(R[1]) then
+        p.per, p.dB, p.wA, p.wB, p.src = R[1], num(R[2]), num(R[3]), num(R[4]), "data"
+        if own and math.abs(own.per - p.per) <= p.per * PER_TOL then
+            p.dB, p.wA, p.wB = p.dB or own.dB, p.wA or own.wA, p.wB or own.wB
+        end
+    elseif own then
+        p.per, p.dB, p.wA, p.wB, p.src = own.per, own.dB, own.wA, own.wB, "own"
+    end
+    return p
+end
+
+-- Where a route stands at a side now: { known, kind = "dock" (lies at the dock: secs to its departure),
+-- "arrive" (secs to its arrival), "depart" (no dwell known: secs to the departure), secs, uncertain (measured
+-- before the last weekly reset), entry }.
+function TT.State(key, side, now)
+    now = now or TT.Now()
+    local e = entryOf(key)
+    local p = TT.Params(key)
+    if not now or not p.per or not e or now - e.t > MAX_AGE then return { known = false, entry = e } end
+    local off = 0
+    if (e.sd or "A") ~= side then
+        if not p.dB then return { known = false, entry = e } end
+        off = side == "B" and p.dB or -p.dB
+    end
+    local base = e.ph + off
+    -- the next departure after now (at the moment of one, it has just left: the one after)
+    local dep = base + (math.floor((now - base) / p.per) + 1) * p.per
+    local left = dep - now
+    local w = side == "A" and p.wA or p.wB
+    local reset = lastReset(now)
+    local st = { known = true, entry = e, dep = dep, uncertain = reset ~= nil and e.t < reset }
+    if w and left <= w then
+        st.kind, st.secs = "dock", left / 10
+    elseif w then
+        st.kind, st.secs = "arrive", (left - w) / 10
+    else
+        st.kind, st.secs = "depart", left / 10
+    end
+    return st
+end
+
+-- "0:45", "12:03"
+function TT.Clock(secs)
+    secs = math.max(0, math.floor((secs or 0) + 0.5))
+    return ("%d:%02d"):format(math.floor(secs / 60), secs % 60)
+end
+
+-- "30 s", "20 Min.", "2 Std.", "3 Tg."
+function TT.Age(secs)
+    secs = math.max(0, math.floor(secs or 0))
+    if secs < 60 then return L["%d s"]:format(secs) end
+    if secs < 7200 then return L["%d Min."]:format(math.floor(secs / 60)) end
+    if secs < 172800 then return L["%d Std."]:format(math.floor(secs / 3600)) end
+    return L["%d Tg."]:format(math.floor(secs / 86400))
+end
+
+-- Where a phase comes from, as the grey line: "Gemessen vor 2 Std." or "Von Name gemessen, vor 20 Min.".
+function TT.SourceText(e, now)
+    local age = TT.Age(((now or TT.Now() or e.t) - e.t) / 10)
+    if e.how == "g" then return L["Von %s gemessen, vor %s"]:format(e.from or "?", age) end
+    return L["Gemessen vor %s"]:format(age)
+end
+
+-- The right side of a destination's line and its colour: "0:45" white (to the arrival here), "legt ab 0:32"
+-- green (lies here: to the departure), "legt ab 0:45" white (no dwell known), "?" grey; "~" in grey before a
+-- time measured before the last weekly reset.
+function TT.TimeText(st)
+    if not st.known then return "?", GREY end
+    local text = st.kind == "arrive" and TT.Clock(st.secs) or L["legt ab %s"]:format(TT.Clock(st.secs))
+    if st.uncertain then return "~" .. text, GREY end
+    return text, st.kind == "dock" and GREEN or WHITE
+end
+
+-- The routes of a dock that have no phase on this realm (to ask the guild for).
+local function unknownOf(dock)
+    local out = {}
+    for _, d in ipairs(dock.to) do
+        if d.route and not TT.State(d.route, d.side).known then out[#out + 1] = d.route end
+    end
+    return out
+end
+
+-- A dock's destinations with their times: { { "Zeppelin nach Orgrimmar", "0:45", r, g, b }, ... } and the grey
+-- line under them (where the newest phase comes from, or how to measure one). Routes without a phase are asked
+-- for in the guild (ZQ, at most every 5 minutes).
+function Map.DockTimes(dock, now)
+    now = now or TT.Now()
+    local names = Map.DockLines(dock)
+    local rows, newest = {}, nil
+    for i, d in ipairs(dock.to) do
+        local st = d.route and TT.State(d.route, d.side, now) or { known = false }
+        local text, c = TT.TimeText(st)
+        if st.known and (not newest or st.entry.t > newest.t) then newest = st.entry end
+        rows[#rows + 1] = { names[i], text, c[1], c[2], c[3], route = d.route, side = d.side }
+    end
+    local unknown = unknownOf(dock)
+    if #unknown > 0 then TT.Ask(unknown) end
+    local note = newest and TT.SourceText(newest, now)
+        or L["Noch nicht gemessen: einmal mitfahren oder am Anleger 'Legt jetzt ab' wählen."]
+    return rows, note
+end
+
+---------------------------------------------------------------------------
+-- Measurements
+---------------------------------------------------------------------------
+
+local ride        -- { cands = { { route, side } }, depT, route, docked = t, events = { { side, ev, t } }, calibrated }
+
+-- A full round in the ride's events: two departures of one side with the other side's arrival and
+-- departure and this side's arrival between them, in that order. Stores the round and says so once.
+local function calibrate(r)
+    local ev = r.events
+    local j = #ev
+    local last = ev[j]
+    if not last or last.ev ~= "d" or r.calibrated then return nil end
+    local i
+    for k = j - 1, 1, -1 do
+        if ev[k].ev == "d" and ev[k].side == last.side then i = k break end
+    end
+    if not i then return nil end
+    local s, o = last.side, other(last.side)
+    local want = { { o, "a" }, { o, "d" }, { s, "a" } }
+    local got, n = {}, 1
+    for k = i + 1, j - 1 do
+        local w = want[n]
+        if w and ev[k].side == w[1] and ev[k].ev == w[2] then
+            got[n] = ev[k].t
+            n = n + 1
+        end
+    end
+    if n <= #want then return nil end
+    local P = last.t - ev[i].t
+    local x = got[2] - ev[i].t
+    local wO, wS = got[2] - got[1], last.t - got[3]
+    if P < PER_MIN or P > PER_MAX or wO <= 0 or wS <= 0 or wO >= P / 2 or wS >= P / 2 then return nil end
+    local round = { per = P, t = last.t, how = "r" }
+    if s == "A" then
+        round.dB, round.wA, round.wB = x, wS, wO
+    else
+        round.dB, round.wB, round.wA = P - x, wS, wO
+    end
+    local st = store()
+    if not st then return nil end
+    st.routes[r.route] = round
+    r.calibrated = true
+    ns.msg(L["Abfahrtszeiten nach %s eingemessen."]:format(TT.PlaceName(r.route, o)))
+    return round
+end
+
+-- One measured departure (ev "d") or arrival ("a") of a route's side at server time t (tenths), how r on board
+-- or h by hand: kept for build.py data (obs), and as this realm's phase where the round tells it (a departure
+-- always, an arrival with the dwell). An own phase goes to the guild (ZA, at most every 10 minutes a route).
+function TT.Observe(key, side, ev, t, how)
+    local s, rl = store(), realm()
+    if not s or not rl or not TT.Routes()[key] then return nil end
+    s.obs[#s.obs + 1] = { realm = rl, route = key, side = side, ev = ev, t = t, how = how }
+    while #s.obs > OBS_MAX do table.remove(s.obs, 1) end
+    local p = TT.Params(key)
+    local ph
+    if ev == "d" then
+        ph = t
+    else
+        local w = side == "A" and p.wA or p.wB
+        if w then ph = t + w end
+    end
+    if not ph then return nil end
+    local sd = side
+    if sd == "B" and p.dB then ph, sd = ph - p.dB, "A" end
+    local list = s.realms[rl] or {}
+    s.realms[rl] = list
+    list[key] = { ph = ph, sd = sd == "B" and "B" or nil, t = t, how = how }
+    ns.Fire("TRANSPORT_TIMES")
+    TT.Share(key)
+    return list[key]
+end
+
+local function record(key, side, ev, t)
+    if ride then ride.events[#ride.events + 1] = { side = side, ev = ev, t = t } end
+    TT.Observe(key, side, ev, t, "r")
+    if ride then calibrate(ride) end
+end
+
+local function endRide() ride = nil end
+
+local function departed(dock, t)
+    if ride and ride.route then
+        local side = sideOf(ride.route, dock)
+        if side then
+            ride.docked = nil
+            record(ride.route, side, "d", t)
+            return
+        end
+    end
+    local cands = {}
+    for _, d in ipairs(dock.to) do
+        if d.route and TT.Routes()[d.route] then cands[#cands + 1] = { d.route, d.side } end
+    end
+    if #cands == 0 then
+        ride = nil
+        return
+    end
+    ride = { cands = cands, depT = t, events = {} }
+    -- one route from here: it is this one; two (a tower with two platforms): the arrival tells which
+    if #cands == 1 then
+        ride.route = cands[1][1]
+        record(ride.route, cands[1][2], "d", t)
+    end
+end
+
+local function arrived(dock, t)
+    if not ride then return end
+    if not ride.route then
+        for _, c in ipairs(ride.cands) do
+            local r = TT.Routes()[c[1]]
+            if r and r[other(c[2])].dock == dock then
+                ride.route = c[1]
+                record(c[1], c[2], "d", ride.depT)
+                break
+            end
+        end
+        if not ride.route then
+            ride = nil
+            return
+        end
+    end
+    local side = sideOf(ride.route, dock)
+    if not side then
+        ride = nil
+        return
+    end
+    ride.docked = t
+    record(ride.route, side, "a", t)
+end
+
+-- The docks with their world places, made once per data.
+local spots, spotsOf
+local function dockSpots()
+    local P = Map.Places()
+    if spotsOf == P then return spots end
+    spots = {}
+    for _, d in ipairs(P.docks) do
+        local cont, wx, wy = Map.WorldOf(d.point.map, d.point.x, d.point.y)
+        if cont then spots[#spots + 1] = { dock = d, cont = cont, wx = wx, wy = wy } end
+    end
+    spotsOf = P
+    return spots
+end
+
+-- The nearest dock of the own faction with a destination to a world place, and its yards; nil on a
+-- continent without one.
+function TT.NearestDock(cont, wx, wy)
+    local best, bd
+    local mine = ns.OwnFaction()
+    for _, s in ipairs(dockSpots()) do
+        if s.cont == cont and #s.dock.to > 0 and Map.SideOk(s.dock.side, mine) then
+            local d = math.sqrt((s.wx - wx) ^ 2 + (s.wy - wy) ^ 2)
+            if not bd or d < bd then best, bd = s.dock, d end
+        end
+    end
+    return best, bd
+end
+
+local probe = { moving = false }
+
+-- One sample of the player: { t (tenths), ok (standing: no speed of his own, not flying, not falling, alive),
+-- cont, wx, wy } or nil (no place: an instance, a loading screen). The ground moving under a player who stands
+-- is a transport: still at a dock for 3 s, then moving, is a departure; moving, then still at a dock for 3 s,
+-- an arrival (stamped when the rest began). A sample of his own walking breaks the chain: what was not seen
+-- in one piece does not count.
+function TT.Step(s)
+    if ride and s and s.t and not s.ok then
+        ride.blindSince = ride.blindSince or s.t
+        if s.t - ride.blindSince >= BLIND_MAX then endRide() end
+    elseif ride and s and s.ok then
+        ride.blindSince = nil
+    end
+    if not s or not s.ok or not s.cont then
+        probe.last, probe.restSince, probe.restAt, probe.moving, probe.arrival = nil, nil, nil, false, false
+        return
+    end
+    local last = probe.last
+    probe.last = s
+    if not last or last.cont ~= s.cont then
+        probe.restSince, probe.restAt, probe.moving, probe.arrival = s.t, s, false, false
+        return
+    end
+    local dt = (s.t - last.t) / 10
+    if dt <= 0 then return end
+    local d = math.sqrt((s.wx - last.wx) ^ 2 + (s.wy - last.wy) ^ 2)
+    if d / dt > JUMP then
+        endRide()
+        probe.restSince, probe.restAt, probe.moving, probe.arrival = s.t, s, false, false
+        return
+    end
+    if d > MOVE then
+        if not probe.moving and probe.restSince and last.t - probe.restSince >= REST then
+            local dock, yd = TT.NearestDock(probe.restAt.cont, probe.restAt.wx, probe.restAt.wy)
+            if dock and yd <= DOCK_R then departed(dock, s.t) end
+        end
+        if ride and ride.docked then ride.docked = nil end
+        probe.moving, probe.restSince, probe.restAt, probe.arrival = true, nil, nil, false
+        return
+    end
+    if probe.moving then
+        probe.restSince, probe.restAt, probe.moving = s.t, s, false
+        probe.arrival = ride ~= nil
+    elseif not probe.restSince then
+        probe.restSince, probe.restAt = s.t, s
+    end
+    if not ride then return end
+    local still = s.t - probe.restSince
+    if probe.arrival and still >= REST then
+        probe.arrival = false
+        local dock, yd = TT.NearestDock(probe.restAt.cont, probe.restAt.wx, probe.restAt.wy)
+        if dock and yd <= DOCK_R then arrived(dock, probe.restSince) end
+    end
+    if ride and not ride.docked and still >= AWAY_END then
+        endRide()
+    elseif ride and ride.docked and s.t - ride.docked >= DOCK_MAX then
+        endRide()
+    end
+end
+
+-- The ride now: { route, from side of its last departure, to side } or nil (not on board of a known route).
+function TT.Ride()
+    if not ride or not ride.route then return nil end
+    local lastDep
+    for k = #ride.events, 1, -1 do
+        if ride.events[k].ev == "d" then lastDep = ride.events[k] break end
+    end
+    if not lastDep or ride.docked then return nil end
+    return { route = ride.route, from = lastDep.side, to = other(lastDep.side) }
+end
+
+-- Test hooks: the ride and the probe start again.
+function TT._reset()
+    ride, probe = nil, { moving = false }
+    routesOf, spotsOf = nil, nil
+end
+
+-- By hand at the dock (the window's menu): the transport of a route leaves (ev "d") or lies at (ev "a") the
+-- side now. Two departures by hand of one side between 1 and 30 minutes apart give the period while none is
+-- known (the user clicks each departure of the same transport).
+local manualDeps = {}
+function TT.Manual(key, side, ev)
+    local t = TT.Now()
+    if not t then return nil end
+    if ev == "d" then
+        local k = key .. side
+        local prev = manualDeps[k]
+        manualDeps[k] = t
+        local s = store()
+        if s and prev and not TT.Params(key).per and t - prev >= PER_MIN and t - prev <= PER_MAX then
+            s.routes[key] = { per = t - prev, t = t, how = "h" }
+            ns.msg(L["Abfahrtszeiten nach %s eingemessen."]:format(TT.PlaceName(key, other(side))))
+        end
+    end
+    return TT.Observe(key, side, ev, t, "h")
+end
+
+---------------------------------------------------------------------------
+-- The guild: ZA <route> <phase> <own period|-> <age s> <r|h> <A|B>; ZQ <routes, comma>
+---------------------------------------------------------------------------
+
+local sentAt, answerAt, pending = {}, {}, {}
+local askedAt
+
+local function shareOn()
+    return ns.Get("map.transportTimes") ~= false and ns.Get("map.transportShare") ~= false and ns.CommReady()
+        and IsInGuild and IsInGuild() and true or false
+end
+
+-- The own phase of a route on this realm (on board or by hand, not older than 7 days), or nil.
+local function ownEntry(key, now)
+    local e = entryOf(key)
+    now = now or TT.Now()
+    if e and e.how ~= "g" and now and now - e.t <= MAX_AGE then return e end
+    return nil
+end
+
+local function sendZA(key)
+    local now = TT.Now()
+    local e = ownEntry(key, now)
+    if not e then return false end
+    local s = store()
+    local own = s and s.routes[key]
+    return ns.CommSend("ZA", { key, tostring(e.ph), own and tostring(own.per) or "-", tostring(math.floor((now - e.t) / 10)),
+        e.how, e.sd or "A" }, "GUILD", nil, { key = "ZA:" .. key }) and true or false
+end
+
+-- After an own measurement: the phase to the guild, at most every 10 minutes a route.
+function TT.Share(key)
+    if not shareOn() then return false end
+    local g = GetTime()
+    if sentAt[key] and g - sentAt[key] < SEND_GAP then return false end
+    if not sendZA(key) then return false end
+    sentAt[key] = g
+    return true
+end
+
+-- Asks the guild for the routes without a phase (8 at most, every 5 minutes at most).
+function TT.Ask(keys)
+    if not shareOn() then return false end
+    local g = GetTime()
+    if askedAt and g - askedAt < ASK_GAP then return false end
+    local list, seen = {}, {}
+    for _, k in ipairs(keys) do
+        if #list < ASK_MAX and not seen[k] and TT.Routes()[k] then
+            seen[k] = true
+            list[#list + 1] = k
+        end
+    end
+    if #list == 0 then return false end
+    askedAt = g
+    ns.CommSend("ZQ", { table.concat(list, ",") }, "GUILD")
+    return true
+end
+
+-- A member's ZA: taken when the route is known, the phase at most 60 s ahead and its measurement at most 7 days
+-- old, a period sent with it at most 3 % off the known one; an own phase is never replaced, a heard one only by
+-- a newer. An answer of ours for the route waiting that is not newer than this one stays unsent.
+function TT.Heard(name, f)
+    local key = f[1]
+    if not TT.Routes()[key] then return false end
+    local now = TT.Now()
+    local ph, age = tonumber(f[2]), tonumber(f[4])
+    if not now or not ph or not age or ph > now + FUTURE or age * 10 > MAX_AGE then return false end
+    local t = now - age * 10
+    if ph < t - PER_MAX or ph > t + PER_MAX then return false end
+    local per = f[3] ~= "-" and tonumber(f[3]) or nil
+    local p = TT.Params(key)
+    if per and p.per and math.abs(per - p.per) > p.per * PER_TOL then return false end
+    local mine = ownEntry(key, now)
+    if pending[key] and (not mine or t >= mine.t) then pending[key] = nil end
+    if mine then return false end
+    local s, rl = store(), realm()
+    if not s or not rl then return false end
+    local list = s.realms[rl] or {}
+    local cur = list[key]
+    if cur and cur.how == "g" and cur.t > t then return false end
+    s.realms[rl] = list
+    list[key] = { ph = ph, sd = f[6] == "B" and "B" or nil, t = t, how = "g", from = name }
+    ns.Fire("TRANSPORT_TIMES")
+    return true
+end
+
+-- A member's ZQ: each asked route with an own phase is answered after 3 to 15 s, unless a ZA of the route as new
+-- comes first; at most one answer a minute per route.
+function TT.Asked(text)
+    local n = 0
+    for key in (text .. ","):gmatch("([^,]*),") do
+        local g = GetTime()
+        if TT.Routes()[key] and ownEntry(key) and not pending[key] and not (answerAt[key] and g - answerAt[key] < ANSWER_GAP) then
+            local token = {}
+            pending[key] = token
+            n = n + 1
+            C_Timer.After(3 + math.random() * 12, function()
+                if pending[key] ~= token then return end
+                pending[key] = nil
+                if not shareOn() then return end
+                answerAt[key] = GetTime()
+                sendZA(key)
+            end)
+        end
+    end
+    return n
+end
+
+local function fromGuild(handle)
+    return function(sender, f, chan)
+        if chan ~= "GUILD" or not shareOn() then return end
+        local name = ns.TrustName(sender)
+        if not name then return end
+        ns.TrustWait(name, "member", function(ok)
+            if ok then handle(name, f) end
+        end)
+    end
+end
+ns.CommOn("ZA", fromGuild(TT.Heard))
+ns.CommOn("ZQ", fromGuild(function(_, f) TT.Asked(f[1]) end))
+
+---------------------------------------------------------------------------
+-- The probe: every 2 s outdoors; near a dock or on board every 0.25 s
+---------------------------------------------------------------------------
+
+local function sample()
+    local me = Map.PlayerPosition()
+    if not me or not me.cont then return nil end
+    local speed = GetUnitSpeed and ns.Plain(GetUnitSpeed("player"))
+    local taxi = UnitOnTaxi and ns.Plain(UnitOnTaxi("player"))
+    local fall = IsFalling and ns.Plain(IsFalling())
+    local dead = UnitIsDeadOrGhost and ns.Plain(UnitIsDeadOrGhost("player"))
+    return { t = TT.Now(), ok = speed == 0 and not taxi and not fall and not dead, taxi = taxi and true or false,
+        cont = me.cont, wx = me.wx, wy = me.wy }
+end
+
+local fast
+local function tick()
+    if not ns.Get("map.transportTimes") then
+        if fast then fast:Cancel() fast = nil end
+        ride = nil
+        ns.Fire("TRANSPORT_TICK", nil)
+        return
+    end
+    local s = sample()
+    TT.Step(s)
+    local near = false
+    if s then
+        local _, yd = TT.NearestDock(s.cont, s.wx, s.wy)
+        near = yd ~= nil and yd <= NEAR
+    end
+    if (near or ride) and not fast then
+        fast = C_Timer.NewTicker(FAST_EVERY, ns.Perf.Wrap("Ticker Transport fast", tick))
+    elseif fast and not near and not ride then
+        fast:Cancel()
+        fast = nil
+    end
+    ns.Fire("TRANSPORT_TICK", s)
+end
+TT.Tick = tick
+
+ns.OnEvent("PLAYER_LOGIN", function()
+    if C_Timer and C_Timer.NewTicker then
+        C_Timer.NewTicker(SLOW_EVERY, ns.Perf.Wrap("Ticker Transport", function()
+            if not fast then tick() end
+        end))
+    end
+end)
+-- a loading screen: the chain starts again, the ride stays while the place wanders on afterwards
+ns.OnEvent("PLAYER_ENTERING_WORLD", function() TT.Step(nil) end)
+ns.OnEvent("PLAYER_DEAD", endRide)
+
+---------------------------------------------------------------------------
+-- /amisia abfahrten
+---------------------------------------------------------------------------
+
+local function sourceOf(e, p, now)
+    local parts = {}
+    if e then parts[#parts + 1] = TT.SourceText(e, now) else parts[#parts + 1] = L["keine Phase"] end
+    parts[#parts + 1] = p.src == "data" and L["Runde aus den Daten"] or p.src == "own" and L["Runde selbst gemessen"]
+        or L["Runde unbekannt"]
+    return table.concat(parts, ", ")
+end
+
+function TT.Report()
+    local now = TT.Now()
+    local mine = ns.OwnFaction()
+    local keys = {}
+    for k, r in pairs(TT.Routes()) do
+        if Map.SideOk(r.side, mine) then keys[#keys + 1] = k end
+    end
+    table.sort(keys)
+    if #keys == 0 then
+        ns.msg(L["Keine Routen deiner Fraktion in den Daten."])
+        return 0
+    end
+    ns.msg(L["Abfahrten auf %s:"]:format(realm() or "?"))
+    for _, k in ipairs(keys) do
+        local function at(side)
+            local st = TT.State(k, side, now)
+            local text = TT.TimeText(st)
+            if st.known and st.kind == "arrive" then
+                text = L["Ankunft %s, legt ab %s"]:format(TT.Clock(st.secs), TT.Clock((st.dep - now) / 10))
+            end
+            return ("%s %s"):format(TT.PlaceName(k, side), text)
+        end
+        ns.msg(("%s: %s · %s (%s)"):format(k, at("A"), at("B"), sourceOf(entryOf(k), TT.Params(k), now)))
+    end
+    return #keys
+end
+
+ns.RegisterSlash("abfahrten", { en = "departures", desc = L["Abfahrtszeiten der Zeppeline und Schiffe"],
+    run = function() TT.Report() end })
+end)

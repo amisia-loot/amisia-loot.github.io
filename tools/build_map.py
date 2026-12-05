@@ -870,26 +870,269 @@ def load_transports(path=TRANSPORTS):
     return {'docks': data.get('docks', []), 'flights': data.get('flights', [])}
 
 
-def transports(client, hand):
-    """[(map, x, y, kind Z/S, faction A/H/N, ((area id or 0, English name), ...))]: the hand list's
-    zeppelin towers and ship docks, one per place and kind."""
-    out = []
+class KeptAreas:
+    """The area ids a built MapData.lua gives the docks' destinations, by English name: stands in for the client
+    tables when only T and R are written again (--transports-only), so the ids stay what the full build found."""
 
-    def dests(names):
-        return tuple((client.area(n) or 0, n.split(',')[0].strip()) for n in names)
+    def __init__(self, path):
+        self.ids = {}
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as fh:
+                for area, name in re.findall(r'\{(\d+),"((?:[^"\\]|\\.)*)"(?:,"[A-Z]{2}","[AB]")?\}', fh.read()):
+                    self.ids.setdefault(name, int(area))
+
+    def area(self, name):
+        return self.ids.get(AREA_ALIASES.get(name.split(',')[0].strip(), name.split(',')[0].strip()))
+
+
+def transports(client, hand, routes=()):
+    """[(map, x, y, kind Z/S, faction A/H/N, ((area id or 0, English name[, route key, side A/B]), ...))]: the
+    hand list's zeppelin towers and ship docks, one per place and kind; a destination a route of the hand list
+    (F-267) names carries its key and the side of this dock."""
+    out = []
+    ends = route_ends(routes)
+
+    def dests(d):
+        got = []
+        for n in d['to']:
+            base = (client.area(n) or 0, n.split(',')[0].strip())
+            got.append(base + ends.get((d.get('src'), n), ()))
+        return tuple(got)
     for d in hand or []:
         p = (int(d['map']), hundredths(d['x']), hundredths(d['y']))
         kind = 'Z' if d['kind'] == 'zeppelin' else 'S'
         if any(t[3] == kind and _near(p, [t[:3]], MERGE) for t in out):
             continue
-        out.append(p + (kind, {'A': 'A', 'H': 'H'}.get(d.get('faction'), 'N'), dests(d['to'])))
+        out.append(p + (kind, {'A': 'A', 'H': 'H'}.get(d.get('faction'), 'N'), dests(d)))
     return sorted(out)
 
 
+# ---------------------------------------------------------------- departure times (F-267, D-200)
+# The routes of the hand list: { key, kind, a, aTo, b, bTo, period, depB, dwellA, dwellB, src } with a/b the
+# src of the dock at either end and aTo/bTo its destination that is the other end; the numbers in tenths of a
+# second, null where only the measurements (tools/transport_archive.json) give them. The addon's own
+# measurements (AmisiaDB.transports.obs) join the archive; the fitted period, the departure at B after the one
+# at A and both dwell times go to MapData.lua as R.
+TRANSPORT_ARCHIVE = os.path.join(HERE, 'transport_archive.json')
+ROUTE_FIELDS = ('period', 'depB', 'dwellA', 'dwellB')
+PER_MIN, PER_MAX = 600, 18000     # a period between 1 and 30 minutes (tenths)
+CHAIN_TOL = 30                    # tenths a departure may lie off a whole number of periods in one chain
+
+
+def load_routes(path=TRANSPORTS):
+    """The hand list's routes (an empty list without the file or the key)."""
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as fh:
+        return json.load(fh).get('routes', [])
+
+
+def route_ends(routes):
+    """{(dock src, destination text): (route key, side of that dock)} of the hand list's routes."""
+    out = {}
+    for r in routes or []:
+        out[(r['a'], r['aTo'])] = (r['key'], 'A')
+        out[(r['b'], r['bTo'])] = (r['key'], 'B')
+    return out
+
+
+def transport_obs_from_sv(db):
+    """[(realm, route, side, ev, t, how)] of a SavedVariables' AmisiaDB.transports.obs, checked as the addon
+    checks them: a route key of two capitals, side A/B, ev d (departure) / a (arrival), t server time in
+    tenths, how r (on board) / h (by hand)."""
+    tr = db.get('transports') if isinstance(db, dict) else None
+    obs = tr.get('obs') if isinstance(tr, dict) else None
+    if isinstance(obs, dict):
+        obs = [obs[k] for k in sorted(k for k in obs if isinstance(k, int))]
+    out = []
+    for o in obs if isinstance(obs, list) else []:
+        if not isinstance(o, dict):
+            continue
+        realm, route, side, ev, t, how = (o.get(k) for k in ('realm', 'route', 'side', 'ev', 't', 'how'))
+        if not (isinstance(realm, str) and 0 < len(realm) <= 64 and isinstance(route, str) and re.fullmatch(r'[A-Z]{2}', route)):
+            continue
+        if side not in ('A', 'B') or ev not in ('d', 'a') or how not in ('r', 'h'):
+            continue
+        if isinstance(t, float) and t == int(t):
+            t = int(t)
+        if not isinstance(t, int) or isinstance(t, bool) or t <= 0:
+            continue
+        out.append((realm, route, side, ev, t, how))
+    return out
+
+
+def load_transport_archive(path=TRANSPORT_ARCHIVE):
+    if not os.path.exists(path):
+        return {'updated': None, 'obs': [], 'routes': {}}
+    with open(path, encoding='utf-8') as fh:
+        arch = json.load(fh)
+    arch['obs'] = [tuple(o) for o in arch.get('obs', [])]
+    arch.setdefault('routes', {})
+    return arch
+
+
+def join_transport_obs(arch, obs):
+    """Joins measurements into the archive (each once, nothing dropped); returns how many were new."""
+    have = set(arch['obs'])
+    new = [o for o in obs if o not in have]
+    arch['obs'] = sorted(have | set(new))
+    return len(set(new))
+
+
+def _median(values):
+    v = sorted(values)
+    return v[len(v) // 2] if v else None
+
+
+def fit_route(obs, period=None):
+    """{'period', 'depB', 'dwellA', 'dwellB', 'rounds'} of one route's measurements [(realm, side, ev, t)], each
+    None where they do not tell it. The period: the shortest gap of two departures of one side and realm
+    between 1 and 30 minutes (or the hand list's), then refined along the longest chain of departures whose
+    gaps are whole periods (within 3 s: the phase held), as its span over its rounds. depB: the departure at B
+    after the one at A (median, pairs at most three periods apart); a dwell time: an arrival followed by the
+    departure of the same side and realm within half a period (median)."""
+    deps, arrs = {}, {}
+    for realm, side, ev, t in obs:
+        (deps if ev == 'd' else arrs).setdefault((realm, side), []).append(t)
+    for v in list(deps.values()) + list(arrs.values()):
+        v.sort()
+    P = period
+    if not P:
+        gaps = [b - a for v in deps.values() for a, b in zip(v, v[1:]) if PER_MIN <= b - a <= PER_MAX]
+        P = min(gaps) if gaps else None
+    out = {'period': None, 'depB': None, 'dwellA': None, 'dwellB': None, 'rounds': 0}
+    if not P:
+        return out
+    best = (0, P)
+    for _ in range(2):
+        for v in deps.values():
+            i = 0
+            while i < len(v):
+                t0, n_best, j = v[i], 0, i + 1
+                while j < len(v):
+                    n = round((v[j] - t0) / P)
+                    if n < 1 or abs(v[j] - t0 - n * P) > CHAIN_TOL:
+                        break
+                    n_best = max(n_best, n)
+                    if n > best[0]:
+                        best = (n, (v[j] - t0) / n)
+                    j += 1
+                i = max(j, i + 1) if n_best else i + 1
+        P = best[1]
+    out['period'], out['rounds'] = int(round(P)), best[0]
+    P = out['period']
+    offs = []
+    for (realm, side), v in deps.items():
+        if side != 'A':
+            continue
+        for ta in v:
+            for tb in deps.get((realm, 'B'), []):
+                if abs(tb - ta) <= 3 * P:
+                    offs.append((tb - ta) % P)
+    out['depB'] = _median(offs)
+    for side, field in (('A', 'dwellA'), ('B', 'dwellB')):
+        ws = []
+        for (realm, s), v in arrs.items():
+            if s != side:
+                continue
+            for ta in v:
+                nxt = [td - ta for td in deps.get((realm, side), []) if 0 < td - ta <= P // 2]
+                if nxt:
+                    ws.append(min(nxt))
+        out[field] = _median(ws)
+    return out
+
+
+def fit_routes(arch, routes):
+    """{route key: [period, depB, dwellA, dwellB]} for R: the hand list's numbers where it has them, else the
+    archive's fit; only routes with a period. Writes the fits into arch['routes']."""
+    by = {}
+    for realm, route, side, ev, t, how in arch['obs']:
+        by.setdefault(route, []).append((realm, side, ev, t))
+    R = {}
+    for r in routes or []:
+        fit = fit_route(by.get(r['key'], []), r.get('period'))
+        arch['routes'][r['key']] = fit
+        vals = [r.get(f) if r.get(f) is not None else fit[f] for f in ROUTE_FIELDS]
+        if vals[0]:
+            R[r['key']] = vals
+    return R
+
+
+def save_transport_archive(arch, path=TRANSPORT_ARCHIVE, today=None):
+    """Writes the archive when its measurements or fits changed (then with today's date). True when it wrote."""
+    old = load_transport_archive(path)
+    if os.path.exists(path) and old['obs'] == arch['obs'] and old['routes'] == arch['routes']:
+        return False
+    arch['updated'] = today or time.strftime('%Y-%m-%d')
+    text = json.dumps({'updated': arch['updated'], 'routes': dict(sorted(arch['routes'].items())),
+                       'obs': [list(o) for o in arch['obs']]}, ensure_ascii=False, indent=1) + '\n'
+    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(text)
+    return True
+
+
+def update_transports(svs, routes, path=TRANSPORT_ARCHIVE):
+    """Joins the SavedVariables' measurements into the archive, fits the routes; returns R."""
+    import build_scan
+    arch = load_transport_archive(path)
+    for p in svs:
+        n = join_transport_obs(arch, transport_obs_from_sv(build_scan.load_sv(p)))
+        log(f'{p}: {n} departure measurements new')
+    R = fit_routes(arch, routes)
+    if save_transport_archive(arch, path):
+        log(f'{os.path.relpath(path, ROOT)}: {len(arch["obs"])} departure measurements')
+    log('routes with departure times: ' + (', '.join(f'{k} {v[0] / 10:.1f} s' for k, v in sorted(R.items())) or 'none yet'))
+    return R
+
+
 # ---------------------------------------------------------------- output
-def write_lua(out, P, G, commit, built, E=None, F=(), T=(), sources=()):
+TRANSPORT_HEAD = (
+    '-- T: docks { uiMapID, x, y, kind Z (zeppelin) / S (ship), faction A/H/N, { { area id, English name, route key,',
+    '-- side A/B of this dock }, ... } } (the route only where tools/forever_transports.json names one, F-267).',
+    '-- R: [route key] = { period, departure at B after the one at A, dwell at A, dwell at B } in tenths of a',
+    '-- second, false where not measured yet (tools/transport_archive.json).',
+)
+
+
+def transport_lines(T, R=None):
+    """The lines of T (the docks, a destination with its route key and side, F-267) and R (the routes' times)."""
+    lua_str = build_gear.lua_str
+    lines = ['    T = {']
+    for m, x, y, kind, side, dests in T:
+        to = ', '.join('{ ' + ', '.join(str(v) if isinstance(v, int) else lua_str(v) for v in d) + ' }' for d in dests)
+        lines.append(f'        {{ {m}, {x}, {y}, {lua_str(kind)}, {lua_str(side)}, {{ {to} }} }},')
+    lines.append('    },')
+    lines.append('    R = {')
+    for key in sorted(R or {}):
+        vals = ', '.join(str(int(v)) if v else 'false' for v in R[key])
+        lines.append(f'        {key} = {{ {vals} }},')
+    lines.append('    },')
+    return lines
+
+
+def patch_transports(path, T, R):
+    """Writes T and R into a built MapData.lua and leaves the rest as it is (build_map.py --transports-only:
+    the hand list or the archive changed, the other sources not). True when the file changed."""
+    with open(path, encoding='utf-8') as fh:
+        text = fh.read()
+    new = lua_data.compact('\n'.join(transport_lines(T, R))) + '\n'
+    m = re.search(r'^T=\{\n.*?^\},\n(?:R=\{\n(?:.*?\n)?\},\n)?', text, re.S | re.M)
+    h = re.search(r'^-- T: docks .*?\n(?=ns\.MAP|ns\.LazyData)', text, re.S | re.M)
+    if not m or not h:
+        raise SystemExit(f'{path}: no T table to patch')
+    out = (text[:h.start()] + '\n'.join(TRANSPORT_HEAD) + '\n' + text[h.end():m.start()] + new + text[m.end():])
+    if out == text:
+        return False
+    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(out)
+    return True
+
+
+def write_lua(out, P, G, commit, built, E=None, F=(), T=(), sources=(), R=None):
     """Writes MapData.lua. E, F and T are the places of F-105 (entrance sources, flight masters,
-    docks); sources are further header lines (the client tables, the hand list)."""
+    docks), R the departure times of the routes (F-267); sources are further header lines (the client
+    tables, the hand list)."""
     lua_str = build_gear.lua_str
     commit = (commit or '')[:10]
     lines = [
@@ -908,7 +1151,7 @@ def write_lua(out, P, G, commit, built, E=None, F=(), T=(), sources=()):
         '-- player entered.',
         '-- F: flight points { uiMapID, x, y, faction A/H/N (both), name (English: the flight master, else the',
         '-- place), place (English, the client\'s name of the flight point; missing for one by hand) }.',
-        '-- T: docks { uiMapID, x, y, kind Z (zeppelin) / S (ship), faction A/H/N, { { area id, English name }, ... } }.',
+        *TRANSPORT_HEAD,
         'ns.MAP = {',
         f'    game = "forever", built = {lua_str(built)}, source = {lua_str(commit or "none")},',
         '    P = {',
@@ -933,11 +1176,7 @@ def write_lua(out, P, G, commit, built, E=None, F=(), T=(), sources=()):
             more = f', {lua_str(place[0])}' if place and place[0] else ''
             lines.append(f'        {{ {m}, {x}, {y}, {lua_str(side)}, {lua_str(name)}{more} }},')
         lines.append('    },')
-        lines.append('    T = {')
-        for m, x, y, kind, side, dests in T:
-            to = ', '.join(f'{{ {a}, {lua_str(n)} }}' for a, n in dests)
-            lines.append(f'        {{ {m}, {x}, {y}, {lua_str(kind)}, {lua_str(side)}, {{ {to} }} }},')
-        lines.append('    },')
+        lines += transport_lines(T, R)
     lines.append('}')
     text = '\n'.join(lines) + '\n'
     if re.search(r'[\x00-\x08\x0b-\x1f\x7f]', text):
@@ -974,7 +1213,20 @@ def main(argv=None):
     ap.add_argument('--entrances', default=ENTRANCES, help='the archive of learned entrances')
     ap.add_argument('--gear', default=GEAR)
     ap.add_argument('--out', default=OUT)
+    ap.add_argument('--transports', default=TRANSPORT_ARCHIVE, help='the archive of departure measurements (F-267)')
+    ap.add_argument('--transports-only', action='store_true',
+                    help='only the docks and the departure times: T and R of the built MapData.lua from the hand list and '
+                         'the archive, the rest of the file stays (no AllTheThings, no client tables needed)')
     args = ap.parse_args(argv)
+    if args.transports_only:
+        import build_scan_archive
+        svs = build_scan_archive.default_svs() if args.sv is None else args.sv
+        routes = load_routes()
+        R = update_transports(svs, routes, args.transports)
+        T = transports(KeptAreas(args.out), load_transports()['docks'], routes)
+        changed = patch_transports(args.out, T, R)
+        log(f'{os.path.relpath(args.out, ROOT)}: docks and departure times {"written" if changed else "unchanged"}')
+        return
     if args.wago is None:
         import client_tables
         args.wago = client_tables.default_dir()
@@ -1008,7 +1260,9 @@ def main(argv=None):
         log(f'no client table TaxiNodes in {args.wago}: flight masters from AllTheThings and the hand list '
             '(build.py tables, or export it on the PC: tools/export_db2.ps1 -Tables TaxiNodes)')
         F, att_flights = flights(att, hand['flights'])
-    T = transports(client, hand['docks'])
+    routes = load_routes()
+    T = transports(client, hand['docks'], routes)
+    R = update_transports(svs, routes, args.transports)
     sources = []
     if client.instances:
         sources.append('Client tables Map, UiMapAssignment, AreaTable (Blizzard game data): entrances, area ids. '
@@ -1021,7 +1275,7 @@ def main(argv=None):
                        'where a quest was taken or a mob looted, for what AllTheThings does not place.')
     sources.append('Docks by hand: tools/forever_transports.json.' if nodes else
                    'Docks and the flight masters AllTheThings lacks by hand: tools/forever_transports.json.')
-    n = write_lua(args.out, P, G, att.get('commit'), time.strftime('%Y-%m-%d'), E, F, T, sources)
+    n = write_lua(args.out, P, G, att.get('commit'), time.strftime('%Y-%m-%d'), E, F, T, sources, R)
     log('places per source kind (with / without): '
         + ', '.join(f'{k} {w}/{wo}' for k, (w, wo) in sorted(report['kinds'].items())))
     for kind in ('Q', 'V', 'R', 'W', 'U', 'I', 'N'):

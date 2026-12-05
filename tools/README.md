@@ -609,6 +609,14 @@ the licence text ships in `Amisia/LICENSES/AllTheThings-MIT.txt`, approved by th
   header PROFESSIONS (`n(PROFESSIONS, { prof(ALCHEMY, { n(4611, ...) }) })`) is a trainer: its record gets
   `profs`, the set of those professions (`build_professions.py` writes them as `TR`). Raids ATT keeps commented out
   (Molten Core, Blackwing Lair, Zul'Gurub, Ahn'Qiraj, Naxxramas in the 2026-11-05 data) are not read.
+- Symbolic links (`sym`), resolved once every file ran (`resolveSyms`): a vendor whose list is
+  `SymSelector.select("CLASSIC_PVP_ALLIANCE")` takes the groups of the header that names itself with
+  `symselector=SymSelector.CLASSIC_PVP_ALLIANCE` (`pvp/pvp gear.lua`), then `pop`, `find` and `exclude` by
+  `headerID`, `itemID` or the slot filters `NECK_F`, `FINGER_F`, `TRINKET_F`, `CLOAK_F` (the item export's
+  `inventoryType`): Captain Dirgehammer and Captain O'Neal, the Alliance rank quartermasters. Any other sym
+  (`select` by item or NPC id, `sub`, `isnt`, a selector outside the folders read) adds nothing (`syms`: resolved,
+  dropped). An item's `minReputation` (`{2747, REVERED}`, `{510, 9000}` in reputation points; a faction constant
+  without a number is left out) is `item_rep`.
 - Client tables (wago.tools CSV downloads) are read as `<Table>.csv` or `<Table>.<build>.csv`, the name
   wago.tools gives them (`UiMapAssignment.1.60.1.70235.csv`); of several builds in one folder the newest
   counts (`wago_csv()`). Which folder a build reads: `client_tables.py` (the newest copy of each table).
@@ -641,7 +649,8 @@ the licence text ships in `Amisia/LICENSES/AllTheThings-MIT.txt`, approved by th
   `AreaTable` of 1.60.1.70170 every ATT instance but Onyxia's Lair (249 from the facts) has its id.
 
 Tests: `tools/tests/test_att_data.py` on the hand-made fixtures `tools/tests/fixtures/att` (the older
-form) and `tools/tests/fixtures/att_new` (the form since 2026-11-05).
+form), `tools/tests/fixtures/att_new` (the form since 2026-11-05) and `tools/tests/fixtures/att_sym` (symbolic
+links, `minReputation`).
 
 ## questie_data.py: QuestieDB's Forever data (D-157)
 
@@ -667,6 +676,15 @@ python3 tools/build.py questie      # = tools/questie_data.py [--dest DIR] [--re
   areas), `area_names()` names the top areas (and QuestieDB's own id 1585, Blackrock Depths) so `build_gear.py`
   can place a dungeon area without an instance map by its name.
 - QuestieDB has Classic ids only (items up to about 20000, NPCs up to about 18000): no new Forever items.
+- `quest_levels()` (D-198): {quest id: (quest level, required level)} of the whole quest file, for `build_quests.py`
+  and `build_dungeonquests.py` (`--questie DIR`, `""` none, none with `--json`): the game's quest level first (the
+  collector, the quest scan), then QuestieDB, then AllTheThings; QuestieDB's required level beats AllTheThings' and
+  fills a 0. Both builds log what they filled and changed; the header of `QuestData.lua` and
+  `DungeonQuestData.lua` names QuestieDB, `Amisia/LICENSES/THIRD-PARTY.md` both files.
+- `places(base, quests, npcs, objects)` (F-266, D-199): for `build_dungeons.py`, the quests of the keys' steps (name,
+  faction, `pre`/`preGroup`, the NPCs, objects and items that start them) and the NPCs and objects asked for plus the
+  first giver of each quest (name, spawns `(area, x, y)` with the zones of most spawns first; `-1, -1` inside an
+  instance); None without a download.
 
 Tests: `tools/tests/test_questie_data.py` (a cut of the files in their format under
 `tools/tests/fixtures/questiedb`, the sandbox, the download without network).
@@ -765,8 +783,8 @@ python tools/build_gear.py [--att DIR] [--refresh-att] [--wago DIR] [--sv FILE..
   the quest), else ATT's item export. The stats (`ST`) are the scan's, else the last build's, so a
   rebuild without SavedVariables loses none.
 - Where it comes from (`att_data.py`): quest rewards (minimum level, faction, zone, class limits,
-  dungeon), boss drops per dungeon, rares, vendors (PvP rank quartermasters as `P`), zone drops
-  (trash inside a dungeon, the named mobs outside), world drops, PvP rank gear, crafted items (the
+  dungeon), boss drops per dungeon, rares, vendors (PvP rank quartermasters, Armor, Weapons and Accessories,
+  as `P`), zone drops (trash inside a dungeon, the named mobs outside), world drops, PvP rank gear, crafted items (the
   profession; the skill is 0 = unknown unless the client tables name it); and the Amisia item
   collector (drops, merchants, quests, the auction house as players met them; German names).
 - The client tables in `--wago` (`client_crafts`): the item each recipe makes (`SpellEffect`) and the
@@ -824,7 +842,8 @@ python tools/build_gear.py [--att DIR] [--refresh-att] [--wago DIR] [--sv FILE..
   D-59). The names are the German client's, shown only on a German client.
 - The reputation an item asks for (`RP`, the play style "Jetzt holbar" and the catalog group "Ruf",
   F-124): `MinFactionID` and `MinReputation` of the client's `ItemSparse` in `--wago` (the user's
-  `export_db2.ps1`); none without the table.
+  `export_db2.ps1`); where it names no faction, AllTheThings' `minReputation` of the item (`item_reputation`:
+  ItemSparse leaves the Barkskin Burrow quartermaster's goods, 274417-274420 and 268873, at faction 0).
 - Quest types (`QT`, "Solo machbar"): `AmisiaDB.questtags` of the SavedVariables (the addon reads them
   from the own quest log) join `tools/quest_tag_archive.json` (committed; a later file wins, nothing is
   dropped); the data keeps the types of its own quests.
@@ -887,6 +906,7 @@ source (`Q:<quest id>`, `V:`/`R:`/`W:<NPC name>`, `U:<NPC id>`, `I:<instance id>
 
 ```
 python tools/build_map.py [--att DIR] [--refresh-att] [--wago DIR] [--sv FILE...] [--entrances FILE]
+                          [--transports FILE] [--transports-only]
 ```
 
 - Places come from ATT's data (`att_data.py`): a quest's coordinates (where its giver or start
@@ -930,6 +950,17 @@ python tools/build_map.py [--att DIR] [--refresh-att] [--wago DIR] [--sv FILE...
   - Docks (`T`): the `docks` of `tools/forever_transports.json` (by hand, a source per entry, the known
     Classic positions to be checked in game; zeppelins and ships are no taxi nodes). Destinations carry the client's area id (`AreaTable`), so
     the addon shows the client's own name ("Beutebucht").
+  - Departure times (F-267, D-200): the `routes` of `tools/forever_transports.json` (key, kind, `a`/`b` the `src`
+    of the dock at either end, `aTo`/`bTo` that dock's destination that is the other end, `period`, `depB`,
+    `dwellA`, `dwellB` in tenths of a second or null) give every destination of `T` its route key and side.
+    `AmisiaDB.transports.obs` of the SavedVariables join `tools/transport_archive.json` (committed, each
+    measurement once, nothing dropped); `fit_route` gives per route the period (the shortest gap of two
+    departures of one side and realm between 1 and 30 minutes, refined along the longest chain of whole
+    periods within 3 s: its span over its rounds), the departure at B after the one at A and both dwells
+    (medians); a number of the hand list wins. They go to `R` (`false` where unknown; only routes with a
+    period) and into the archive's `routes`. `--transports-only` writes only `T` and `R` (and their head
+    lines) of the built `MapData.lua` again, the area ids kept from it: for a new route or new measurements
+    without the other sources (no AllTheThings, no client tables).
   - The report lists the winning source per dungeon and the flight masters and docks per source.
 - Which keys are needed comes from `GearData.lua`: quests by their quest id (quests started by an
   item have no place), vendors, rare and named mobs by NPC id or by name (an NPC in the source's
@@ -952,8 +983,19 @@ opening date and instance id where known. Facts only, never a loot table or a dr
 entry names its source in `src`, explained in the file's `sources` block with the date of the check.
 
 ```
-python tools/build_dungeons.py [--wago [DIR ...]] [--no-att]
+python tools/build_dungeons.py [--wago [DIR ...]] [--no-att] [--questie DIR | --no-questie]
 ```
+
+- The keys (`tools/forever_dungeon_keys.json`, F-266, D-199): per key item `opens` (a text key of
+  `Amisia_Dungeons/Gear/AccessText.lua`), `one` and its steps (`steps`, or `stepsA`/`stepsH` per faction; a quest,
+  a list of quests "one of", or an action with `title`; each with `desc`; `npc`/`object`, `item`, `inside`, hand
+  coordinates `map`/`x`/`y` only with `src` "ingame:YYYY-MM-DD"). `check_keys` checks the form on every build (a
+  wrong one stops it). With `--wago` QuestieDB's cache (`questie_data.places`, never the network) gives each quest
+  its name, faction, pre-quests and first giver, each NPC and object its name and first four spawns as uiMap points
+  (`area_zones`), a spawn -1/-1 the dungeon of its area (`area_dungeons`); `check_access` stops the build on a
+  quest, NPC or object QuestieDB lacks, a faction that does not fit its list or a chain out of pre-quest order. The
+  places go into `forever_dungeons_client.json` as `access`; without the cache (`--no-questie`) the steps go out
+  without givers and places.
 
 - `--wago` reads the client tables (default the newest copy of each table, `client_tables.py`) and rewrites `tools/forever_dungeons_client.json`: per dungeon of
   the facts the level the client tunes it to (`LFGDungeons` -> `ContentTuningID` -> `ContentTuning`
@@ -1144,7 +1186,7 @@ generated file and in `docs/ARCHITECTURE.md` (module map, `Data/DungeonQuestData
 ```
 python tools/build_dungeonquests.py [--att ~/addons/_cache/att] [--refresh-att] [--json FILE] [--empty]
                                     [--sv FILE...] [--obs-archive tools/quest_obs.json] [--hints tools/quest_hints.json]
-                                    [--wago DIR] [--de-dirs DIR...] [--no-place-scanned] [--report FILE]
+                                    [--wago DIR] [--de-dirs DIR...] [--no-place-scanned] [--report FILE] [--questie DIR]
 ```
 
 - Source: AllTheThings' hand-kept Forever data, folder `.contrib/.db/forever` of
@@ -1192,7 +1234,10 @@ python tools/build_dungeonquests.py [--att ~/addons/_cache/att] [--refresh-att] 
 - The input is pluggable: every reader produces one neutral form (see `NEUTRAL` in the script),
   `--json` reads that form directly, `--empty` writes the file without data (the addon then says
   "Questdaten fehlen noch.").
-- No data of other quest databases goes in (the hints are own words, D-65). The date alone does not
+- QuestieDB's levels (D-198, `--questie DIR`, see `questie_data.py`) after the game's: a quest level the
+  collector or the quest scan saw stays (the log lists where it differs from QuestieDB), the others and the
+  required levels come from QuestieDB where it has them.
+- No data of other quest databases goes in but those levels (the hints are own words, D-65). The date alone does not
   rewrite the file.
 
 Runs on the N100 (no WoW install needed). Rebuild with `--refresh-att` when the source has new

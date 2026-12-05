@@ -127,6 +127,8 @@ dire.keys[1]:GetScript("OnEnter")(dire.keys[1])
 GameTooltip.AddLine = keep
 local tip = table.concat(lines, "\n")
 assert(has(tip, "Einer der Gruppe reicht.") and has(tip, "Du hast ihn nicht.") and has(tip, "Reiter Zugang"), tip)
+-- the next step names an action too (F-266): the Crescent Key's way is a step without a quest
+assert(has(tip, "Nächster Schritt: Pusillin jagen"), tip)
 STUB.bags[0] = { 18249 }
 NS.Refresh()
 dire = cardOf("dire")

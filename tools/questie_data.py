@@ -297,6 +297,112 @@ def load(base=QUESTIE_CACHE):
     return out
 
 
+def quest_levels(base=QUESTIE_CACHE):
+    """{quest id: (quest level, required level)} of QuestieDB's quest file (run in the sandbox; 0 unknown, a scaling
+    -1 as 0; quests with neither left out), for the quest builds (build_quests.py, build_dungeonquests.py, D-198);
+    None without a download (a note is printed)."""
+    path = os.path.join(base, *QUESTIE_PATH.split('/'), FILES['quest'])
+    if not os.path.exists(path):
+        log(f'QuestieDB: no quest file in {base} (python3 tools/build.py questie); no QuestieDB quest levels')
+        return None
+    with open(path, encoding='utf-8', errors='replace') as fh:
+        db, err = run(fh.read(), os.path.basename(path))
+    if db is None:
+        raise SystemExit(f'{path}: {err}')
+    keys, data = _rows(db, 'quest')
+    lk, mk = keys.get('questLevel'), keys.get('requiredLevel')
+    out = {}
+    for qid, rec in data.items():
+        if not isinstance(qid, int) or rec is None or not hasattr(rec, 'keys'):
+            continue
+        lvl = max(0, _int(rec[lk])) if lk else 0
+        req = max(0, _int(rec[mk])) if mk else 0
+        lvl, req = (lvl if lvl <= 99 else 0), (req if req <= 99 else 0)
+        if lvl or req:
+            out[qid] = (lvl, req)
+    return out
+
+
+def _spawns(v):
+    """A spawns table {[zone] = {{x, y}, ...}} as [(zone, x, y), ...]: the zones with the most spawns first (then by
+    id, the Lua table has no order), each zone's spawns in their order; a spawn inside an instance is (zone, -1, -1)."""
+    if v is None or not hasattr(v, 'items'):
+        return []
+    zones = []
+    for z, pts in v.items():
+        if not isinstance(z, int) or pts is None or not hasattr(pts, 'values'):
+            continue
+        out = []
+        for p in pts.values():
+            if p is None or not hasattr(p, 'values'):
+                continue
+            xy = list(p.values())
+            if len(xy) >= 2 and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in xy[:2]):
+                out.append((z, float(xy[0]), float(xy[1])))
+        if out:
+            zones.append(out)
+    zones.sort(key=lambda zs: (-len(zs), zs[0][0]))
+    return [p for zs in zones for p in zs]
+
+
+def places(base=QUESTIE_CACHE, quests=(), npcs=(), objects=()):
+    """For the keys' steps (tools/build_dungeons.py, F-266, D-199): the quests, NPCs and objects asked for, and the
+    NPCs and objects that start those quests, from QuestieDB's quest, NPC and object files (run in the sandbox); None
+    without a download (a note is printed).
+
+    {'commit': sha or None,
+     'quests':  {quest id: {'name', 'faction' (A, H or None, race_faction), 'pre' (preQuestSingle: one of them),
+                            'preGroup' (all of them), 'npcs', 'objects', 'items' (who or what starts it)}},
+     'npcs':    {npc id: {'name', 'spawns': [(AreaTable id, x, y), ...]}},   (0-100; -1, -1 inside an instance)
+     'objects': {object id: {'name', 'spawns'}}}
+
+    Ids QuestieDB lacks are left out (the build names them)."""
+    folder = os.path.join(base, *QUESTIE_PATH.split('/'))
+    paths = {k: os.path.join(folder, FILES[k]) for k in ('quest', 'npc', 'object')}
+    if not os.path.exists(paths['quest']):
+        log(f'QuestieDB: no quest file in {base} (python3 tools/build.py questie); the keys\' steps without places')
+        return None
+    dbs = {}
+    for kind, path in paths.items():
+        if not os.path.exists(path):
+            dbs[kind] = None
+            continue
+        with open(path, encoding='utf-8', errors='replace') as fh:
+            db, err = run(fh.read(), os.path.basename(path))
+        if db is None:
+            raise SystemExit(f'{path}: {err}')
+        dbs[kind] = db
+    out = {'commit': commit_of(base), 'quests': {}, 'npcs': {}, 'objects': {}}
+    want_npcs, want_objs = set(npcs), set(objects)
+    keys, data = _rows(dbs['quest'], 'quest')
+    for qid in sorted(set(quests)):
+        rec = data[qid]
+        if rec is None:
+            continue
+        g = lambda n: rec[keys[n]] if n in keys else None   # noqa: E731
+        start = g('startedBy')
+        part = lambda i: _ids(start[i]) if start is not None and hasattr(start, 'keys') else []   # noqa: E731
+        q = {'name': _str(g('name')), 'faction': race_faction(g('requiredRaces')), 'pre': _ids(g('preQuestSingle')),
+             'preGroup': _ids(g('preQuestGroup')), 'npcs': part(1), 'objects': part(2), 'items': part(3)}
+        # QuestieDB keeps the starters in the order it lists them; the first one gives the place
+        if start is not None and hasattr(start, 'keys') and start[1] is not None and hasattr(start[1], 'values'):
+            q['npcs'] = [int(x) for x in start[1].values() if isinstance(x, (int, float)) and x > 0]
+        out['quests'][qid] = q
+        want_npcs.update(q['npcs'][:1])
+        want_objs.update(q['objects'][:1])
+    for kind, want in (('npc', want_npcs), ('object', want_objs)):
+        if dbs[kind] is None:
+            continue
+        keys, data = _rows(dbs[kind], kind)
+        for oid in sorted(want):
+            rec = data[oid]
+            if rec is None:
+                continue
+            out[kind + 's'][oid] = {'name': _str(rec[keys['name']]),
+                                    'spawns': _spawns(rec[keys['spawns']]) if 'spawns' in keys else []}
+    return out
+
+
 ITEM_LINE = re.compile(r"^\[(\d+)\]\s*=\s*\{'((?:[^'\\]|\\.)*)'(.*)\},?\s*$", re.M)
 
 

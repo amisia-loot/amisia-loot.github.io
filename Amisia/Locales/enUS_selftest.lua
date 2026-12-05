@@ -516,4 +516,5 @@ L["keine Gegenstände in den Taschen"] = "no items in the bags"
 L["Gegenstand %d: keine Zahl vom Client"] = "item %d: no number from the client"
 L["Gegenstand %d: %d, gleich gezählt"] = "item %d: %d, counted the same"
 L["Gegenstand %d: Client %d, Taschen %d (Abweichung)"] = "item %d: client %d, bags %d (mismatch)"
+L["vorhanden (nicht aufgerufen)"] = "present (not called)"
 end)

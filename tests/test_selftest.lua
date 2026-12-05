@@ -139,6 +139,9 @@ assert(has(text, "WERT   C_Map.GetPlayerMapPosition: 0.250, 0.500"))
 assert(has(text, "WERT   GetPlayerFacing: 1.250"))
 assert(has(text, "WERT   Wegpunkt setzen: nicht versucht"))
 assert(STUB.waypoint.sets == setsBefore, "no waypoint set")
+-- the departure times (F-267): the own speed, flight, the server's clock; ClosestGameObjectPosition only looked up
+assert(has(text, "WERT   GetUnitSpeed: fehlt") and has(text, "WERT   UnitOnTaxi: fehlt") and has(text, "WERT   GetServerTime: "), "transport lines")
+assert(has(text, "WERT   ClosestGameObjectPosition: fehlt"), "never called")
 -- loot
 assert(has(text, "WERT   C_PartyInfo.GetLootMethod: 0 Freeforall"), "loot method")
 assert(has(text, "WERT   C_PartyInfo.GetAvailableLootMethods: fehlt"))

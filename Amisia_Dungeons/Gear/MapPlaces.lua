@@ -3,7 +3,8 @@
 -- generated MapData.lua (P with the entrance keys, F, T). The pins stand on Amisia's own layer of the
 -- world map with the target pins (MapPins.lua): Amisia's own buttons, nothing of the map canvas. A
 -- click on an entrance opens that dungeon on the page Dungeons, shift sets the target; a click on a
--- flight master or a dock sets the target.
+-- flight master or a dock sets the target. A dock's tooltip names per destination its departure time
+-- (F-267, Map.DockTimes of TransportTimes.lua) and counts on once a second.
 --
 -- And the entrances Amisia learns (AmisiaDB.entrances): the last place outdoors, at most 20 s
 -- before the loading screen into a dungeon or raid, by the instance's id (GetInstanceInfo); the N100
@@ -105,7 +106,11 @@ local function docksOf(data)
             local p = pt(r[1], r[2] or 0, r[3] or 0)
             local to = {}
             for _, d in ipairs(type(r[6]) == "table" and r[6] or {}) do
-                if type(d) == "table" then to[#to + 1] = { area = d[1], name = d[2] } end
+                -- d[3], d[4]: the route and the side of this dock on it (F-267, TransportTimes.lua)
+                if type(d) == "table" then
+                    local route = type(d[3]) == "string" and d[3]:match("^%u%u$") and (d[4] == "A" or d[4] == "B") and d[3] or nil
+                    to[#to + 1] = { area = d[1], name = d[2], route = route, side = route and d[4] or nil }
+                end
             end
             if p then out[#out + 1] = { kind = "dock", point = p, ship = r[4] == "S", side = r[5], to = to } end
         end
@@ -310,6 +315,8 @@ local function destName(d)
     end
     return d.name or "?"
 end
+-- The client's name of a dock's destination (English from the data where the client tells none).
+Map.DestName = destName
 
 -- The destinations of a dock as lines: "Schiff nach Beutebucht".
 function Map.DockLines(dock)
@@ -351,7 +358,15 @@ local function tooltip(owner, e)
         if p.how == "l" then GameTooltip:AddLine(L["Ort beim Betreten gemerkt"], 0.7, 0.7, 0.7) end
         GameTooltip:AddLine(TEXT.entranceHint, 0.6, 0.6, 0.6)
     elseif e.kind == "dock" then
-        for _, line in ipairs(Map.DockLines(p)) do GameTooltip:AddLine(line, 1, 0.82, 0) end
+        -- with the departure times (F-267): each destination and its time, under them where they come from
+        local rows, note = nil, nil
+        if Map.DockTimes and ns.Get("map.transportTimes") then rows, note = Map.DockTimes(p) end
+        if rows then
+            for _, r in ipairs(rows) do GameTooltip:AddDoubleLine(r[1], r[2], 1, 0.82, 0, r[3], r[4], r[5]) end
+            if note then GameTooltip:AddLine(note, 0.6, 0.6, 0.6, true) end
+        else
+            for _, line in ipairs(Map.DockLines(p)) do GameTooltip:AddLine(line, 1, 0.82, 0) end
+        end
         GameTooltip:AddLine(SIDE_TEXT[p.side] or SIDE_TEXT.N, 1, 1, 1)
         GameTooltip:AddLine(where(e), 0.7, 0.7, 0.7)
         GameTooltip:AddLine(TEXT.placeHint, 0.6, 0.6, 0.6)
@@ -461,11 +476,26 @@ local function showPin(pin, entry)
     return icon.w, icon.h
 end
 
+-- A dock's tooltip counts on (F-267): once a second while the mouse stays on its pin.
+local follow
 local function enter(pin)
     local e = pin.entry
     if not e then return end
     local ok, err = pcall(tooltip, pin, e)
     if not ok then report(err) end
+    if e.kind ~= "dock" or not ns.Get("map.transportTimes") or not (C_Timer and C_Timer.NewTicker) then return end
+    if follow then follow:Cancel() end
+    local t
+    t = C_Timer.NewTicker(1, function()
+        if pin.entry ~= e or not pin:IsShown() or not pin:IsMouseOver() then
+            t:Cancel()
+            if follow == t then follow = nil end
+            return
+        end
+        local fine, why = pcall(tooltip, pin, e)
+        if not fine then report(why) end
+    end)
+    follow = t
 end
 
 if Map.RegisterPinKind then

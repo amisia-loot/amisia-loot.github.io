@@ -547,6 +547,17 @@ local function sectionMap(R, opts)
     check(R, "C_Map.HasUserWaypoint", function() return "WERT", show(call("C_Map.HasUserWaypoint")) end)
     check(R, "C_SuperTrack.IsSuperTrackingUserWaypoint", function() return "WERT", show(call("C_SuperTrack.IsSuperTrackingUserWaypoint")) end)
     check(R, "GetPlayerFacing", function() return "WERT", show(call("GetPlayerFacing")) end)
+    -- the departure times (F-267): the own speed (0 while standing on a moving ship?), flight, the server's clock;
+    -- ClosestGameObjectPosition only looked up, never called (D-20)
+    for _, f in ipairs({ { "GetUnitSpeed", "player" }, { "UnitOnTaxi", "player" }, { "GetServerTime" } }) do
+        check(R, f[1], function()
+            if not fn(f[1]) then return "WERT", L["fehlt"] end
+            return "WERT", showAll(call(f[1], f[2]))
+        end)
+    end
+    check(R, "ClosestGameObjectPosition", function()
+        return "WERT", fn("ClosestGameObjectPosition") and L["vorhanden (nicht aufgerufen)"] or L["fehlt"]
+    end)
     if not opts.waypoint then
         add(R, "WERT", L["Wegpunkt setzen"], L["nicht versucht (/amisia selbsttest wegpunkt)"])
         return

@@ -899,6 +899,8 @@ ALLOWED["questlog-icon-setting"] = true
 for name, def in pairs(NS.Theme.NAV_ICONS) do if def.atlas then ALLOWED[def.atlas] = true end end
 -- the map's dungeon and raid marks (the journal's and the map's pins, D-72) and the favourite star
 ALLOWED["Dungeon"], ALLOWED["Raid"], ALLOWED["auctionhouse-icon-favorite"] = true, true, true
+-- the map legend's diamond on the world-map button of an access step (F-266, T.DPART.ACCESS, T.ATLASES)
+ALLOWED["QuestNormal"] = true
 -- the money mark of the professions' Händlergunst (D-78)
 ALLOWED["coin-gold"] = true
 -- the auction house's category bars (W.NavBar: the side bar, the search results)

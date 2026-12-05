@@ -468,8 +468,12 @@ def test_no_tool_fetches_from_the_forbidden_sites():
 
 
 # the tools that may read QuestieDB (D-157): its reader and the gear build; build.py only runs the reader's download;
-# build_bis.py only its item names (questie_data.item_names) for the WoWSims gear sets' .gear.siml files (F-239)
-QUESTIE_READERS = {'questie_data.py', 'build_gear.py', 'build.py', 'build_bis.py'}
+# build_bis.py only its item names (questie_data.item_names) for the WoWSims gear sets' .gear.siml files (F-239);
+# the quest builds only the quest levels (questie_data.quest_levels, D-198)
+QUESTIE_READERS = {'questie_data.py', 'build_gear.py', 'build.py', 'build_bis.py', 'build_quests.py',
+                   'build_dungeonquests.py', 'build_dungeons.py'}
+# the generated files that name QuestieDB in their header (and only there)
+QUESTIE_HEADERS = {'Data/GearData.lua', 'Data/QuestData.lua', 'Data/DungeonQuestData.lua', 'Data/DungeonData.lua'}
 
 
 def test_questie_data_only_through_its_reader():
@@ -477,10 +481,10 @@ def test_questie_data_only_through_its_reader():
         if name not in QUESTIE_READERS:
             assert 'questie' not in text.lower(), f'tools/{name} reads QuestieDB (only {sorted(QUESTIE_READERS)}, D-157)'
     for rel, text in addon_files(skip=('Locales/',)):
-        if rel == 'Data/GearData.lua':
+        if rel in QUESTIE_HEADERS:
             assert 'questie' not in text.lower().split('local _, ns', 1)[1], f'{rel} names QuestieDB outside its header'
             continue
-        assert 'questie' not in text.lower(), f'{rel} names QuestieDB (only the header of Data/GearData.lua, D-157)'
+        assert 'questie' not in text.lower(), f'{rel} names QuestieDB (only the headers of {sorted(QUESTIE_HEADERS)}, D-157)'
 
 
 def header(text):

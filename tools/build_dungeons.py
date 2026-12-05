@@ -5,8 +5,8 @@ The JSON file is kept by hand and holds facts only (names, level ranges, sizes, 
 far, opening dates, instance ids), each entry with its source ("src", and "<field>_src" for a field
 that comes from elsewhere, as boss lists read from the repo's item data); see its "sources" block.
 tools/forever_dungeon_keys.json (kept by hand as well) adds the key and attunement items of a dungeon
-(keys: item id, required or optional, what it opens, the quests that lead to it). Nothing is fetched.
-Run it after changing either JSON file:
+(keys: item id, required or optional, what it opens, who needs it, the steps that lead to it; F-266, D-199).
+Nothing is fetched. Run it after changing either JSON file:
 
     python tools/build_dungeons.py [--wago [DIR ...]]
 
@@ -34,6 +34,13 @@ dungeon's rares after AllTheThings' (learned_rares, add_learned_rares): never a 
 rare twice; the English name where the NPC scan knows it, else the name the client saw. Likewise the
 currencies a character gained inside a dungeon (AmisiaDB.coins, F-265) into tools/coin_obs.json and the
 dungeon's coins (learned_coins, add_learned_coins).
+
+With --wago it also reads QuestieDB's Forever data (GPL-3.0, only through tools/questie_data.py places(), its cache;
+never the network, D-157) for the keys' steps (F-266, D-199): per quest of a step its name, faction, pre-quests and
+first giver, per NPC and object of a step (and per giver) its name and first spawns as uiMap points (area_zones), a
+spawn inside an instance as that dungeon (inside). It checks the steps (every quest and NPC or object in QuestieDB, each
+quest's faction fits its list, the chain in pre-quest order; a break stops the build) and keeps the places in
+tools/forever_dungeons_client.json (access). Without the cache the steps go out without givers and places (a note).
 
 The generated table is ns.DUNGEON_FACTS. Once tools/build_bis.py writes ns.BIS.DG (task 2 of the
 2.3 design: the same facts plus the level ranges of the client's LFGDungeons table and the bosses'
@@ -84,9 +91,15 @@ LFG_SKIP_TYPES = ('4', '5')
 # coins: the currencies the addon saw the character gain inside, [currency id, the client's name] each (F-265).
 FIELDS = ('key', 'name', 'kind', 'min', 'max', 'lvl', 'size', 'inst', 'area', 'from', 'bosses', 'order', 'enc',
           'npcs', 'maps', 'aliases', 'part', 'wing', 'part_area', 'keys', 'rares', 'coins')
-KEY_FIELDS = ('item', 'need', 'why', 'quests', 'questsA', 'questsH')
+KEY_FIELDS = ('item', 'need', 'why', 'opens', 'one', 'steps', 'stepsA', 'stepsH')
 KEY_NEED = ('required', 'optional')
 KEY_WHY = ('door', 'part', 'summon', 'attune', 'boss')
+# the fields of a key item and of a step in forever_dungeon_keys.json (F-266, D-199)
+KEY_JSON_FIELDS = {'item', 'name', 'need', 'why', 'opens', 'one', 'steps', 'stepsA', 'stepsH', 'src', 'note'}
+STEP_FIELDS = {'kind', 'quest', 'title', 'desc', 'npc', 'object', 'item', 'inside', 'map', 'x', 'y', 'src'}
+STEP_KINDS = ('quest', 'action')
+TEXT_KEY = re.compile(r'^[a-z]+\.[A-Za-z0-9]+$')
+MAX_POINTS = 4   # the first spawns of a giver or place written as points
 
 
 def lua_str(s):
@@ -101,10 +114,18 @@ def lua_val(v):
     if isinstance(v, list):
         return '{ ' + ', '.join(lua_val(x) for x in v) + ' }'
     if isinstance(v, dict):
-        # the fields of a key item in KEY_FIELDS' order, empty lists left out
-        return '{ ' + ', '.join(lua_key(k) + ' = ' + lua_val(v[k]) for k in KEY_FIELDS
+        # a key item in KEY_FIELDS' order, a step in STEP_OUT's (written by key_lua), empty lists left out
+        order = KEY_FIELDS if 'item' in v and 'need' in v else STEP_OUT
+        return '{ ' + ', '.join(lua_key(k) + ' = ' + lua_val(v[k]) for k in order
                                 if v.get(k) is not None and v.get(k) != []) + ' }'
     return lua_str(v)
+
+
+# a step in the Lua file: k "q" (quest) or "a" (action), q quest id, alt the quests of "one of" ({ q, t, g, p }
+# each), t title (the quest's English name, an action's text key), g who or what gives the place (English), p its
+# points ("uiMap:x:y ..." in hundredths of a percent, Map.ParsePoints), inside the dungeon it lies in, i the item it
+# brings, d the text key of its line (Amisia_Dungeons/Gear/AccessText.lua)
+STEP_OUT = ('k', 'q', 'alt', 't', 'g', 'p', 'inside', 'i', 'd')
 
 
 def lua_key(k):
@@ -682,6 +703,250 @@ def load_keys(path=KEYS):
         return json.load(fh).get('dungeons') or {}
 
 
+def check_keys(keys, facts=None):
+    """The form of the keys (forever_dungeon_keys.json's dungeons), without QuestieDB: a list of what is wrong (empty
+    when all is well). Every key item has its fields, every step its kind, its text keys and the fields its kind
+    allows; quest lists give way to steps (F-266, D-199); hand coordinates only with a src."""
+    out = []
+    known = {e['key'] for e in (facts or {}).get('dungeons', [])} if facts else None
+    for dkey, items in sorted((keys or {}).items()):
+        for it in items:
+            where = f'{dkey} {it.get("item")}'
+            extra = set(it) - KEY_JSON_FIELDS
+            if extra:
+                out.append(f'{where}: unknown fields {sorted(extra)} (quests* became steps*, D-199)')
+            if it.get('need') not in KEY_NEED or it.get('why') not in KEY_WHY:
+                out.append(f'{where}: need or why')
+            if not TEXT_KEY.match(str(it.get('opens') or '')):
+                out.append(f'{where}: no opens text key')
+            if 'one' in it and not isinstance(it['one'], bool):
+                out.append(f'{where}: one is true or false')
+            if it.get('steps') is not None and (it.get('stepsA') is not None or it.get('stepsH') is not None):
+                out.append(f'{where}: steps for both or stepsA + stepsH, not both')
+            if (it.get('stepsA') is None) != (it.get('stepsH') is None):
+                out.append(f'{where}: stepsA and stepsH go together')
+            for field in ('steps', 'stepsA', 'stepsH'):
+                for n, st in enumerate(it.get(field) or [], 1):
+                    out += [f'{where} {field} {n}: {e}' for e in check_step(st, known)]
+    return out
+
+
+def check_step(st, known=None):
+    out = []
+    if not isinstance(st, dict):
+        return ['a step is an object']
+    extra = set(st) - STEP_FIELDS
+    if extra:
+        out.append(f'unknown fields {sorted(extra)}')
+    kind = st.get('kind')
+    if kind not in STEP_KINDS:
+        out.append('kind quest or action')
+    if not TEXT_KEY.match(str(st.get('desc') or '')):
+        out.append('no desc text key')
+    q = st.get('quest')
+    if kind == 'quest':
+        ids = q if isinstance(q, list) else [q]
+        if not ids or not all(isinstance(i, int) and not isinstance(i, bool) and i > 0 for i in ids):
+            out.append('quest: an id or a list of ids')
+        if 'title' in st:
+            out.append('a quest step takes its title from the quest')
+    elif kind == 'action':
+        if q is not None:
+            out.append('an action has no quest')
+        if not TEXT_KEY.match(str(st.get('title') or '')):
+            out.append('an action needs a title text key')
+    for f in ('npc', 'object', 'item', 'map'):
+        if f in st and not (isinstance(st[f], int) and not isinstance(st[f], bool) and st[f] > 0):
+            out.append(f'{f}: a positive id')
+    if 'npc' in st and 'object' in st:
+        out.append('npc or object, not both')
+    if 'inside' in st and (not isinstance(st['inside'], str) or (known is not None and st['inside'] not in known)):
+        out.append(f'inside: a dungeon key of the facts, not {st["inside"]!r}')
+    hand = [f for f in ('map', 'x', 'y') if f in st]
+    if hand:
+        if len(hand) != 3 or not all(isinstance(st[f], (int, float)) and 0 <= st[f] <= 100 for f in ('x', 'y')):
+            out.append('map, x and y go together (x, y 0-100)')
+        if not re.match(r'^ingame:\d{4}-\d{2}-\d{2}$', str(st.get('src') or '')):
+            out.append('hand coordinates only with src ingame:YYYY-MM-DD')
+    elif 'src' in st:
+        out.append('src only with hand coordinates')
+    return out
+
+
+def key_ids(keys):
+    """(quest ids, NPC ids, object ids) the steps of keys name."""
+    qs, ns_, os_ = set(), set(), set()
+    for items in (keys or {}).values():
+        for it in items:
+            for field in ('steps', 'stepsA', 'stepsH'):
+                for st in it.get(field) or []:
+                    q = st.get('quest')
+                    qs.update(q if isinstance(q, list) else ([q] if q else []))
+                    if st.get('npc'):
+                        ns_.add(st['npc'])
+                    if st.get('object'):
+                        os_.add(st['object'])
+    return qs, ns_, os_
+
+
+def points_text(spawns, zones):
+    """The first MAX_POINTS spawns [(area, x, y)] on a uiMap as "uiMap:x:y ..." (hundredths of a percent), or None."""
+    out = []
+    for area, x, y in spawns:
+        ui = zones.get(area)
+        if ui and 0 <= x <= 100 and 0 <= y <= 100:
+            out.append('%d:%d:%d' % (ui, round(x * 100), round(y * 100)))
+        if len(out) >= MAX_POINTS:
+            break
+    return ' '.join(out) or None
+
+
+def inside_of(spawns, area_dungeon):
+    """The dungeon key of a spawn inside an instance (-1, -1) by its area, or None."""
+    for area, x, y in spawns:
+        if x < 0 and y < 0 and area_dungeon.get(area):
+            return area_dungeon[area]
+    return None
+
+
+def area_dungeons(facts, names):
+    """{AreaTable id: dungeon key} for the areas whose name is one dungeon's name or alias (names: {area id: name},
+    questie_data.area_names); a part of several dungeons (Blackrock Spire, the Scarlet Monastery) is none."""
+    by = {}
+    for e in facts['dungeons']:
+        for n in [e['name']] + list(e.get('aliases') or []):
+            by.setdefault(att_data.name_key(n), set()).add(e['key'])
+    out = {}
+    for area, name in names.items():
+        hit = by.get(att_data.name_key(name)) or set()
+        if len(hit) == 1:
+            out[area] = next(iter(hit))
+    return out
+
+
+def access_block(keys, q, zones, area_dungeon):
+    """The places of the keys' steps for forever_dungeons_client.json (access), from QuestieDB's places (q,
+    questie_data.places): {'commit', 'quests': {id: {name, faction, pre, preGroup, giver, points, inside}}, 'npcs':
+    {id: {name, points, inside}}, 'objects': {...}} with string ids (JSON)."""
+    out = {'commit': q.get('commit'), 'quests': {}, 'npcs': {}, 'objects': {}}
+
+    def place(rec):
+        p = {'name': rec.get('name')}
+        pts = points_text(rec.get('spawns') or [], zones)
+        if pts:
+            p['points'] = pts
+        ins = inside_of(rec.get('spawns') or [], area_dungeon)
+        if ins:
+            p['inside'] = ins
+        return p
+    for kind in ('npcs', 'objects'):
+        for oid, rec in sorted(q.get(kind, {}).items()):
+            out[kind][str(oid)] = place(rec)
+    for qid, rec in sorted(q.get('quests', {}).items()):
+        r = {'name': rec.get('name'), 'faction': rec.get('faction'), 'pre': rec.get('pre') or [],
+             'preGroup': rec.get('preGroup') or []}
+        giver = None
+        if rec.get('npcs'):
+            giver = out['npcs'].get(str(rec['npcs'][0]))
+        elif rec.get('objects'):
+            giver = out['objects'].get(str(rec['objects'][0]))
+        if giver:
+            r['giver'] = giver.get('name')
+            for f in ('points', 'inside'):
+                if giver.get(f):
+                    r[f] = giver[f]
+        out['quests'][str(qid)] = r
+    return out
+
+
+def check_access(keys, access):
+    """What QuestieDB says against the steps (F-266, D-199): every quest, NPC and object in it; a quest's faction
+    fits its list (steps: both, stepsA: Alliance, stepsH: Horde); the chain in pre-quest order (every pre-quest of a
+    step's quest that stands in the list stands before it, and a quest after another quest step needs one of them
+    before it, unless an action lies between). A list of what is wrong."""
+    out = []
+    aq, an, ao = access.get('quests', {}), access.get('npcs', {}), access.get('objects', {})
+    for dkey, items in sorted(keys.items()):
+        for it in items:
+            for field in ('steps', 'stepsA', 'stepsH'):
+                want = {'steps': None, 'stepsA': 'A', 'stepsH': 'H'}[field]
+                seen, prev = [], None
+                listed = set()
+                for st in it.get(field) or []:
+                    q = st.get('quest')
+                    listed.update(q if isinstance(q, list) else ([q] if q else []))
+                for n, st in enumerate(it.get(field) or [], 1):
+                    where = f'{dkey} {it["item"]} {field} {n}'
+                    if st.get('npc') and str(st['npc']) not in an:
+                        out.append(f'{where}: NPC {st["npc"]} not in QuestieDB')
+                    if st.get('object') and str(st['object']) not in ao:
+                        out.append(f'{where}: object {st["object"]} not in QuestieDB')
+                    if st['kind'] != 'quest':
+                        prev = 'action'
+                        continue
+                    ids = st['quest'] if isinstance(st['quest'], list) else [st['quest']]
+                    for qid in ids:
+                        r = aq.get(str(qid))
+                        if r is None:
+                            out.append(f'{where}: quest {qid} not in QuestieDB')
+                            continue
+                        if r.get('faction') not in (None, want) or (want is None and r.get('faction')):
+                            out.append(f'{where}: quest {qid} is {r.get("faction")} in {field}')
+                        pres = set(r.get('pre') or []) | set(r.get('preGroup') or [])
+                        later = [p for p in pres & listed if p not in seen]
+                        if later:
+                            out.append(f'{where}: quest {qid} needs {sorted(later)} first')
+                        if prev == 'quest' and not (pres & set(seen)):
+                            out.append(f'{where}: quest {qid} has no pre-quest before it (QuestieDB: {sorted(pres)})')
+                    seen += ids
+                    prev = 'quest'
+    return out
+
+
+def step_lua(st, access, dkey):
+    """One step of the JSON as the Lua file's step (STEP_OUT), with the places of access (may be empty)."""
+    aq, an, ao = access.get('quests', {}), access.get('npcs', {}), access.get('objects', {})
+    out = {'k': 'q' if st['kind'] == 'quest' else 'a'}
+    own = an.get(str(st['npc'])) if st.get('npc') else ao.get(str(st['object'])) if st.get('object') else None
+    if st['kind'] == 'quest':
+        ids = st['quest'] if isinstance(st['quest'], list) else [st['quest']]
+        alts = []
+        for qid in ids:
+            r = aq.get(str(qid)) or {}
+            giver = own or ({'name': r.get('giver'), 'points': r.get('points'), 'inside': r.get('inside')} if r else {})
+            alts.append({'q': qid, 't': r.get('name'), 'g': giver.get('name'), 'p': giver.get('points'),
+                         'inside': giver.get('inside')})
+        if len(alts) > 1:
+            out['alt'] = [{k: a[k] for k in ('q', 't', 'g', 'p') if a.get(k) is not None} for a in alts]
+        else:
+            out.update({k: v for k, v in alts[0].items() if v is not None})
+    else:
+        out['t'] = st['title']
+        if own:
+            for k, f in (('g', 'name'), ('p', 'points'), ('inside', 'inside')):
+                if own.get(f):
+                    out[k] = own[f]
+    if st.get('map'):
+        out['p'] = '%d:%d:%d' % (st['map'], round(st['x'] * 100), round(st['y'] * 100))
+    if st.get('inside'):
+        out['inside'] = st['inside']
+    if st.get('item'):
+        out['i'] = st['item']
+    out['d'] = st['desc']
+    return out
+
+
+def key_lua(item, access, dkey):
+    """A key item of the JSON as the Lua file's key: KEY_FIELDS, one filled in (false for an attunement, else
+    true), the steps with their places."""
+    out = {k: item[k] for k in ('item', 'need', 'why', 'opens') if k in item}
+    out['one'] = item.get('one', item.get('why') != 'attune')
+    for field in ('steps', 'stepsA', 'stepsH'):
+        if item.get(field) is not None:
+            out[field] = [step_lua(st, access, dkey) for st in item[field]]
+    return out
+
+
 def load_client(path=CLIENT):
     if not os.path.exists(path):
         return {'dungeons': {}}
@@ -691,9 +956,11 @@ def load_client(path=CLIENT):
 
 def merge(facts, client, keys=None):
     """The facts with the client's values filled in: lvl, and inst where the facts give none; order,
-    enc, npcs and maps; the key items of keys (forever_dungeon_keys.json's dungeons). The hand facts never
-    change. enc and npcs line up with order: one encounter id and one NPC id per boss name."""
+    enc, npcs and maps; the key items of keys (forever_dungeon_keys.json's dungeons) with the places of their steps
+    (the client file's access, key_lua). The hand facts never change. enc and npcs line up with order: one
+    encounter id and one NPC id per boss name."""
     cd = (client or {}).get('dungeons') or {}
+    access = (client or {}).get('access') or {}
     keys = keys or {}
     out = []
     for e in facts['dungeons']:
@@ -718,7 +985,7 @@ def merge(facts, client, keys=None):
         if c.get('coins'):
             m['coins'] = c['coins']
         if keys.get(e['key']):
-            m['keys'] = [{k: v for k, v in item.items() if k in KEY_FIELDS} for item in keys[e['key']]]
+            m['keys'] = [key_lua(item, access, e['key']) for item in keys[e['key']]]
         out.append(m)
     return out
 
@@ -744,6 +1011,9 @@ def render(facts, client=None, keys=None):
         client = load_client()
     if keys is None:
         keys = load_keys()
+    bad = check_keys(keys, facts)
+    if bad:
+        raise ValueError('forever_dungeon_keys.json: ' + '; '.join(bad))
     lines = [
         '-- GENERATED by tools/build_dungeons.py from tools/forever_dungeons.json and',
         '-- tools/forever_dungeons_client.json. The keys from tools/forever_dungeon_keys.json. Do not edit; rebuild instead.',
@@ -757,8 +1027,11 @@ def render(facts, client=None, keys=None):
         '-- encounter ids (DungeonEncounter, else AllTheThings\' encounters; one per name of order), npcs their NPC ids',
         '-- (AllTheThings; 0 unknown; a wing of an instance has only its own bosses); maps: the uiMap ids of the floors',
         '-- (UiMapAssignment, empty in the Forever tables so far); keys: the key and attunement items, checked',
-        '-- by hand (item, need required/optional, why door/part/summon/attune/boss, quests or questsA/questsH',
-        '-- leading to it); rares: the rare mobs, { NPC id, English name } each (AllTheThings\' rares, never a boss',
+        '-- by hand (item, need required/optional, why door/part/summon/attune/boss, opens the text key of what it opens,',
+        '-- one: one of the group will do, steps or stepsA/stepsH leading to it: k q quest / a action, q, alt "one of",',
+        '-- t title, g giver or place, p points, inside, i item, d text key; F-266); the chains, givers and places of the',
+        '-- steps from QuestieDB\'s Forever data (GPL-3.0; see LICENSES/THIRD-PARTY.md); rares: the rare mobs, { NPC id,',
+        '-- English name } each (AllTheThings\' rares, never a boss',
         '-- of the order); coins: the currencies Amisia saw a character gain inside, { currency id, the client\'s name }.',
         'local _, ns = ...',
         '',
@@ -787,6 +1060,10 @@ def write_client(client, path=CLIENT):
                        'AllTheThings\' encounters (order_src "att"), and per name of the order its boss NPC from '
                        'AllTheThings (npcs: 0 unknown; a wing of an instance keeps only the bosses of its wing); '
                        'the rare mobs AllTheThings files under the instance (rares: [NPC id, name], never a boss). '
+                       'access: the places of the keys\' steps (tools/forever_dungeon_keys.json) from QuestieDB\'s '
+                       'Forever data (GPL-3.0, its cache, tools/questie_data.py places(); F-266, D-199): per quest its '
+                       'name, faction, pre-quests and first giver with its points (uiMap:x:y in hundredths of a percent) '
+                       'or the dungeon it stands in (inside), per NPC and object the same. '
                        'Game data, no loot. Do not edit; rebuild instead.',
            **client}
     text = json.dumps(doc, indent=1, sort_keys=False, ensure_ascii=False) + '\n'
@@ -807,9 +1084,15 @@ def main(argv=None):
     ap.add_argument('--no-att', action='store_true',
                     help='with --wago: without AllTheThings\' encounters and NPCs (default: its cache, see tools/att_data.py)')
     ap.add_argument('--sv', nargs='*', help='Amisia SavedVariables with the NPC scan (default: ~/addons/_SavedVariables/Amisia.lua ...)')
+    ap.add_argument('--questie', default=None,
+                    help='with --wago: the QuestieDB cache for the keys\' steps (default: tools/questie_data.py\'s, D-199)')
+    ap.add_argument('--no-questie', action='store_true', help='with --wago: the keys\' steps without givers and places')
     ap.add_argument('--scan-archive', default=os.path.join(HERE, 'scan_archive.json'),
                     help='the scan archive with the NPC scan by id ("" for none)')
     args = ap.parse_args(argv)
+    if args.questie is None and not args.no_questie:
+        import questie_data
+        args.questie = questie_data.QUESTIE_CACHE
     with open(FACTS, encoding='utf-8') as fh:
         facts = json.load(fh)
     if args.wago is not None:
@@ -844,6 +1127,25 @@ def main(argv=None):
             print(f'learned currency: {key} {cid} {name}')
         if not client['tables'].get('LFGDungeons') and not client['tables'].get('AreaTable'):
             raise SystemExit('no LFGDungeons or AreaTable CSV in ' + ', '.join(args.wago))
+        # the keys' steps (F-266, D-199): QuestieDB's places from its cache, never the network (D-157)
+        keys = load_keys()
+        bad = check_keys(keys, facts)
+        if bad:
+            raise SystemExit('forever_dungeon_keys.json:\n  ' + '\n  '.join(bad))
+        import questie_data
+        qs, npcs, objs = key_ids(keys)
+        q = None if args.no_questie else questie_data.places(args.questie, qs, npcs, objs)
+        if q:
+            access = access_block(keys, q, questie_data.area_zones(*args.wago),
+                                  area_dungeons(facts, questie_data.area_names(*args.wago)))
+            bad = check_access(keys, access)
+            if bad:
+                raise SystemExit('the keys\' steps against QuestieDB:\n  ' + '\n  '.join(bad))
+            client['access'] = access
+            print('keys: %d quests, %d NPCs, %d objects placed by QuestieDB %s' % (
+                len(access['quests']), len(access['npcs']), len(access['objects']), (access.get('commit') or '?')[:10]))
+        else:
+            print('keys: the steps without givers and places (no QuestieDB cache)')
         print('client tables: ' + ', '.join(f'{t} {n}' for t, n in sorted(client['tables'].items())))
         print('client: %d dungeons with a level, %d with an instance id; LFGDungeons names without facts: %s' % (
             sum(1 for c in client['dungeons'].values() if c.get('lvl')),

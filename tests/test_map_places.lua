@@ -176,10 +176,31 @@ assert(pinOf("flight", "Devrak"))
 
 -- tooltips
 local lines = {}
-local addLine = GameTooltip.AddLine
+local addLine, addDouble = GameTooltip.AddLine, GameTooltip.AddDoubleLine
 GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+-- a dock's destination with its departure time (F-267): a double line, "?" without a measured route
+GameTooltip.AddDoubleLine = function(_, left, right) lines[#lines + 1] = left .. "=" .. right end
 enter(pinOf("dock", "Booty Bay"))
-assert(lines[1] == "Schiff nach Beutebucht" and has(table.concat(lines, "|"), "beide Fraktionen"), table.concat(lines, "|"))
+assert(lines[1] == "Schiff nach Beutebucht=?" and has(table.concat(lines, "|"), "Noch nicht gemessen")
+    and has(table.concat(lines, "|"), "beide Fraktionen"), table.concat(lines, "|"))
+-- it counts on once a second while the mouse stays on the pin, and stops when it leaves
+local bb = pinOf("dock", "Booty Bay")
+local over = bb.IsMouseOver
+bb.IsMouseOver = function() return true end
+lines = {}
+STUB.tick(1)
+assert(lines[1] == "Schiff nach Beutebucht=?", "drawn again after a second")
+bb.IsMouseOver = function() return false end
+STUB.tick(1)
+lines = {}
+STUB.tick(1)
+assert(#lines == 0, "the mouse left: no more redraws")
+bb.IsMouseOver = over
+NS.Set("map.transportTimes", false)
+lines = {}
+enter(pinOf("dock", "Booty Bay"))
+assert(lines[1] == "Schiff nach Beutebucht" and not has(table.concat(lines, "|"), "gemessen"), "without the times the plain line")
+NS.Set("map.transportTimes", true)
 lines = {}
 enter(pinOf("entrance", "I:249"))
 local tip = table.concat(lines, "|")
@@ -196,7 +217,7 @@ lines = {}
 enter(pinOf("flight", "Devrak"))
 assert(lines[1] == "Devrak" and lines[2] == "Crossroads, The Barrens" and lines[3] == "Flugmeister · Horde",
     table.concat(lines, "|"))
-GameTooltip.AddLine = addLine
+GameTooltip.AddLine, GameTooltip.AddDoubleLine = addLine, addDouble
 
 -- a click opens the dungeon on the page Dungeons; the world map stays in front
 wc = pinOf("entrance", "I:43")

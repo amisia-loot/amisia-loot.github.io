@@ -1818,6 +1818,8 @@ stehen im Kopf des Fensters, die Gruppen sind Reiter oben, die Leiste zeigt nur 
 
 **Nachtrag 2026-11-08:** Das Abzeichen der Kacheln (Kills, Quests, Schlüssel) steht seit D-74 in der Zeile der Tabelle: die Kills in der grauen Zeile, Quests und Schlüssel in ihren Spalten.
 
+**Nachtrag 2026-12-05 (D-199):** Der Reiter Zugang zeigt je Schlüssel einen Kopf (Item, "NÖTIG"/"OPTIONAL", was er öffnet, wer ihn braucht, "Schlüssel da"/"Kein Schlüssel" bzw. "Eingestimmt"/"Nicht eingestimmt") und darunter seine Schritte mit Questgeber oder Ort, einer Zeile, was zu tun ist, und den Knöpfen Wegpunkt und Weltkarte; die Quests der Fakten (`quests*`) sind Schritte (`steps*`) geworden.
+
 ## D-73 Hub mit Reitern oben, Bildkopf und Fußzeile
 
 **Datum:** 2026-11-08
@@ -5801,3 +5803,135 @@ Schlossknacken fehlt, weil die Daten nicht sicher sagen, welche Tür ein Schurke
 **Durchgesetzt durch:** `tests/test_dungeon_cards.lua` (Form der Liste, Lernen nur drinnen, kein Minus, keine Quest,
 Chatzeile, Karten, Flügel, Schlüssel, Auswahlfeld, Ansichten), `tools/tests/test_build_dungeons.py` (`learned_coins`,
 `add_learned_coins`).
+
+## D-197 Eigene Abklingzeiten: GUID und letzte Lesung, alte Charaktere altern heraus
+
+**Datum:** 2026-12-05
+**Entscheidung:** Ergänzt D-163 und D-175. Ein Eintrag in `prof.cd` merkt sich die GUID des Charakters (`guid`) und
+den Zeitpunkt der letzten Lesung (`seen`, bei jedem `PC.ReadOwn`). Nennt der Client unter demselben Namen eine andere
+GUID (gelöscht und neu angelegt, ein anderer auf den Namen umbenannt), beginnt der Eintrag neu: Realm und Fraktion
+bleiben, die alten Zeilen und die ausgeschalteten Hinweise dieses Namens (`prof.cdMute`) gehen. Die Prüfung beim Laden
+löscht einen Eintrag, der seit 30 Tagen nicht gelesen wurde und dessen Zeilen alle bereit sind, nie den gespielten
+Charakter; ein Eintrag einer älteren Version ohne `seen` bekommt einmal "jetzt" und altert von da an. Über 50 Einträgen
+bleiben die neuesten nach `seen` (der gespielte immer), nicht mehr die ersten nach Name.
+**Grund:** Prüfung 2026-12-05: `prof.cd` war nur nach Namen geführt; ein gelöschter, umbenannter, transferierter oder
+nie mehr eingeloggter Charakter blieb für immer, zeigte seine abgelaufenen Zeilen als "bereit" unter Berufe >
+Abklingzeiten und in der Login-Zeile und verdeckte den Namen in der Gildenliste; die Grenze von 50 schnitt nach dem
+Alphabet statt nach dem Alter.
+**Folge:** Neue Felder `guid` und `seen` in `prof.cd` (nie gesendet). Ein Twink, der 30 Tage nicht eingeloggt war,
+verschwindet aus der Liste, bis er wieder eingeloggt wird; eine noch laufende Abklingzeit hält ihn.
+**Durchgesetzt durch:** `tests/test_prof_cooldowns_age.lua` (GUID und `seen` beim Lesen, neue GUID -> neuer Eintrag
+ohne Hinweis-Sperren, 30 Tage und alles bereit, Eintrag ohne `seen`, gespielter Charakter, `seen` aus der Zukunft,
+Grenze nach `seen`).
+
+## D-198 Quest-Stufen: erst das Spiel, dann QuestieDB, dann AllTheThings
+
+**Datum:** 2026-12-05
+**Entscheidung:** `tools/build_quests.py` (`Amisia_Quests/Data/QuestData.lua`) und `tools/build_dungeonquests.py`
+(`Amisia/Data/DungeonQuestData.lua`) lesen über `tools/questie_data.quest_levels()` die Quest-Stufe (`questLevel`)
+und die Mindeststufe (`requiredLevel`) aus QuestieDB (D-157; `--questie DIR`, `""` keine, mit `--json` keine). Für
+die Quest-Stufe gilt: was der eigene Sammler oder der Quest-Scan im Spiel gesehen hat, bleibt; sonst QuestieDB; sonst
+AllTheThings. Die Mindeststufe (das Spiel liefert keine an die Daten) nimmt QuestieDB vor AllTheThings, eine 0 wird
+gefüllt. Beide Builds schreiben die gefüllten und geänderten Stufen ins Log (die Dungeon-Quests auch, wo das Spiel
+von QuestieDB abweicht); der Kopf beider Dateien nennt QuestieDB, `Amisia/LICENSES/THIRD-PARTY.md` beide Dateien.
+**Grund:** Prüfung 2026-12-05: in `QuestData.lua` wichen 73 Mindeststufen von QuestieDB ab (299 "Uncovering the Past"
+22 statt 25), 155 waren 0; in `DungeonQuestData.lua` 47 Mindeststufen, 28 Quest-Stufen 0 (1193, 5063: 60). Die
+Stufen von AllTheThings sind oft geschätzt; QuestieDB übernimmt die Stufen des Clients. Das Spiel selbst bleibt die
+Wahrheit.
+**Folge:** Erster Bau (QuestieDB 0288caa3f1): `QuestData.lua` 155 Mindeststufen gefüllt, 73 geändert;
+`DungeonQuestData.lua` 15 Mindeststufen gefüllt, 32 geändert, 28 Quest-Stufen gefüllt, 4 Quest-Stufen des Spiels
+behalten (544, 968, 8410, 8417). Ohne QuestieDB-Download bleiben die Stufen wie vorher (mit Hinweis).
+**Durchgesetzt durch:** `tools/tests/test_build_quests.py`, `tools/tests/test_build_dungeonquests.py`
+(`apply_questie`), `tools/tests/test_questie_data.py` (`quest_levels`),
+`tools/tests/test_contracts.py::test_questie_data_only_through_its_reader`.
+
+## D-199 Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte
+
+**Datum:** 2026-12-05
+**Entscheidung:** Spec `docs/specs/2026-12-05-zugang-schritte.md` (F-266), Antworten des Nutzers vom 2026-12-05.
+- **Daten:** `tools/forever_dungeon_keys.json` führt je Schlüssel `opens` (Textschlüssel), `one` (einer der Gruppe
+  reicht; ohne Feld bei einer Einstimmung nein, sonst ja) und `steps` oder `stepsA`/`stepsH`; `quests*` entfallen. Ein
+  Schritt ist eine Quest (`quest`, eine Liste heißt "eine von") oder eine Handlung ohne Quest (`title`, Boss besiegen,
+  Truhe öffnen, am Lavasee schmieden), jeder mit `desc`; `npc`/`object`, `item`, `inside`.
+- **Quellen-Regel:** Ketten, Fraktion, Questgeber, NPCs, Objekte und ihre Orte nur aus QuestieDB (D-157), gelesen von
+  `tools/questie_data.py places()` aus dem Cache, nie übers Netz; `tools/build_dungeons.py --wago` prüft sie (jede Quest,
+  jeder NPC und jedes Objekt in QuestieDB, Fraktion zur Liste, Kette in Vorquest-Reihenfolge; ein Bruch bricht ab) und
+  legt die Orte als `access` in `tools/forever_dungeons_client.json` ab. Ein Spawn -1/-1 ist der Dungeon seines Gebiets
+  (`inside`). Wo QuestieDB keinen Ort hat: der Ort der Dungeon-Questdaten, sonst `inside`, sonst "Ort unbekannt".
+  Koordinaten von Hand nur, was der Nutzer im Spiel misst (`map`, `x`, `y` mit `src` "ingame:JJJJ-MM-TT"), nie aus
+  fremden Seiten (D-03, D-04). Die Zeilen "was tun" sind Amisias eigene Texte (`Amisia_Dungeons/Gear/AccessText.lua`).
+- **Anzeige:** der Reiter Zugang (D-72) als Liste gleich hoher Zeilen (`T.DPART.ACCESS`): Kopf je Schlüssel,
+  "SO BEKOMMST DU IHN" mit "n/m erledigt", die Schritte der eigenen Fraktion. Haken aus dem Client: ein späterer
+  Schritt erledigt oder in der Quest-Log hakt die früheren ab, eine Handlung ist erledigt, sobald ihr Item oder der
+  Schlüssel in Taschen, Bank oder Schlüsselbund liegt; der Schlüssel da hakt alle ab. "Eine von" nimmt den nächsten
+  Geber. Quest-Schritte mit dem "!" des Clients, Handlungen mit der Raute der Kartenlegende.
+- **Wegpunkt und Weltkarte:** Der Pfeil setzt Amisias Ziel und, wo `Map.ClientSafe()` es erlaubt, den Wegpunkt des
+  Clients (`ns.MapSetPoint`); die Raute dazu die Weltkarte (`ns.MapShowOnWorldMap`, D-64: der Client öffnet sie
+  selbst). Ziel-Schlüssel `Q:<quest>` (der selbst gesehene Name gilt) bzw. `Z:<dungeon>:<item>:<n>`; MapPins.lua zeigt
+  `Z:` mit der Raute ohne Rahmen und "Zugang: <Schlüssel>" im Tooltip (keine Schicht aller Schritte, kein Data Provider).
+- **Antworten:** (1) Molten Core und Pechschwingenhort bleiben weg, bis die Forever-Fakten sie haben; (2) Hyjal Summit
+  und Barrow Deeps behalten "?"; (3) der Altar von Zul steht mit "Ort unbekannt", bis der Nutzer ihn misst; (4) das
+  Siegel des Aufstiegs ist für die Obere Schwarzfelsspitze nötig, Quelle "classic", im Spiel zu prüfen; (5) "A Call to
+  Arms" ist Schritt 1 als "eine von drei"; (6) Einstimmungen sagen "Eingestimmt"/"Nicht eingestimmt"; (7) Quest-Schritte
+  "!", Handlungen Raute.
+**Grund:** Nutzer 2026-12-05: für jeden Schlüssel sehen, wie man ihn bekommt, und hinfinden, auch zu einem Schritt
+ohne Quest (Lavasee des Feuersprung-Grats).
+**Folge:** Kein neuer `AmisiaDB`-Schlüssel, keine Einstellung, keine Nachricht. Ohne QuestieDB-Cache gehen die
+Schritte ohne Geber und Ort hinaus (Hinweis im Log). Das Siegel des Aufstiegs (12344) fehlt in ItemSparse des Clients
+(2026-12), steht aber in seiner Item-Tabelle; die Prüfung nimmt beide.
+**Durchgesetzt durch:** `tools/tests/test_dungeon_keys.py` (Form, Texte, QuestieDB-Kette), `tools/tests/test_build_dungeons.py`
+(Schritte aus der Fixture `fixtures/questiedb_keys`, `inside`, `alt`, ohne Cache, Kettenbruch), `tests/test_journal_parts.lua`,
+`tests/test_journal_review.lua`, `tests/test_dungeon_cards.lua`, `tests/test_map_pins.lua`, `tests/test_raid_journal.lua`,
+`tools/tests/test_contracts.py::test_questie_data_only_through_its_reader`.
+
+## D-200 Abfahrtszeiten aus eigenen Messungen: Periode geliefert, Phase je Realm gemessen oder aus der Gilde
+
+**Datum:** 2026-12-05
+**Entscheidung:** Spec `docs/specs/2026-12-05-abfahrtszeiten.md` (F-267), Antworten des Nutzers vom 2026-12-05 (alle
+Vorschläge der Spec).
+- **Keine Lage der Transporte:** Amisia liest keine Spielobjekte, kein Kampflog und ruft `ClosestGameObjectPosition`
+  nicht auf (D-20; der Selbsttest sieht nur nach, ob es die Funktion gibt). Jede Route fährt eine feste Runde: Periode,
+  Abfahrt in B nach der in A, Liegezeit in A und in B (Zehntelsekunden); je Realm fehlt nur die Phase (Serverzeit einer
+  Abfahrt).
+- **Messen:** beim Mitfahren (der Spieler steht, `GetUnitSpeed` 0, nicht `UnitOnTaxi`, nicht `IsFalling`, lebt, und seine
+  Position wandert: 3 s Ruhe höchstens 80 Meter von einem Anleger, dann Bewegung, ist eine Abfahrt; Bewegung, dann 3 s
+  Ruhe am Anleger, eine Ankunft, gestempelt beim Beginn der Ruhe); eine eigene Laufprobe bricht die Kette; ein
+  Ladebildschirm hält die Fahrt; ein Sprung, der Tod, 20 s Ruhe fern jedes Anlegers, 10 Minuten am Anleger oder 2 Minuten
+  ohne brauchbare Probe beenden sie. Ein Turm mit zwei Plattformen hat in den Daten einen Punkt: welche Route, sagt die
+  Ankunft (statt "der nächste Anleger am Ruheort", das bei einem Punkt nicht trennt). Eine volle Runde ergibt die Runde
+  der Route und sagt einmal "Abfahrtszeiten nach X eingemessen."; von Hand "Legt jetzt ab"/"Liegt jetzt an" im Fenster,
+  zwei Abfahrten derselben Seite 1 bis 30 Minuten auseinander ergeben die Periode, solange keine bekannt ist.
+- **Anzeige (Frage 1):** weiß bis zur Ankunft, grün "legt ab" bis zur Abfahrt, solange das Schiff anliegt; ohne bekannte
+  Liegezeit weiß "legt ab" bis zur Abfahrt; "?" ohne Phase oder Runde; "~" grau, wenn die Phase vor dem letzten
+  Wochenreset gemessen wurde; eine Phase älter als 7 Tage zählt nicht.
+- **Daten (Frage 2):** `tools/forever_transports.json` führt die sieben Routen (`routes`: Schlüssel, Anleger A/B über
+  ihr `src`, `aTo`/`bTo` das Ziel, das das andere Ende ist, die Zahlen oder null). `build.py data` (Schritt map) nimmt
+  `AmisiaDB.transports.obs` in `tools/transport_archive.json` auf (jede Messung einmal, nichts fällt weg; committen wie
+  D-50) und rechnet je Route die Periode (kürzester Abstand zweier Abfahrten einer Seite, dann über die längste Kette
+  ganzer Perioden innerhalb 3 s verfeinert), die Abfahrt in B und die Liegezeiten (Mediane); eine Zahl der Handliste
+  gewinnt. `Data/MapData.lua` bekommt je Ziel eines Anlegers Route und Seite und `R`; `build_map.py --transports-only`
+  schreibt nur T und R neu (die übrigen Quellen bleiben, wie sie sind). Bis der Nutzer die Routen eingemessen hat, misst
+  jeder Client selbst (`AmisiaDB.transports.routes`, für alle Realms des Accounts; die gelieferten Zahlen gewinnen).
+- **Gilde (Fragen 3, 4):** Teilen standardmäßig an (`map.transportShare`); `ZA` nach einer eigenen Messung (10 Minuten
+  je Route) und als Antwort auf `ZQ` (nach 3-15 s, entfällt nach einem gehörten `ZA` gleich neu oder neuer); nur eigene
+  Messungen, nichts Gehörtes wird weitergegeben; eine gehörte Phase ersetzt nie eine eigene und eine gehörte nur durch
+  eine neuere; plausibel: Route bekannt, Phase höchstens 60 s voraus, Messung höchstens 7 Tage alt, eine mitgeschickte
+  Periode höchstens 3 % neben der bekannten. Die Kinds `ZA`/`ZQ` gehörten bis D-195 dem Layer-Teil; dessen Nachrichten
+  begannen mit einer Hex-ID, die die Routenprüfung verwirft, und umgekehrt. Ob alle Layer und die Zeit nach einem
+  Neustart dieselbe Phase haben, prüft der Nutzer im Spiel; zeigen zwei Layer andere Zeiten, wird `map.transportShare`
+  standardmäßig aus.
+- **Fenster (Frage 5):** "Abfahrten" (`AmisiaTransportTimer`, `Gear/TransportWindow.lua` statt `UI/`, weil ein Modul nur
+  Forever-Teile lädt) standardmäßig an, obwohl die Pins aus sind (D-83); Rechtsklick blendet es aus. **Frage 6:** kein
+  Hinweis im Chat oder als Ton vor der Abfahrt.
+**Grund:** Nutzer 2026-12-05: am Turm weiß man nicht, ob das Schiff gleich kommt; die Spec-Vorschläge übernommen. Keine
+erlaubte Quelle nennt die Perioden der Classic-Routen (Wowhead nie, D-03); was der eigene Client misst, ist sicher.
+**Folge:** Neuer Schlüssel `AmisiaDB.transports` (Migrationsschritt 12), drei Einstellungen im Abschnitt `map`, die Fensterlage
+`settings.map.transportPos`, die Nachrichten `ZA`/`ZQ` (GUILD). Ohne Messung zeigt alles "?"; erst nach `build.py data` mit
+eingemessenen Routen und einem Release reicht eine einzige Abfahrt oder Ankunft. Die Probe läuft draußen alle 2 s, nahe
+einem Anleger oder an Bord alle 0,25 s.
+**Durchgesetzt durch:** `tests/test_transport_times.lua` (Rechnung über die Periodengrenze, liegt an, unbekannt, unsicher
+nach dem Wochenreset; Messung aus gestubbten Positionen, volle Runde, Laufen an Deck, Ladebildschirm, Sprung, Turm mit
+zwei Routen, von Hand, eigene schlägt gehörte, `ZA`-Prüfungen, Drossel, keine Weiterleitung, `ZQ`-Antwort entfällt,
+Prüfung beim Laden, Schritt 12), `tests/test_transport_window.lua`, `tests/test_map_places.lua` (Doppelzeilen, "?",
+Nachzählen), `tools/tests/test_build_map.py` (`test_measurements_join_the_archive_and_give_the_round`,
+`test_docks_carry_their_route_and_side`), `tools/tests/test_contracts.py` (Kinds, Schlüssel, Module).

@@ -571,6 +571,9 @@ def test_reputation_and_quest_types_reach_the_data(tmp_path):
         'ID,MinFactionID,MinReputation\n10,72,5\n11,0,0\n12,509,9\n', encoding='utf-8')
     assert build_gear.client_reputation(str(wago)) == {10: (72, 5)}, 'a standing beyond exalted is dropped'
     assert build_gear.client_reputation(str(tmp_path / 'none')) == {}
+    # ItemSparse leaves some reputation goods at faction 0 (Barkskin Burrow): AllTheThings' minReputation fills in
+    assert build_gear.item_reputation({10: (72, 5)}, {10: (72, 4), 13: (2747, 6)}) == {10: (72, 5), 13: (2747, 6)}
+    assert build_gear.item_reputation({}, None) == {}
 
     arch = tmp_path / 'quest_tag_archive.json'
     db1 = {'questtags': {'v': 1, 'list': {5: 'G', 6: 'X', 7: 'D'}}}
@@ -912,6 +915,9 @@ def test_supply_officers_are_pvp_and_holiday_items_stay_out(tmp_path):
     # user 2026-11-20: battleground supply officers count as PvP vendors; holiday items leave the gear data
     assert build_gear.is_pvp_vendor('Silverwing Supply Officer') and build_gear.is_pvp_vendor('Frostwolf Supply Officer')
     assert not build_gear.is_pvp_vendor('Blacksmithing Supplies')
+    # the rank weapons (Captain O'Neal, Sergeant Thunderhorn) as well as the armour
+    assert build_gear.is_pvp_vendor('Weapons Quartermaster') and build_gear.is_pvp_vendor('Armor Quartermaster')
+    assert not build_gear.is_pvp_vendor('Quartermaster') and not build_gear.is_pvp_vendor('War Mount Quartermaster')
     p = tmp_path / 'hand.json'
     p.write_text('{"items": {}, "holiday": {"21524": "Winter Veil"}}', encoding='utf-8')
     assert build_gear.load_hand_holidays(str(p)) == {21524: 'Winter Veil'}

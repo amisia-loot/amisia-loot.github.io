@@ -121,13 +121,14 @@ def test_blackrock_spire_hosts_two_dungeons():
     # the rares of the half (F-180) may follow the part
     assert 'aliases = { "Blackrock Spire" }, part = "Blackrock Spire"' in text
     assert re.search(r'\{ key = "ubrs", name = "Upper Blackrock Spire", kind = "party", lvl = 53, inst = 229, (order = \{[^}]*\}, enc = \{[^}]*\}, '
-                     r'(npcs = \{[^}]*\}, )?)?part = "Blackrock Spire"( \}|, rares = )', text)
+                     r'(npcs = \{[^}]*\}, )?)?part = "Blackrock Spire"( \}|, rares = |, keys = \{ \{ item = 12344, )', text)
     # each half only its own bosses of the instance's order (att_wing, D-106; before: one shared order with false)
     c = client()['dungeons']
     assert c['lbrs']['order'][0] == 'Highlord Omokk' and c['lbrs']['order'][-1] == 'Overlord Wyrmthalak'
     assert c['ubrs']['order'] == ['Pyroguard Emberseer', 'Warchief Rend Blackhand', 'The Beast', 'General Drakkisath', 'Lord Valthalak']
     assert not set(c['lbrs']['order']) & set(c['ubrs']['order']) and not set(c['lbrs']['enc']) & set(c['ubrs']['enc'])
-    assert ', npcs = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568 }, ' in text and 'false' not in text
+    assert ', npcs = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568 }, ' in text
+    assert 'false' not in text.replace('one = false', ''), 'no false among the NPCs (only an attunement\'s one = false)'
     assert '_src' not in text, 'the labels stay in the JSON'
 
 
@@ -158,7 +159,9 @@ def test_the_scarlet_monastery_is_four_dungeons():
     text = build_dungeons.render(facts())
     assert ('{ key = "smarm", name = "Scarlet Monastery: Armory", kind = "party", min = 36, max = 44, lvl = 30, inst = 189, '
             'order = { "Herod" }, enc = { 448 }, npcs = { 3975 }, aliases = { "Scarlet Monastery - Armory" }, '
-            'part = "Scarlet Monastery", wing = "Armory", part_area = 796, keys = { { item = 7146, need = "required", why = "door" } } },') in text
+            'part = "Scarlet Monastery", wing = "Armory", part_area = 796, keys = { { item = 7146, need = "required", why = "door", '
+            'opens = "sm.armory", one = true, steps = { { k = "a", t = "sm.chestT", g = "Doan\'s Strongbox", inside = "smlib", '
+            'i = 7146, d = "sm.chest" } } } } },') in text
     assert 'key = "smgy"' in text and 'keys' not in text.split('key = "smgy"')[1].split('\n')[0], 'the Graveyard needs no key'
 
 
@@ -657,3 +660,100 @@ def test_learned_coins_join_the_archive_and_the_dungeons_coins(tmp_path):
     facts = {'checked': '2026-12-04', 'dungeons': [{'key': 'wc', 'name': 'Wailing Caverns', 'kind': 'party'}]}
     text = build_dungeons.render(facts, {'dungeons': {'wc': {'coins': [[3005, 'Splitter']]}}}, {})
     assert 'coins = { { 3005, "Splitter" } }' in text, text
+
+
+# --- the keys' steps (F-266, D-199): QuestieDB's places through tools/questie_data.py places()
+
+QUESTIE_KEYS = os.path.join(HERE, 'fixtures', 'questiedb_keys')
+# the fixture's areas on uiMaps (questie_data.area_zones of the client tables) and Gnomeregan's area
+ZONES = {1519: 1453, 1537: 1455, 28: 1422, 440: 1446, 490: 1449}
+AREA_DUNGEON = {721: 'gnomer'}
+
+
+def key_doc():
+    step = lambda q, d, **kw: dict(kind='quest', quest=q, desc=d, **kw)   # noqa: E731
+    return {
+        'scholo': [{'item': 13704, 'name': 'Skeleton Key', 'need': 'required', 'why': 'door', 'opens': 'scholo.door',
+                    'stepsA': [step([5066, 5090], 'scholo.callA'), step(5092, 'scholo.clear'), step(5801, 'scholo.plume'),
+                               dict(kind='action', title='scholo.forgeT', desc='scholo.forge', object=4004, item=14645),
+                               step(5505, 'scholo.key')],
+                    'stepsH': [step(5096, 'scholo.diversions')], 'src': 's', 'note': 'n'}],
+        'gnomer': [{'item': 6893, 'name': 'Workshop Key', 'need': 'optional', 'why': 'door', 'opens': 'gnomer.door',
+                    'steps': [dict(kind='action', title='gnomer.bossT', desc='gnomer.boss', npc=6235, item=6893)],
+                    'src': 's', 'note': 'n'}],
+        'onyxia': [{'item': 16309, 'name': 'Drakefire Amulet', 'need': 'required', 'why': 'attune', 'opens': 'ony.lair',
+                    'steps': [dict(kind='action', title='x.t', desc='x.d', map=1453, x=12.5, y=40, src='ingame:2026-12-05')],
+                    'src': 's', 'note': 'n'}],
+    }
+
+
+KEY_FACTS = {'checked': 'x', 'dungeons': [{'key': 'gnomer', 'name': 'Gnomeregan', 'kind': 'party'},
+                                          {'key': 'scholo', 'name': 'Scholomance', 'kind': 'party'},
+                                          {'key': 'onyxia', 'name': "Onyxia's Lair", 'kind': 'raid'}]}
+
+
+def access_of(keys):
+    import questie_data
+    q = questie_data.places(QUESTIE_KEYS, *build_dungeons.key_ids(keys))
+    return build_dungeons.access_block(keys, q, ZONES, AREA_DUNGEON)
+
+
+def test_the_steps_with_givers_and_places_from_questiedb():
+    pytest.importorskip('lupa.lua51')
+    keys = key_doc()
+    assert build_dungeons.check_keys(keys, KEY_FACTS) == []
+    access = access_of(keys)
+    assert build_dungeons.check_access(keys, access) == []
+    assert access['quests']['5092'] == {'name': 'Clear the Way', 'faction': 'A', 'pre': [5066, 5090], 'preGroup': [],
+                                        'giver': 'Commander Ashlam Valorfist', 'points': '1422:4270:8403'}
+    assert access['npcs']['6235'] == {'name': 'Electrocutioner 6000', 'inside': 'gnomer'}, 'a spawn -1/-1: the dungeon'
+    text = build_dungeons.render(KEY_FACTS, {'dungeons': {}, 'access': access}, keys)
+    # one of several quests as alt, a quest with its giver and points, an action at its object
+    assert ('stepsA = { { k = "q", alt = { { q = 5066, t = "A Call to Arms: The Plaguelands!", g = "Crier Goodman", '
+            'p = "1453:5639:7409" }, { q = 5090, t = "A Call to Arms: The Plaguelands!", g = "Courier Hammerfall", '
+            'p = "1455:5592:8139" } }, d = "scholo.callA" }, { k = "q", q = 5092, t = "Clear the Way", '
+            'g = "Commander Ashlam Valorfist", p = "1422:4270:8403", d = "scholo.clear" }') in text
+    assert ('{ k = "a", t = "scholo.forgeT", g = "Fire Plume Ridge Lava Lake", p = "1449:4886:4701", i = 14645, '
+            'd = "scholo.forge" }') in text
+    # inside a dungeon: no points, the dungeon; an attunement: one = false; hand coordinates as points
+    assert ('keys = { { item = 6893, need = "optional", why = "door", opens = "gnomer.door", one = true, steps = { { k = "a", '
+            't = "gnomer.bossT", g = "Electrocutioner 6000", inside = "gnomer", i = 6893, d = "gnomer.boss" } } } }') in text
+    assert 'one = false, steps = { { k = "a", t = "x.t", p = "1453:1250:4000", d = "x.d" } }' in text
+    assert 'QuestieDB' in text.split('local _, ns')[0], 'the header names QuestieDB'
+
+
+def test_without_the_cache_the_steps_keep_their_form(tmp_path, capsys):
+    import questie_data
+    assert questie_data.places(str(tmp_path), [5092]) is None
+    assert 'build.py questie' in capsys.readouterr().err
+    text = build_dungeons.render(KEY_FACTS, {'dungeons': {}}, key_doc())
+    assert '{ k = "q", q = 5092, d = "scholo.clear" }' in text and 'Crier Goodman' not in text
+    assert '{ k = "q", alt = { { q = 5066 }, { q = 5090 } }, d = "scholo.callA" }' in text
+
+
+def test_a_broken_chain_or_a_wrong_faction_stops_the_build():
+    pytest.importorskip('lupa.lua51')
+    keys = key_doc()
+    steps = keys['scholo'][0]['stepsA']
+    steps[1], steps[2] = steps[2], steps[1]      # Fire Plume Forged before Clear the Way
+    keys['scholo'][0]['stepsH'] = [steps[2]] + keys['scholo'][0]['stepsH']   # an Alliance quest in the Horde's list
+    keys['gnomer'][0]['steps'][0]['npc'] = 999999
+    bad = build_dungeons.check_access(keys, access_of(keys))
+    assert any('quest 5801 has no pre-quest before it' in b for b in bad), bad
+    assert any('quest 5092 is A in stepsH' in b for b in bad), bad
+    assert any('NPC 999999 not in QuestieDB' in b for b in bad), bad
+
+
+def test_the_form_of_the_steps():
+    keys = key_doc()
+    keys['gnomer'][0]['quests'] = [1]
+    keys['scholo'][0]['stepsA'][3].pop('title')
+    keys['onyxia'][0]['steps'][0].pop('src')
+    keys['scholo'][0]['stepsH'][0]['inside'] = 'nowhere'
+    bad = build_dungeons.check_keys(keys, KEY_FACTS)
+    assert any("unknown fields ['quests']" in b for b in bad), bad
+    assert any('an action needs a title' in b for b in bad), bad
+    assert any('hand coordinates only with src' in b for b in bad), bad
+    assert any("inside: a dungeon key of the facts, not 'nowhere'" in b for b in bad), bad
+    with pytest.raises(ValueError):
+        build_dungeons.render(KEY_FACTS, {'dungeons': {}}, keys)

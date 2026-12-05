@@ -70,12 +70,13 @@ ony.keys = nil
 local D = NS.Dungeons
 local keepNode = D.QuestNode
 D.QuestNode = function(qid) return { qid = qid, title = "Q" .. qid, done = qid == 1, minLevel = 1, chain = {} } end
-thanes.keys = { { item = 7146, need = "optional", why = "part", quests = { 1, 2, 3 } } }
+thanes.keys = { { item = 7146, need = "optional", why = "part", steps = { { k = "q", q = 1, d = "x.a" },
+    { k = "q", q = 2, d = "x.b" }, { k = "q", q = 3, d = "x.c" } } } }
 NS.ShowDungeon("thanes")
 B.parts.access:Click()
 local A = B.accessView
-assert(A.items[2].state == "done" and A.items[3].state == "open" and A.items[4].state == "locked",
-    A.items[2].state .. " " .. A.items[3].state .. " " .. A.items[4].state)
+assert(A.items[3].state == "done" and A.items[4].state == "open" and A.items[5].state == "locked",
+    A.items[3].state .. " " .. A.items[4].state .. " " .. A.items[5].state)
 D.QuestNode = keepNode
 thanes.keys = nil
 B.parts.bosses:Click()

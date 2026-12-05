@@ -21,8 +21,10 @@ local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 -- quest atlas is a diamond on Forever)
 local QUEST_ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 -- a target without an item: a quest giver ("Q:") gets the "!", a dungeon entrance ("I:", "N:") the map
--- legend's dungeon mark; neither gets the frame or the ring
+-- legend's dungeon mark, a step of a key's way without a quest ("Z:<dungeon>:<item>:<n>", the part Zugang,
+-- F-266) the map legend's diamond; none gets the frame or the ring
 local DUNGEON_ATLAS = "Dungeon"
+local STEP_ATLAS = "QuestNormal"
 local MAX_MARKS = 40
 -- the texts of the quest giver marks, in one place for the translation
 local TEXT = { setTarget = L["Ziel setzen"], clearMarks = L["Markierung der Questgeber entfernen"],
@@ -406,6 +408,9 @@ local function placeTooltip(owner, e, hint)
         title = e.label or "?"
     end
     GameTooltip:AddLine(title, 1, 0.82, 0)
+    -- a step of a key's way (F-266): "Zugang: <Schlüssel>"
+    local note = e.target and ns.AccessNote and ns.AccessNote(e.key)
+    if note then GameTooltip:AddLine(note, 1, 1, 1) end
     if e.target then GameTooltip:AddLine(L["Aktuelles Ziel"], GOLD[1], GOLD[2], GOLD[3]) end
     GameTooltip:AddLine(("%s %s"):format(Map.ZoneName(e.point.map), Map.Coords(e.point)), 0.7, 0.7, 0.7)
     for _, it in ipairs(e.items) do
@@ -466,6 +471,11 @@ local function showPin(pin, entry)
         pin.icon:SetSize(22, 22)
     elseif (key == "I:" or key == "N:") and W.HasAtlas(DUNGEON_ATLAS) then
         pin.icon:SetAtlas(DUNGEON_ATLAS)
+        pin.icon:SetSize(22, 22)
+        bare = true
+    elseif key == "Z:" and W.HasAtlas(STEP_ATLAS) then
+        pin.icon:SetAtlas(STEP_ATLAS)
+        pin.icon:SetTexCoord(0, 1, 0, 1)
         pin.icon:SetSize(22, 22)
         bare = true
     else

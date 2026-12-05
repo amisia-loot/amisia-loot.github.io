@@ -14,7 +14,10 @@ local _, ns = ...
 -- player entered.
 -- F: flight points { uiMapID, x, y, faction A/H/N (both), name (English: the flight master, else the
 -- place), place (English, the client's name of the flight point; missing for one by hand) }.
--- T: docks { uiMapID, x, y, kind Z (zeppelin) / S (ship), faction A/H/N, { { area id, English name }, ... } }.
+-- T: docks { uiMapID, x, y, kind Z (zeppelin) / S (ship), faction A/H/N, { { area id, English name, route key,
+-- side A/B of this dock }, ... } } (the route only where tools/forever_transports.json names one, F-267).
+-- R: [route key] = { period, departure at B after the one at A, dwell at A, dwell at B } in tenths of a
+-- second, false where not measured yet (tools/transport_archive.json).
 ns.LazyData("MAP", [=[
 return {
 game="forever",built="2026-12-05",source="007a0073a4",
@@ -2274,17 +2277,19 @@ F={
 {2548,6059,8157,"A","Gretchen Mayberry","Farholde Keep, Riverglades"},
 },
 T={
-{1411,5080,1350,"Z","H",{{117,"Grom'gol Base Camp"},{1497,"Undercity"}}},
-{1413,6370,3860,"S","N",{{35,"Booty Bay"}}},
-{1420,6180,5920,"Z","H",{{117,"Grom'gol Base Camp"},{1637,"Orgrimmar"}}},
-{1434,2590,7310,"S","N",{{392,"Ratchet"}}},
-{1434,3140,2990,"Z","H",{{1637,"Orgrimmar"},{1497,"Undercity"}}},
-{1437,460,5710,"S","A",{{442,"Auberdine"}}},
-{1437,500,6340,"S","A",{{513,"Theramore Isle"}}},
-{1438,5490,9680,"S","A",{{442,"Auberdine"}}},
-{1439,3240,4380,"S","A",{{150,"Menethil Harbor"}}},
-{1439,3320,4010,"S","A",{{702,"Rut'theran Village"}}},
-{1445,7160,5640,"S","A",{{150,"Menethil Harbor"}}},
+{1411,5080,1350,"Z","H",{{117,"Grom'gol Base Camp","OG","A"},{1497,"Undercity","OU","A"}}},
+{1413,6370,3860,"S","N",{{35,"Booty Bay","RB","A"}}},
+{1420,6180,5920,"Z","H",{{117,"Grom'gol Base Camp","UG","A"},{1637,"Orgrimmar","OU","B"}}},
+{1434,2590,7310,"S","N",{{392,"Ratchet","RB","B"}}},
+{1434,3140,2990,"Z","H",{{1637,"Orgrimmar","OG","B"},{1497,"Undercity","UG","B"}}},
+{1437,460,5710,"S","A",{{442,"Auberdine","MA","A"}}},
+{1437,500,6340,"S","A",{{513,"Theramore Isle","MT","A"}}},
+{1438,5490,9680,"S","A",{{442,"Auberdine","AR","B"}}},
+{1439,3240,4380,"S","A",{{150,"Menethil Harbor","MA","B"}}},
+{1439,3320,4010,"S","A",{{702,"Rut'theran Village","AR","A"}}},
+{1445,7160,5640,"S","A",{{150,"Menethil Harbor","MT","B"}}},
+},
+R={
 },
 }
 ]=], 1366)

@@ -392,3 +392,89 @@ def test_there_is_no_game_switch():
     with pytest.raises(SystemExit):
         build_map.main(['--game', 'tbc'])
     assert not hasattr(build_map, 'QUARTERMASTERS')
+
+
+# ---------------------------------------------------------------- departure times (F-267, D-200)
+def test_the_routes_of_the_hand_list_name_every_dock():
+    routes = build_map.load_routes()
+    keys = [r['key'] for r in routes]
+    assert sorted(keys) == ['AR', 'MA', 'MT', 'OG', 'OU', 'RB', 'UG'], 'the seven classic routes'
+    ends = build_map.route_ends(routes)
+    docks = build_map.load_transports()['docks']
+    for d in docks:
+        for n in d['to']:
+            assert (d['src'], n) in ends, f'{d["src"]} -> {n} has no route'
+    assert len(ends) == sum(len(d['to']) for d in docks), 'each end of a route is a destination of a dock'
+    for r in routes:
+        assert r['src'] and r['kind'] in ('zeppelin', 'ship') and all(r[f] is None or isinstance(r[f], int) for f in build_map.ROUTE_FIELDS)
+
+
+def test_docks_carry_their_route_and_side(tmp_path):
+    c = build_map.Client(client_tables(tmp_path / 'wago'))
+    hand = [{'map': 1413, 'x': 63.7, 'y': 38.6, 'kind': 'ship', 'faction': 'AH', 'to': ['Booty Bay, Stranglethorn Vale'], 'src': 'r'},
+            {'map': 1434, 'x': 25.9, 'y': 73.1, 'kind': 'ship', 'faction': 'AH', 'to': ['Ratchet, The Barrens'], 'src': 'b'}]
+    routes = [{'key': 'RB', 'kind': 'ship', 'a': 'r', 'aTo': 'Booty Bay, Stranglethorn Vale', 'b': 'b', 'bTo': 'Ratchet, The Barrens'}]
+    T = build_map.transports(c, hand, routes)
+    assert T[0][5] == ((35, 'Booty Bay', 'RB', 'A'),) and T[1][5] == ((0, 'Ratchet', 'RB', 'B'),), T
+    out = tmp_path / 'MapData.lua'
+    build_map.write_lua(str(out), {'I:43': [(1413, 4769, 3498)]}, {}, 'abc', '2026-12-05', {}, [], T, [],
+                        {'RB': [3000, 1500, None, 200]})
+    text = out.read_text(encoding='utf-8')
+    ns = lua_data.load(text, 'MapData.lua')
+    assert ns.MAP.T[1][6][1][3] == 'RB' and ns.MAP.T[1][6][1][4] == 'A'
+    assert ns.MAP.R.RB[1] == 3000 and ns.MAP.R.RB[3] is False and ns.MAP.R.RB[4] == 200
+    # only T and R written again: the rest stays, the header names R
+    T2 = [T[0][:5] + (((35, 'Booty Bay', 'RB', 'A'),),)]
+    assert build_map.patch_transports(str(out), T2, {'RB': [2900, None, None, None]})
+    again = out.read_text(encoding='utf-8')
+    assert again.split('T={')[0] == text.split('T={')[0], 'everything before T stays'
+    ns = lua_data.load(again, 'MapData.lua')
+    assert len(build_map.seq(build_map.py(ns.MAP.T))) == 1 and ns.MAP.R.RB[1] == 2900 and ns.MAP.P['I:43']
+    assert not build_map.patch_transports(str(out), T2, {'RB': [2900, None, None, None]}), 'unchanged'
+
+
+def test_measurements_join_the_archive_and_give_the_round(tmp_path):
+    db = {'transports': {'v': 1, 'obs': [
+        {'realm': 'Soulseeker', 'route': 'RB', 'side': 'A', 'ev': 'd', 't': 1000, 'how': 'r'},
+        {'realm': 'Soulseeker', 'route': 'RB', 'side': 'Q', 'ev': 'd', 't': 1000, 'how': 'r'},
+        {'realm': 'Soulseeker', 'route': 'rb', 'side': 'A', 'ev': 'd', 't': 1000, 'how': 'r'},
+        {'realm': 'Soulseeker', 'route': 'RB', 'side': 'A', 'ev': 'd', 't': 1000.5, 'how': 'r'},
+        {'realm': 'Soulseeker', 'route': 'RB', 'side': 'A', 'ev': 'd', 't': 1000, 'how': 'g'}]}}
+    assert build_map.transport_obs_from_sv(db) == [('Soulseeker', 'RB', 'A', 'd', 1000, 'r')]
+    assert build_map.transport_obs_from_sv({}) == [] and build_map.transport_obs_from_sv({'transports': 'x'}) == []
+    # one full round, then departures at A 30 rounds later (the phase held), on a second realm another phase
+    P = 2505
+    obs = [('R1', 'RB', 'A', 'd', 102, 'r'), ('R1', 'RB', 'B', 'a', 1104, 'r'), ('R1', 'RB', 'B', 'd', 1305, 'r'),
+           ('R1', 'RB', 'A', 'a', 2307, 'r'), ('R1', 'RB', 'A', 'd', 102 + P, 'r'),
+           ('R1', 'RB', 'A', 'd', 102 + 30 * P + 12, 'h'),
+           ('R2', 'RB', 'A', 'd', 777, 'r'), ('R2', 'RB', 'A', 'd', 777 + 5 * P + 400, 'r')]
+    path = str(tmp_path / 'transport_archive.json')
+    arch = build_map.load_transport_archive(path)
+    assert build_map.join_transport_obs(arch, obs) == len(obs)
+    assert build_map.join_transport_obs(arch, obs[:3]) == 0, 'each once'
+    fit = build_map.fit_route([(r, s, e, t) for r, _, s, e, t, _ in obs])
+    assert fit['rounds'] == 30 and fit['period'] == round((30 * P + 12) / 30), 'refined over 30 rounds: P over n rounds'
+    assert fit['depB'] == 1203 and fit['dwellA'] == 300 and fit['dwellB'] == 201, fit
+    assert build_map.fit_route([]) == {'period': None, 'depB': None, 'dwellA': None, 'dwellB': None, 'rounds': 0}
+    routes = [{'key': 'RB', 'period': None, 'depB': None, 'dwellA': 280, 'dwellB': None},
+              {'key': 'OU', 'period': None, 'depB': None, 'dwellA': None, 'dwellB': None}]
+    R = build_map.fit_routes(arch, routes)
+    assert R == {'RB': [2505, 1203, 280, 201]}, 'a number of the hand list wins; a route without measurements stays out'
+    assert arch['routes']['OU']['period'] is None
+    assert build_map.save_transport_archive(arch, path, today='2026-12-05')
+    assert not build_map.save_transport_archive(build_map.load_transport_archive(path), path, today='2026-12-06'), 'unchanged'
+    kept = build_map.load_transport_archive(path)
+    assert kept['updated'] == '2026-12-05' and len(kept['obs']) == len(obs) and kept['routes']['RB']['rounds'] == 30
+
+
+def test_the_shipped_map_data_has_the_routes():
+    with open(build_map.OUT, encoding='utf-8') as fh:
+        text = fh.read()
+    m = lua_data.load(text, 'MapData.lua').MAP
+    sides = {}
+    for t in build_map.seq(build_map.py(m.T)):
+        for d in build_map.seq(t.get(6)):
+            sides.setdefault(d.get(3), set()).add(d.get(4))
+    assert {k: v for k, v in sides.items()} == {k: {'A', 'B'} for k in ('AR', 'MA', 'MT', 'OG', 'OU', 'RB', 'UG')}, sides
+    assert m.R is not None, 'R, empty until the routes are measured'
+    assert os.path.exists(build_map.TRANSPORT_ARCHIVE), 'the archive is committed with the data (D-200)'

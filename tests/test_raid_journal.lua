@@ -112,6 +112,15 @@ for _, h in ipairs(P.bossView.list.items) do
 end
 assert(names[1] == "Onyxia" and names[2] == "520", table.concat(names, ","))
 assert(not has(P.hint:GetText(), "noch keine Beute"), P.hint:GetText())
+-- Zugang (F-266): the attunement every member needs, not attuned yet, the chain of the own faction with places
+P.parts.access:Click()
+local AV = P.accessView
+assert(AV:IsShown() and AV.items[1].kind == "key" and AV.items[1].k.item == 16309, "the Drakefire Amulet")
+assert(AV.rows[1].lines[3]:GetText() == "Jeder braucht sie selbst." and AV.rows[1].state.text:GetText() == "Nicht eingestimmt",
+    tostring(AV.rows[1].state.text:GetText()))
+assert(AV.items[2].kind == "head" and AV.items[2].total == 16 and AV.items[3].qid == 4182, "the Alliance's 16 steps")
+assert(AV.rows[3].lines[2]:GetText():find("Helendis Riverhorn", 1, true), AV.rows[3].lines[2]:GetText())
+P.parts.bosses:Click()
 pick(P, "barrow")
 -- its bosses from the client's achievement (F-249), without loot: the hint stays
 assert(#P.bossView.list.items == 8 and P.bossView.list.items[1].text == "Chillhowl"

@@ -37,13 +37,13 @@ local OUTSIDER_FOR = 60     -- seconds the data parts of a sender outside the gu
 -- seconds between two handled messages per sender; a new keeper's gathering (RQ with "G") apart, and a guild
 -- queue state with a battleground that popped, was joined or declined (QW with a P, J or L entry: QWP, F-227) apart,
 -- and a guild bank pull by whisper (BQ L/C/LC: BQL, F-238) apart from the question to the guild (BQ ? / ?C)
-local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 60, LV = 8, LQ = 15, SV = 8, KV = 8, KQ = 15, PV = 60, PVW = 60, PQ = 60, PH = 300, GQ = 30, MQ = 30, WS = 1, AQ = 30, XQ = 10, XA = 10, IQ = 300, RO = 30, RX = 10, QR = 10, NV = 8, AC = 300, PC = 60, PB = 300, OQ = 300, EA = 10, EQ = 300, TQ = 30, QW = 10, QWP = 1, BQ = 10, BQL = 10 }
+local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 60, LV = 8, LQ = 15, SV = 8, KV = 8, KQ = 15, PV = 60, PVW = 60, PQ = 60, PH = 300, GQ = 30, MQ = 30, WS = 1, AQ = 30, XQ = 10, XA = 10, IQ = 300, RO = 30, RX = 10, QR = 10, NV = 8, AC = 300, PC = 60, PB = 300, OQ = 300, EA = 10, EQ = 300, TQ = 30, QW = 10, QWP = 1, BQ = 10, BQL = 10, ZQ = 60 }
 -- the same per first field: a drop question per week, a drop request per (first) bucket; a source
 -- question per kind, a source request per kind and bucket; a roll window answer and a bags-full note per round; a raid
 -- sign-up per night; the raid IDs of a character; a soft-reserve question per list (its import epoch);
 -- a feedback answer per report id; the group quest state per dungeon; a raid note question per note; a guild
--- order's state per order id and revision, a crafter's step per order id
-local KEYED_GAP = { DQ = 60, DR = 60, CQ = 60, CR = 60, WA = 2, WF = 10, AN = 10, IV = 60, SQ = 5, FA = 5, QS = 3, NQ = 5, EJ = 5, OA = 2, OT = 3 }
+-- order's state per order id and revision, a crafter's step per order id; a departure time per route (F-267)
+local KEYED_GAP = { DQ = 60, DR = 60, CQ = 60, CR = 60, WA = 2, WF = 10, AN = 10, IV = 60, SQ = 5, FA = 5, QS = 3, NQ = 5, EJ = 5, OA = 2, OT = 3, ZA = 60 }
 local KEYED_MAX = 64        -- keyed gaps remembered per sender before the old ones are cleared
 
 -- PARTY only in an own home party (D-97: the routes and points shared with a group of five; D-110: the
@@ -384,6 +384,7 @@ end
 local CALL_ART = { D = true, Q = true, H = true, S = true }
 local CALL_ROLE = { T = true, H = true, S = true }
 local ORDER_MAT = { B = true, H = true, A = true }
+local function routeKey(v) return type(v) == "string" and v:match("^%u%u$") ~= nil end
 local function callText(v, max) return type(v) == "string" and v ~= "" and #v <= max and not v:find("[%c|]") end
 local function roleTriple(v)
     local t, h, s = (type(v) == "string" and v or ""):match("^(%d%d?)/(%d%d?)/(%d%d?)$")
@@ -683,6 +684,15 @@ local VALID = {
         end
         return true
     end,
+    -- the departure times (Gear/TransportTimes.lua, F-267, D-200; GUILD only): ZA <route> <phase: server time of a
+    -- departure in tenths> <own period in tenths|-> <age of the measurement in s> <r|h> <A|B: the side the phase
+    -- is a departure of>; ZQ <routes, comma, 8 at most>. The kinds of the old layer part (D-195) had other fields:
+    -- a route key is no hex number, so neither side reads the other's
+    ZA = function(f)
+        return #f >= 6 and routeKey(f[1]) and isNum(f[2], 1, 99999999999) and (f[3] == "-" or isNum(f[3], 600, 18000))
+            and isNum(f[4], 0, 604800) and (f[5] == "r" or f[5] == "h") and (f[6] == "A" or f[6] == "B")
+    end,
+    ZQ = function(f) return #f >= 1 and commaList(f[1], 8, routeKey) end,
 }
 
 -- Whether a QW carries a battleground that popped, was joined or declined (its own gap QWP: it goes at once).

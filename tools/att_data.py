@@ -211,6 +211,11 @@ for _, k in ipairs({ "inst", "q", "e", "i", "n", "o", "objective", "m", "cl", "p
 end
 env.header = function(_, id, t) return node("header", id, t) end
 env.ALLIANCE_ONLY, env.HORDE_ONLY = "A", "H"
+-- symbolic links: a header names itself with symselector = SymSelector.CLASSIC_PVP_ALLIANCE; a vendor's
+-- sym = { SymSelector.select("CLASSIC_PVP_ALLIANCE"), { "pop" }, ... } takes its list from there
+-- (resolved by S.resolveSyms once every file ran)
+env.SymSelector = setmetatable({ select = function(name) return { "select", "symselector", name } end },
+                               { __index = function(_, k) if type(k) == "string" then return "SYMSELECTOR:" .. k end end })
 env.root = function(r, t) rec[#rec + 1] = { root = NAMED[r] or "?", t = t } end
 -- maproot(MAP.KALIMDOR, MAP.TANARIS, {...}); maproot(MAP.ZEPHRAS_ISLE, {...}) names the map only once
 env.maproot = function(parent, map, t)
@@ -411,9 +416,25 @@ local function headerName(id)
     if plain(id) and id._kind == nil then return id.readable or (plain(id.text) and id.text.en) or "?" end
     return nil
 end
+-- minReputation = { 2747, REVERED } or { 510, 9000 } (reputation points above neutral): { faction id,
+-- standing 0 hated .. 7 exalted }; nil where the faction is a constant the data does not define
+local STANDING = { HATED = 0, HOSTILE = 1, UNFRIENDLY = 2, NEUTRAL = 3, FRIENDLY = 4, HONORED = 5, REVERED = 6, EXALTED = 7 }
+local function repOf(v)
+    if not plain(v) or type(v[1]) ~= "number" then return nil end
+    local s = v[2]
+    if type(s) == "number" then
+        local st = 0
+        for i, need in ipairs({ -6000, -3000, 0, 3000, 9000, 21000, 42000 }) do if s >= need then st = i end end
+        return { v[1], st }
+    end
+    s = STANDING[NAMED[s] or ""]
+    return s and { v[1], s } or nil
+end
 
 local OUT
 local function emit(list, r) local l = OUT[list]; l[#l + 1] = r end
+-- symbolic links: the headers that name themselves (symselector) and the things whose list is a sym
+local SELECTORS, PENDING = {}, {}
 
 local function walk(v, ctx, depth)
     if depth > 80 or not plain(v) or v._skip then return end
@@ -564,8 +585,10 @@ local function walk(v, ctx, depth)
         emit("items", { id = id, file = ctx.file, root = ctx.root, zone = ctx.zone, inst = ctx.inst, hdr = ctx.hdr,
                         quest = ctx.quest, npc = ctx.npc, npcKind = ctx.npcKind, enc = ctx.enc, obj = ctx.obj, prof = ctx.prof,
                         races = c.races, crs = crs, pts = points(t), cost = costOf(t.cost), maps = maps,
-                        provObjs = provObjs })
+                        provObjs = provObjs, rep = repOf(t.minReputation) })
     end
+    if type(t.symselector) == "string" and SELECTORS[t.symselector] == nil then SELECTORS[t.symselector] = v end
+    if plain(t.sym) then PENDING[#PENDING + 1] = { sym = t.sym, ctx = c } end
     walk(t.groups, c, depth + 1)
     for _, x in ipairs(t) do walk(x, c, depth + 1) end
 end
@@ -584,6 +607,89 @@ function S.run(src, name, out)
     for _, r in ipairs(rec) do walk(r.t, { file = name, root = r.root }, 0) end
     if not ok then return tostring(e) end
     return nil
+end
+-- Resolves the symbolic links (sym) once every file ran: the commands a sym list names, in order, on a list
+-- of results; what is left is walked as the children of the thing that has the sym (a vendor sells it):
+--   { "select", "symselector", NAME } (SymSelector.select) the header that names itself NAME;
+--   { "pop" } the results' children instead of the results; { "find", field, value } the results and their
+--   descendants that match; { "exclude", field, values... } drops the results that match.
+-- Fields: headerID (a header n(WEAPONS, ...)), itemID, f (an item's slot filter: NECK_F, FINGER_F, TRINKET_F,
+-- CLOAK_F by its inventoryType in the item export, itemdb[item]). Any other command or field ("select" by item or NPC
+-- id, "sub", "isnt") drops the whole sym: nothing rather than a list not meant. Returns the number resolved
+-- and the number dropped.
+local SLOT_FILTER = { NECK_F = 2, FINGER_F = 11, TRINKET_F = 12, CLOAK_F = 16 }
+local function children(v)
+    local out, t = {}, v._kind and v._t or v
+    for _, x in ipairs(t) do out[#out + 1] = x end
+    if plain(t.groups) then for _, x in ipairs(t.groups) do out[#out + 1] = x end end
+    return out
+end
+function S.resolveSyms(out, itemdb)
+    OUT = out
+    local function matches(v, field, value)
+        if not plain(v) or not v._kind then return false end
+        if field == "headerID" then return v._kind == "n" and v._id == value end
+        if field == "itemID" then return v._kind == "i" and v._id == value end
+        if field == "f" then
+            if v._kind ~= "i" then return false end
+            if v._t.f ~= nil then return v._t.f == value end
+            local slot = SLOT_FILTER[NAMED[value] or ""]
+            if not slot or not itemdb then error("filter") end
+            local row = itemdb[v._id]
+            return type(row) == "table" and row.inventoryType == slot
+        end
+        error("field")
+    end
+    local function run(sym)
+        local res = {}
+        for _, cmd in ipairs(sym) do
+            if not plain(cmd) then return nil end
+            local op = cmd[1]
+            if op == "select" and cmd[2] == "symselector" then
+                local sel = SELECTORS["SYMSELECTOR:" .. tostring(cmd[3])]
+                res = { sel }
+                if not sel then return nil end
+            elseif op == "pop" then
+                local nxt = {}
+                for _, v in ipairs(res) do for _, x in ipairs(children(v)) do nxt[#nxt + 1] = x end end
+                res = nxt
+            elseif op == "find" then
+                local nxt = {}
+                local function look(v, d)
+                    if d > 20 or not plain(v) then return end
+                    if matches(v, cmd[2], cmd[3]) then nxt[#nxt + 1] = v; return end
+                    for _, x in ipairs(children(v)) do look(x, d + 1) end
+                end
+                for _, v in ipairs(res) do look(v, 0) end
+                res = nxt
+            elseif op == "exclude" then
+                local nxt = {}
+                for _, v in ipairs(res) do
+                    local hit = false
+                    for i = 3, #cmd do if matches(v, cmd[2], cmd[i]) then hit = true end end
+                    if not hit then nxt[#nxt + 1] = v end
+                end
+                res = nxt
+            else
+                return nil
+            end
+        end
+        return res
+    end
+    local done, dropped = 0, 0
+    -- the things a resolved list brings with it may have a sym of their own: not followed
+    local n = #PENDING
+    for k = 1, n do
+        local p = PENDING[k]
+        local ok, res = pcall(run, p.sym)
+        if ok and res then
+            done = done + 1
+            for _, v in ipairs(res) do walk(v, p.ctx, 1) end
+        else
+            dropped = dropped + 1
+        end
+    end
+    return done, dropped
 end
 -- the globals go (the locals above keep what the reader itself needs)
 for _, k in ipairs({ "os", "io", "require", "package", "debug", "dofile", "loadfile", "load", "loadstring",
@@ -838,17 +944,26 @@ def instance_map_id(maps, area, names, uimap_instance, area_instance):
     return None
 
 
-def read_itemdb(base, lua_S=None):
-    """{item id: scan-like dict} from ATT's export of the Forever client's item table: name, q
-    (quality), ilvl, min (required level), classID, subclassID, equipLoc, bind, classes (mask, 0 all),
-    skill (required skill line). Missing fields are the client's defaults (0)."""
+def itemdb_table(base, lua_S=None):
+    """ATT's item export as the sandbox's Lua table ({id: {inventoryType=..., ...}}), None without the file."""
     path = os.path.join(base, '.config', 'exports', 'ItemDB.lua')
     if not os.path.exists(path):
-        return {}
+        return None
     if lua_S is None:
         lua_S = sandbox()[1]
     with open(path, encoding='utf-8-sig') as fh:
-        db = lua_S.itemdb(fh.read())
+        return lua_S.itemdb(fh.read())
+
+
+def read_itemdb(base, lua_S=None, db=None):
+    """{item id: scan-like dict} from ATT's export of the Forever client's item table: name, q
+    (quality), ilvl, min (required level), classID, subclassID, equipLoc, bind, classes (mask, 0 all),
+    skill (required skill line). Missing fields are the client's defaults (0). db: the export as the
+    sandbox read it (itemdb_table()), so load() runs it once."""
+    if db is None:
+        db = itemdb_table(base, lua_S)
+    if db is None:
+        return {}
     out = {}
     for iid, row in db.items():
         g = lambda k: row[k]  # noqa: E731
@@ -896,6 +1011,8 @@ def load(base=ATT_CACHE, items=True, wago=None, dirs=DATA_DIRS):
      'crafted': [(item, profession key)], 'items': {id: item dict (read_itemdb)}, 'uimap_instance': {},
      'item_names': {id: English name from the comments}, 'npc_names': {id: name}, 'object_names': {id: name}
      (game objects: a quest from a wanted poster), both from the comments,
+     'item_rep': {item: (faction id, standing 0 hated .. 7 exalted)} of an item's minReputation (a numeric
+     faction only; the first listing counts), 'syms': (symbolic links resolved, dropped) (S.resolveSyms),
      'flights': {flight path id: {'place' (the comment's "Thelsamar, Loch Modan"), 'npc', 'name' (of the
                  flight master), 'points', 'faction' ('A', 'H' or '' for both), 'file', 'old'}}}
 
@@ -926,6 +1043,9 @@ def load(base=ATT_CACHE, items=True, wago=None, dirs=DATA_DIRS):
         if err:
             errors[rel] = err
         files.append(rel)
+    # the symbolic links (a vendor's sym list from a header elsewhere, SymSelector) once every file ran
+    itemdb = itemdb_table(base, S)
+    sym_done, sym_dropped = S.resolveSyms(raw, itemdb)
     raw = _py(raw)
     old = lambda f: (f or '').startswith('zzOLD/')  # noqa: E731
     wago_dirs = (wago, os.path.join(base, ".config", ".wago"))
@@ -1042,9 +1162,13 @@ def load(base=ATT_CACHE, items=True, wago=None, dirs=DATA_DIRS):
     gathered = {}      # item -> {'skill': key, 'maps': [uiMapID]} herbs, ore, gems, leather, fish
     sold_cost = {}      # (item, vendor) -> copper or 'x' (another currency or items), where the data names it
     drop_points = {}   # item -> where the data says it drops
+    item_rep = {}      # item -> (faction id, standing 0 hated .. 7 exalted) of its minReputation
     for r in raw['items'] or []:
         item = int(r['id'])
         o = old(r.get('file'))
+        rep = r.get('rep')
+        if isinstance(rep, list) and len(rep) == 2 and _int(rep[0]) and _int(rep[1]) is not None:
+            item_rep.setdefault(item, (int(rep[0]), int(rep[1])))
         quest, npc, kind = _int(r.get('quest')), _int(r.get('npc')), r.get('npcKind')
         inst, zone, root, hdr = _int(r.get('inst')), _int(r.get('zone')), r.get('root'), r.get('hdr')
         if quest is not None:
@@ -1128,7 +1252,8 @@ def load(base=ATT_CACHE, items=True, wago=None, dirs=DATA_DIRS):
     db = {'commit': commit_of(base), 'files': files, 'errors': errors, 'maps': _py(S.mapNames()),
           'instances': instances, 'quests': quests, 'npcs': npcs, 'drops': drops, 'zone_drops': zone_drops,
           'encounters': encounters, 'sold': sold, 'sold_cost': sold_cost, 'gathered': gathered, 'world': sorted(set(world)), 'pvp': sorted(set(pvp)), 'crafted': sorted(set(crafted)),
-          'items': read_itemdb(base, S) if items else {}, 'uimap_instance': uimap_instance,
+          'items': read_itemdb(base, S, itemdb) if items else {}, 'uimap_instance': uimap_instance,
+          'syms': (int(sym_done), int(sym_dropped)), 'item_rep': item_rep,
           'item_names': {i: v[0] for (k, i), v in names.items() if k == 'i'}, 'flights': flights,
           'npc_names': {i: v[0] for (k, i), v in names.items() if k == 'n'},
           'object_names': {i: v[0] for (k, i), v in names.items() if k == 'o'}}
@@ -1225,4 +1350,5 @@ def empty_db():
     """The neutral form without any data (tests, or a build without a download)."""
     return {'commit': None, 'files': [], 'errors': {}, 'maps': {}, 'instances': {}, 'quests': {}, 'npcs': {}, 'encounters': {},
             'drops': [], 'zone_drops': [], 'sold': [], 'sold_cost': {}, 'gathered': {}, 'world': [], 'pvp': [], 'crafted': [], 'items': {},
-            'uimap_instance': {}, 'item_names': {}, 'flights': {}, 'npc_names': {}, 'object_names': {}}
+            'uimap_instance': {}, 'item_names': {}, 'flights': {}, 'npc_names': {}, 'object_names': {},
+            'syms': (0, 0), 'item_rep': {}}

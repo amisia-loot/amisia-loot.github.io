@@ -2825,6 +2825,9 @@ local function show(entry)
     if entry.why == "wish" then
         f.title:SetText(L["Wunsch droppt!"])
         f.title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    elseif entry.why == "plan" then
+        f.title:SetText(L["In deinem Plan"])
+        f.title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
     else
         f.title:SetText(L["Upgrade für dich"])
         f.title:SetTextColor(0.31, 0.82, 0.42)
@@ -2840,7 +2843,7 @@ local function show(entry)
     f.item:SetText(("|c%s%s|r%s"):format(QUALITY[q] or QUALITY[4], itemName(entry.id, entry.link or link), extra))
     f.source:SetText(entry.src or "")
     f:Show()
-    if entry.why == "wish" and ns.Get("bis.toastSound") and type(PlaySound) == "function" and SOUNDKIT and SOUNDKIT.RAID_WARNING then   -- l10n-ok: setting key
+    if (entry.why == "wish" or entry.why == "plan") and ns.Get("bis.toastSound") and type(PlaySound) == "function" and SOUNDKIT and SOUNDKIT.RAID_WARNING then   -- l10n-ok: setting key
         pcall(PlaySound, SOUNDKIT.RAID_WARNING)
     end
     local my = token
@@ -2853,7 +2856,7 @@ showNext = function()
     if entry then show(entry) end
 end
 
--- Shows a toast for an item: why "wish" or "upgrade", the link (for the name and the shift-click)
+-- Shows a toast for an item: why "wish", "plan" (an own pick of the planner) or "upgrade", the link (for the name and the shift-click)
 -- and where it was seen. One at a time; at most three at once, the oldest waiting one goes.
 function ns.BisToast(id, why, link, src)
     id = tonumber(id) or ns.ItemID(id)
@@ -2893,8 +2896,31 @@ local function inPvP()
     return kind == "pvp" or kind == "arena"
 end
 
--- One item seen dropping: a toast when it is a wish, else when it is an upgrade (bis.toastUpgrade);
--- never for an owned item, never twice in two minutes, never in battlegrounds and arenas.
+-- Whether an item is an own pick of the planner the own character uses (spec in use, fits its row
+-- and the weapon plan). Only the stored picks of the spec are looked at; the fit only on a match.
+local function planned(c, id)
+    if type(c.pick) ~= "table" then return false end
+    local spec = ns.BisSpec()
+    local stored = spec and c.pick[spec]
+    if type(stored) ~= "table" then return false end
+    local hit
+    for _, pid in pairs(stored) do
+        if pid == id then hit = true break end
+    end
+    if not hit or not Gear.Available() then return false end
+    local _, class = UnitClass("player")
+    local used = ownPicks(c, { class = class, spec = spec, plan = c.plan or "auto",
+        level = math.max(1, math.min(tonumber(UnitLevel("player")) or 1, Gear.Cap())) })
+    for _, pid in pairs(used or {}) do
+        if pid == id then return true end
+    end
+    return false
+end
+
+-- One item seen dropping: a toast when it is a wish, else when it is an own pick of the planner
+-- ("plan", with the wish's sound, without bis.toastUpgrade), else when it is an upgrade
+-- (bis.toastUpgrade); never for an owned item, never twice in two minutes, never in battlegrounds
+-- and arenas.
 local function consider(link, src)
     link = ns.Plain(link)
     local id = ns.ItemID(link)
@@ -2906,6 +2932,8 @@ local function consider(link, src)
     local why
     if c and c.wish[id] then
         why = "wish"
+    elseif c and planned(c, id) then
+        why = "plan"
     elseif ns.Get("bis.toastUpgrade") and Gear.Available() then   -- l10n-ok: setting key
         local u = ns.UpgradeOf(link)
         if u and u.up then why = "upgrade" end

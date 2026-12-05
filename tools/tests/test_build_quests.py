@@ -146,3 +146,27 @@ def test_the_licence_names_every_file_from_allthethings():
     assert 'Data/ProfessionData.lua' in users and 'Data/QuestData.lua' in users
     missing = [n for n in users if n not in head]
     assert not missing, f'not named in LICENSES/AllTheThings-MIT.txt: {missing}'
+
+
+# ---------------------------------------------------------------- QuestieDB's required levels (D-198)
+def test_questie_required_levels_before_the_data():
+    data = {'quests': {1: {'minLevel': 0}, 2: {'minLevel': 22}, 3: {'minLevel': 10}, 4: {'minLevel': 7}}}
+    filled, changed = bq.apply_questie(data, {1: (30, 25), 2: (28, 25), 3: (12, 10), 4: (9, 0), 99: (5, 1)})
+    assert [data['quests'][i]['minLevel'] for i in (1, 2, 3, 4)] == [25, 25, 10, 7]
+    assert filled == [(1, 0, 25)] and changed == [(2, 22, 25)] and 99 not in data['quests']
+
+
+def test_the_build_takes_questie_levels_and_names_it(tmp_path):
+    import json
+    fixture = os.path.join(HERE, 'fixtures', 'questiedb')
+    js, out = tmp_path / 'q.json', str(tmp_path / 'Q.lua')
+    js.write_text(json.dumps({'source': 'hand-made', 'quests': {'4711': {'name': 'Die Fackel', 'minLevel': 20}}}),
+                  encoding='utf-8')
+    bq.main(['--json', str(js), '--out', out])
+    assert 'QuestieDB' not in open(out, encoding='utf-8').read(), 'none with --json by default'
+    bq.main(['--json', str(js), '--questie', fixture, '--out', out])
+    text = open(out, encoding='utf-8').read()
+    head, body = text.split('local _, ns', 1)
+    assert 'QuestieDB' in head and 'GPL-3.0' in head and 'LICENSES/THIRD-PARTY.md' in head
+    assert 'questie' not in body.lower()
+    assert fields(lua_load(text), 4711)[2] == '25'

@@ -207,6 +207,12 @@ ns.MIGRATIONS = {
         local s = type(db.settings) == "table" and db.settings
         if s then s.layer, s.layerWindow, s.layerChip, s.layerBar = nil, nil, nil, nil end
     end,
+    -- 12 (F-267, D-200): the departure times keep AmisiaDB.transports; a value of another form there goes
+    -- (Gear/TransportTimes.lua checks the rest when it loads)
+    function(db)
+        local t = db.transports
+        if t ~= nil and (type(t) ~= "table" or (t.v ~= nil and t.v ~= 1)) then db.transports = nil end
+    end,
 }
 
 local newer   -- the schema of a file a newer Amisia saved, for the one chat line

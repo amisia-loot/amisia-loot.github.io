@@ -1175,6 +1175,13 @@ ns.RegisterSettings{ key = "map", label = L["Karte und Wegpunkt"], order = 48, g
       tip = L["Die Weltkarte zeigt die Flugmeister deiner Fraktion und die neutralen."] },
     { key = "map.transports", type = "toggle", label = L["Zeppeline und Schiffe auf der Karte"], default = false,
       tip = L["Die Weltkarte zeigt, wo Zeppeline und Schiffe ablegen und wohin sie fahren."] },
+    -- the departure times (F-267, D-200, Gear/TransportTimes.lua, Gear/TransportWindow.lua)
+    { key = "map.transportTimes", type = "toggle", label = L["Abfahrtszeiten messen und zeigen"], default = true,
+      tip = L["Amisia misst, wann Zeppeline und Schiffe ablegen, wenn du mitfährst und stillstehst, und zeigt die Zeiten im Fenster am Anleger und im Tooltip ihrer Pins auf der Karte."] },
+    { key = "map.transportWindow", type = "toggle", label = L["Fenster an Anlegern"], default = true,
+      tip = L["Ein kleines Fenster am Zeppelinturm oder Anleger zeigt je Ziel, wann das Schiff ankommt oder ablegt. Rechtsklick: Abfahrt von Hand melden oder ausblenden."] },
+    { key = "map.transportShare", type = "toggle", label = L["Abfahrtszeiten in der Gilde teilen"], default = true,
+      tip = L["Eigene Messungen gehen an die Gilde; fehlt dir eine Zeit, fragt Amisia einmal die Gilde. Nur selbst Gemessenes wird gesendet."] },
     { key = "map.pinScale", type = "slider", label = L["Pin-Größe (%)"], default = 100, min = 60, max = 160, step = 10, expert = true, tip = L["Größe der Pins auf der Karte in Prozent."] },
     -- the target window (F-203): every target, or only where the client's guide cannot carry it
     { key = "map.arrow", type = "choice", label = L["Zielfenster mit Kompass"], default = "on",

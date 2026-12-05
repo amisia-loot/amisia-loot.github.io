@@ -499,12 +499,19 @@ T.DPICK = {
 -- The journal's detail parts (D-72, Pages/Dungeons.lua and RaidJournal.lua): the run in the header's
 -- line (RUN: "1/4" TEXT_W wide, then the bar BAR_W x BAR_H), the instance map (MAP: the floor row
 -- BAR_H high with its arrows ARROW square, the map under it GAP lower, zoom 1 to ZOOM_MAX by WHEEL a
--- notch, the player's arrow PIN square), the keys (ACCESS: rows ROW_H with the item's icon ICON
--- square, steps indented STEP_X, the state right STATE_W wide)
+-- notch, the player's arrow PIN square), the keys (ACCESS, F-266: rows ROW_H high with three lines of text at LINE_Y; a
+-- key's icon ICON square, its text from TEXT_X; a step's mark STEP_ICON square at STEP_X, its text right of it;
+-- the step's buttons Wegpunkt and Weltkarte BTN square at the right, BTN_GAP apart; the plaques BADGE_H high with
+-- BADGE_PAD inside: green HAVE (T.DTABLE's NEW_BG/NEW_EDGE), red MISS (MISS_BG/MISS_EDGE), gold for "NÖTIG"
+-- (T.DTABLE's DAY_*), grey OPT for "OPTIONAL"; "Erledigt" in HAVE, "Nächster Schritt" in NEXT)
 T.DPART = {
     RUN = { W = 124, H = 14, TEXT_W = 40, BAR_W = 80, BAR_H = 6 },
     MAP = { BAR_H = 22, ARROW = 18, LABEL_W = 260, GAP = 4, ZOOM_MAX = 6, WHEEL = 1.25, PIN = 16, HINT_W = 220 },
-    ACCESS = { ROW_H = 22, ICON = 16, TEXT_X = 24, STEP_X = 24, STATE_W = 110 },
+    ACCESS = { ROW_H = 46, ICON = 32, STEP_ICON = 16, TEXT_X = 40, STEP_X = 26, BTN = 20, BTN_GAP = 4, BADGE_H = 15,
+        BADGE_PAD = 5, LINE_Y = { -4, -18, -31 }, HAVE = { 0.31, 0.82, 0.42 }, MISS = { 1, 0.4, 0.4 }, NEXT = { 1, 0.82, 0 },
+        MISS_BG = { 0.30, 0.06, 0.06, 0.95 }, MISS_EDGE = { 1, 0.4, 0.4, 0.8 }, OPT_BG = { 0.15, 0.15, 0.15, 0.95 },
+        OPT_EDGE = { 0.6, 0.6, 0.6, 0.7 }, OPT_TEXT = { 0.75, 0.75, 0.75 },
+        ARROW = "Interface\\Minimap\\MiniMap-QuestArrow", MAP = "Interface\\WorldMap\\UI-World-Icon", DIAMOND = "QuestNormal" },
     -- the part Zeiten (F-166): rows ROW_H high, four cells at X with widths W (the first from TEXT_X)
     TIMES = { ROW_H = 22, X = { 4, 220, 330, 440 }, W = { 210, 104, 104, 130 } },
     -- the part Notiz (F-212): the note's field EDIT_H high, under it the count and "Notiz leeren" (BAR_H),
@@ -587,6 +594,12 @@ T.QUESTITEMS = { W = 460, PAD = 12, TOP = 30, HEAD_H = 24, LIST_GAP = 6, ROWS = 
 -- compact switch, each BTN square, BTN_GAP apart.
 T.TARGETWIN = { W = 250, H = 84, COMPACT_W = 190, SHADE = 0.78, RING = 64, ARROW = 36, PAD = 10, GAP = 10,
     TOP = 8, LINE_GAP = 2, ETA_GAP = 6, BTN = 16, BTN_GAP = 2 }
+-- The window "Abfahrten" at a dock (F-267, Gear/TransportWindow.lua, AmisiaTransportTimer), the target window's
+-- kind: W wide on a dark ground (SHADE) with a gold edge; the place's name TOP under the top, PAD from the
+-- edges; under it GAP lower one row per destination ROW_H high (the name left, the time right, TIME_W wide);
+-- under the rows NOTE_GAP lower the grey line where the times come from, NOTE_H high (two lines at most).
+T.TRANSPORT = { W = 250, SHADE = 0.78, PAD = 10, TOP = 8, HEAD_H = 14, GAP = 4, ROW_H = 16, TIME_W = 86,
+    NOTE_GAP = 4, NOTE_H = 24 }
 
 -- The light over the map pin (F-206, Gear/MapBeacon.lua, AmisiaBeacon): at the size of reference a column BEAM_H
 -- high, its bright core BEAM_W and its soft glow GLOW_W wide (GLOW_ALPHA), in COLOR and added to the world behind it; the ring at its

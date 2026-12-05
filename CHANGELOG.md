@@ -5,6 +5,45 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(gear): drop alert for items in your gear plan (F-042)
+
+    An item you picked in the gear planner for your current spec now raises its own alert "In your plan" with
+    the wishlist sound when it drops, even if it is no upgrade or upgrade alerts are off; items you already have
+    stay silent.
+
+- fix(prof): own cooldowns of deleted or long-gone characters age out (F-232)
+
+    Each own character's cooldown entry now remembers its character and when it was last read. A new character
+    under an old name starts fresh, and an entry not read for 30 days whose cooldowns are all ready is removed on
+    load, so it no longer shows as ready at login or hides that name in the guild list. The cap of 50 keeps the
+    characters seen most recently.
+
+- fix(data): Barkskin Burrow goods ask for their standing, Alliance rank weapons count as PvP (F-132)
+
+    The Barkskin Burrow quartermaster's goods now show the standing they need. Captain O'Neal's honour weapons
+    count as PvP rewards, so the PvP filter hides them like the armour.
+
+- fix(data): quest levels and required levels from QuestieDB (F-048)
+
+    The quest list and the dungeon quests now take the quest level and the required level from QuestieDB where
+    Amisia had none or where AllTheThings' value differed; a level the game itself showed still wins.
+
+- feat(dungeons): access steps with quest givers, places, waypoint and world map (F-266)
+
+    The Access tab now shows each key with what it opens, whether one of the group is enough or everyone needs it,
+    and whether you have it, then every step to get it for your faction: quest givers or places with zone and
+    coordinates, one line of what to do, ticks from your quest log and bags, and two buttons that set a waypoint or
+    open the world map there. Scholomance, Stratholme, Dire Maul, Gnomeregan, Zul'Farrak, the Scarlet Monastery and
+    Upper Blackrock Spire now have steps too, including the forging at the lava lake in Un'Goro Crater.
+
+- feat(map): departure times of the zeppelins and ships (F-267)
+
+    At a zeppelin tower or ship dock a small window "Departures" now shows per destination when the ship arrives
+    or, while it lies at the dock, when it leaves (green); the tooltip of a dock's pin on the world map shows the
+    same and counts down. Amisia learns the times when you ride along standing still (one full round measures a
+    route), when you report "Leaves now" in the window's right-click menu, or from a guild member who measured
+    them. /amisia departures lists your faction's routes. Three switches under Settings, Map and waypoint.
+
 ## [v2.126.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.126.0) (2026-12-04)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.125.3...v2.126.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

@@ -269,6 +269,15 @@ def client_reputation(wago_dir):
     return out
 
 
+def item_reputation(client, att_rep):
+    """{item id: (faction id, standing)}: the client's ItemSparse (client_reputation) where it names a
+    faction, else AllTheThings' minReputation of the item (att_data.load()['item_rep']): ItemSparse leaves
+    some reputation goods at MinFactionID 0 (the Barkskin Burrow quartermaster's, 274417 and others)."""
+    out = dict(att_rep or {})
+    out.update(client or {})
+    return out
+
+
 def client_named_ids(wago_dir):
     """The item ids the client names at all: its tables ItemSparse and Item together; None without
     ItemSparse. Item has ids ItemSparse lacks: items the server alone describes, and only once it
@@ -483,7 +492,8 @@ def is_pvp_vendor(title, name=None):
     title = str(title or '')
     # the battleground supply officers (Silverwing, Arathor, Frostwolf...) sell for reputation with the
     # battleground: PvP as well (user 2026-11-20)
-    return ('Quartermaster' in title and ('Armor' in title or 'Accessories' in title) or 'Legacy' in title
+    return ('Quartermaster' in title and ('Armor' in title or 'Accessories' in title or 'Weapons' in title)
+            or 'Legacy' in title
             or 'Supply Officer' in title or (name is not None and str(name) in PVP_VENDOR_NAMES))
 
 
@@ -1846,8 +1856,9 @@ def write_lua(out, src, keep, zone_rows, info, missing=(), old_stats=None):
         '-- level its quest can be taken (quest-only items) or the profession skill / 5. Class mask 0 means every',
         '-- class (bits as in S.Q); speed 0 for non-weapons.',
         '-- RP: [itemID] = faction id * 10 + the standing it asks for (0 hated .. 7 exalted), from the client\'s',
-        '-- ItemSparse (MinFactionID, MinReputation). QT: [questID] = the quest type the addon learned from the quest',
-        '-- log (G group or elite, D dungeon, R raid, P PvP; tools/quest_tag_archive.json), for the quests of S.',
+        '-- ItemSparse (MinFactionID, MinReputation), else AllTheThings\' minReputation. QT: [questID] = the quest',
+        '-- type the addon learned from the quest log (G group or elite, D dungeon, R raid, P PvP;',
+        '-- tools/quest_tag_archive.json), for the quests of S.',
         '-- N, IC: [itemID] = the name (as the German client showed it) and the icon file id the scan saw, only for',
         '-- the items the client\'s own item table lacks: the server alone describes those and may no longer do so.',
         'ns.GEAR = {',
@@ -2074,7 +2085,7 @@ def main(argv=None):
     for site, took in web_took.items():
         if took:
             sources.append(web_sources.credit(site))
-    rep = client_reputation(args.wago)
+    rep = item_reputation(client_reputation(args.wago), att.get('item_rep'))
     # a build into another file keeps its own copy of the quest type archive beside it (a test's trial build
     # with the synced SavedVariables once wrote their new quest types into tools/quest_tag_archive.json on every
     # check, and the release refused the changed tree, 2026-11-16)

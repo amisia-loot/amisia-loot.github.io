@@ -1,48 +1,167 @@
 {
-  "_comment": "Key and attunement items of the dungeons and raids of tools/forever_dungeons.json, kept by hand; tools/build_dungeons.py writes them as keys = { ... } into Amisia/Data/DungeonData.lua. Per dungeon key a list of items: item (item id), name (English, as ItemSparse names it; checked by the tests, not written), need (required: no entry or no boss without it; optional: a shortcut, a wing, an extra boss), why (door: opens the dungeon or its door; part: opens a part or wing; summon: summons a boss; attune: attunement to enter; boss: needed for a boss), quests (the quest ids that lead to the item, in order, only where the repo's quest data has them with that title; questsA/questsH where the factions differ), src (see sources), note (what it does). Dungeons without a key are left out; the Forever-only dungeons get a key only where the client or quest data shows one clearly.",
-  "checked": "2026-11-08",
-  "sources": {
-    "classic": "The key's role as the Classic game has it (which door, wing or boss), checked by hand; the item id and its English name are the client's own (ItemSparse 1.60.1.70862). Whether Forever changed the role is not verified in game.",
-    "att:wing": "AllTheThings (MIT), Scarlet Monastery (instance 316): the headers of the Armory and the Cathedral cost The Scarlet Key (cost i 7146), and the Library's treasure Doan's Strongbox (object 103821, \"Found in the chest after killing Arcanist Doan.\") holds it; the item id and its English name are the client's own (ItemSparse 1.60.1.70888). required: the wing's door needs it (F-174, D-106); whether a lockpick opens it too is not in the data.",
-    "classic+quests": "As classic; the quests are the chain of Amisia/Data/DungeonQuestData.lua (ids, titles and pre-quests as that file has them), whose last quest rewards the item there."
-  },
-  "dungeons": {
-    "gnomer": [
-      {"item": 6893, "name": "Workshop Key", "need": "optional", "why": "door", "quests": [], "src": "classic", "note": "opens the back door (the workshop entrance)"}
+ "_comment": "Key and attunement items of the dungeons and raids of tools/forever_dungeons.json, kept by hand; tools/build_dungeons.py writes them as keys = { ... } into Amisia/Data/DungeonData.lua (F-266, D-199). Per dungeon key a list of items: item (item id), name (English, as ItemSparse names it; checked by the tests, not written), need (required: no entry or no boss without it; optional: a shortcut, a wing, an extra boss), why (door: opens the dungeon or its door; part: opens a part or wing; summon: summons a boss; attune: attunement to enter; boss: needed for a boss), opens (the text key of the line \"Opens ...\", Amisia_Dungeons/Gear/AccessText.lua), one (true: one of the group having it will do; without the field false for why attune, else true), steps (the way to the item, for both factions) or stepsA + stepsH (one per faction), src (see sources), note (what it does). A step: kind quest or action; quest (a quest id, or a list: one of them will do; kind quest only); title (text key, kind action only); desc (text key of the one line what to do, every step); npc / object (QuestieDB id that gives the place: an action's, or a quest's giver over QuestieDB's own); item (the item the step brings: done once it is in the bags); inside (the place lies in this dungeon: its entrance); map, x, y (uiMapID, 0-100: by hand only, measured in the game, with src naming an ingame:YYYY-MM-DD source). Givers, places and the chain's order come from QuestieDB (tools/questie_data.py places()) when build_dungeons.py runs with --wago. Dungeons without a key are left out; the Forever-only dungeons get a key only where the client or quest data shows one clearly.",
+ "checked": "2026-12-05",
+ "sources": {
+  "classic": "The key's role as the Classic game has it (which door, wing or boss), checked by hand; the item id and its English name are the client's own (ItemSparse 1.60.1.70862). Whether Forever changed the role is not verified in game.",
+  "att:wing": "AllTheThings (MIT), Scarlet Monastery (instance 316): the headers of the Armory and the Cathedral cost The Scarlet Key (cost i 7146), and the Library's treasure Doan's Strongbox (object 103821, \"Found in the chest after killing Arcanist Doan.\") holds it; the item id and its English name are the client's own (ItemSparse 1.60.1.70888). required: the wing's door needs it (F-174, D-106); whether a lockpick opens it too is not in the data.",
+  "classic+questie": "As classic; the steps are QuestieDB's (GPL-3.0, data/Forever, the cache of 2026-11-28, tools/questie_data.py): the quests' chain by their pre-quests, faction by their races, the givers', NPCs' and objects' ids, names and spawns. Steps without a quest (kill a boss, open a chest, forge at a place) name the NPC or object that QuestieDB places; their one-line texts are Amisia's own.",
+  "questie": "QuestieDB's Forever data (GPL-3.0, github.com/Questie/questiedb data/Forever, read only by tools/questie_data.py; D-157, D-199).",
+  "ingame": "Measured by the user in the game (the world map's coordinates); a step's src names the day as ingame:YYYY-MM-DD."
+ },
+ "dungeons": {
+  "gnomer": [
+   {"item": 6893, "name": "Workshop Key", "need": "optional", "why": "door", "opens": "gnomer.door",
+    "steps": [
+     {"kind": "action", "title": "gnomer.bossT", "desc": "gnomer.boss", "npc": 6235, "item": 6893, "inside": "gnomer"}
     ],
-    "smarm": [
-      {"item": 7146, "name": "The Scarlet Key", "need": "required", "why": "door", "quests": [], "src": "att:wing", "note": "opens the door of the Armory (and of the Cathedral); it lies in Doan's Strongbox in the Library after Arcanist Doan"}
+    "src": "classic+questie", "note": "opens the back door (the workshop entrance)"}
+  ],
+  "smarm": [
+   {"item": 7146, "name": "The Scarlet Key", "need": "required", "why": "door", "opens": "sm.armory",
+    "steps": [
+     {"kind": "action", "title": "sm.chestT", "desc": "sm.chest", "object": 103821, "item": 7146, "inside": "smlib"}
     ],
-    "smcath": [
-      {"item": 7146, "name": "The Scarlet Key", "need": "required", "why": "door", "quests": [], "src": "att:wing", "note": "opens the door of the Cathedral (and of the Armory); it lies in Doan's Strongbox in the Library after Arcanist Doan"}
+    "src": "att:wing", "note": "opens the door of the Armory (and of the Cathedral); it lies in Doan's Strongbox in the Library after Arcanist Doan"}
+  ],
+  "smcath": [
+   {"item": 7146, "name": "The Scarlet Key", "need": "required", "why": "door", "opens": "sm.cath",
+    "steps": [
+     {"kind": "action", "title": "sm.chestT", "desc": "sm.chest", "object": 103821, "item": 7146, "inside": "smlib"}
     ],
-    "zf": [
-      {"item": 9240, "name": "Mallet of Zul'Farrak", "need": "optional", "why": "summon", "quests": [], "src": "classic", "note": "summons Gahz'rilla at the gong"}
+    "src": "att:wing", "note": "opens the door of the Cathedral (and of the Armory); it lies in Doan's Strongbox in the Library after Arcanist Doan"}
+  ],
+  "zf": [
+   {"item": 9240, "name": "Mallet of Zul'Farrak", "need": "optional", "why": "summon", "opens": "zf.gong",
+    "steps": [
+     {"kind": "action", "title": "zf.qiagaT", "desc": "zf.qiaga", "npc": 7996, "item": 9241},
+     {"kind": "action", "title": "zf.altarT", "desc": "zf.altar", "item": 9240}
     ],
-    "mara": [
-      {"item": 17191, "name": "Scepter of Celebras", "need": "optional", "why": "part", "quests": [7044, 7046], "src": "classic+quests", "note": "opens the portal to the inner part"}
+    "src": "classic+questie", "note": "summons Gahz'rilla at the gong"}
+  ],
+  "mara": [
+   {"item": 17191, "name": "Scepter of Celebras", "need": "optional", "why": "part", "opens": "mara.portal",
+    "steps": [
+     {"kind": "quest", "quest": 7044, "desc": "mara.legends"},
+     {"kind": "quest", "quest": 7046, "desc": "mara.scepter", "inside": "mara"}
     ],
-    "brd": [
-      {"item": 11000, "name": "Shadowforge Key", "need": "optional", "why": "part", "quests": [3801, 3802], "src": "classic+quests", "note": "opens the Shadowforge doors"},
-      {"item": 11140, "name": "Prison Cell Key", "need": "optional", "why": "part", "quests": [], "src": "classic", "note": "opens the prison cells"}
+    "src": "classic+questie", "note": "opens the portal to the inner part"}
+  ],
+  "brd": [
+   {"item": 11000, "name": "Shadowforge Key", "need": "optional", "why": "part", "opens": "brd.forge",
+    "steps": [
+     {"kind": "quest", "quest": 3801, "desc": "brd.legacy1"},
+     {"kind": "quest", "quest": 3802, "desc": "brd.legacy2"}
     ],
-    "dire": [
-      {"item": 18249, "name": "Crescent Key", "need": "required", "why": "part", "quests": [], "src": "classic", "note": "opens the doors of the west and north wings"},
-      {"item": 18266, "name": "Gordok Courtyard Key", "need": "optional", "why": "part", "quests": [], "src": "classic", "note": "opens the courtyard door in the north wing"},
-      {"item": 18268, "name": "Gordok Inner Door Key", "need": "optional", "why": "part", "quests": [], "src": "classic", "note": "opens the inner door in the north wing"}
+    "src": "classic+questie", "note": "opens the Shadowforge doors"},
+   {"item": 11140, "name": "Prison Cell Key", "need": "optional", "why": "part", "opens": "brd.cells",
+    "steps": [
+     {"kind": "action", "title": "brd.gerstahnT", "desc": "brd.gerstahn", "npc": 9018, "item": 11140, "inside": "brd"}
     ],
-    "scholo": [
-      {"item": 13704, "name": "Skeleton Key", "need": "required", "why": "door", "quests": [], "src": "classic", "note": "opens the entrance door"},
-      {"item": 13873, "name": "Viewing Room Key", "need": "optional", "why": "part", "quests": [], "src": "classic", "note": "opens the viewing room"}
+    "src": "classic+questie", "note": "opens the prison cells"}
+  ],
+  "ubrs": [
+   {"item": 12344, "name": "Seal of Ascension", "need": "required", "why": "door", "opens": "ubrs.seal",
+    "steps": [
+     {"kind": "action", "title": "ubrs.unadornedT", "desc": "ubrs.unadorned", "item": 12219, "inside": "lbrs"},
+     {"kind": "quest", "quest": 4742, "desc": "ubrs.seal1", "inside": "lbrs"},
+     {"kind": "quest", "quest": 4743, "desc": "ubrs.seal2", "inside": "lbrs"}
     ],
-    "strat": [
-      {"item": 12382, "name": "Key to the City", "need": "optional", "why": "door", "quests": [], "src": "classic", "note": "opens the service entrance"}
+    "src": "classic+questie", "note": "opens the gate of Upper Blackrock Spire (not verified on Forever)"}
+  ],
+  "dire": [
+   {"item": 18249, "name": "Crescent Key", "need": "required", "why": "part", "opens": "dire.crescent",
+    "steps": [
+     {"kind": "action", "title": "dire.pusillinT", "desc": "dire.pusillin", "npc": 14354, "item": 18249, "inside": "dire"}
     ],
-    "onyxia": [
-      {"item": 16309, "name": "Drakefire Amulet", "need": "required", "why": "attune",
-       "questsA": [4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241, 4242, 4264, 4282, 4322, 6402, 6403, 6501, 6502],
-       "questsH": [4903, 4941, 4974, 6566, 6567, 6568, 6569, 6570, 6582, 6583, 6584, 6585, 6601, 6602],
-       "src": "classic+quests", "note": "lets its bearer enter Onyxia's Lair"}
-    ]
-  }
+    "src": "classic+questie", "note": "opens the doors of the west and north wings"},
+   {"item": 18266, "name": "Gordok Courtyard Key", "need": "optional", "why": "part", "opens": "dire.court",
+    "steps": [
+     {"kind": "action", "title": "dire.fengusT", "desc": "dire.fengus", "object": 179516, "item": 18266, "inside": "dire"}
+    ],
+    "src": "classic+questie", "note": "opens the courtyard door in the north wing"},
+   {"item": 18268, "name": "Gordok Inner Door Key", "need": "optional", "why": "part", "opens": "dire.inner",
+    "steps": [
+     {"kind": "action", "title": "dire.moldarT", "desc": "dire.moldar", "npc": 14326, "item": 18268, "inside": "dire"}
+    ],
+    "src": "classic+questie", "note": "opens the inner door in the north wing"}
+  ],
+  "scholo": [
+   {"item": 13704, "name": "Skeleton Key", "need": "required", "why": "door", "opens": "scholo.door",
+    "stepsA": [
+     {"kind": "quest", "quest": [5066, 5090, 5091], "desc": "scholo.callA"},
+     {"kind": "quest", "quest": 5092, "desc": "scholo.clear"},
+     {"kind": "quest", "quest": 5097, "desc": "scholo.watch"},
+     {"kind": "quest", "quest": 5533, "desc": "scholo.scholo"},
+     {"kind": "quest", "quest": 5537, "desc": "scholo.fragments"},
+     {"kind": "quest", "quest": 5538, "desc": "scholo.mold"},
+     {"kind": "quest", "quest": 5801, "desc": "scholo.plume"},
+     {"kind": "action", "title": "scholo.forgeT", "desc": "scholo.forge", "object": 4004, "item": 14645},
+     {"kind": "quest", "quest": 5803, "desc": "scholo.scarab"},
+     {"kind": "quest", "quest": 5505, "desc": "scholo.key"}
+    ],
+    "stepsH": [
+     {"kind": "quest", "quest": [5093, 5094, 5095], "desc": "scholo.callH"},
+     {"kind": "quest", "quest": 5096, "desc": "scholo.diversions"},
+     {"kind": "quest", "quest": 5098, "desc": "scholo.watch"},
+     {"kind": "quest", "quest": 838, "desc": "scholo.scholo"},
+     {"kind": "quest", "quest": 964, "desc": "scholo.fragments"},
+     {"kind": "quest", "quest": 5514, "desc": "scholo.mold"},
+     {"kind": "quest", "quest": 5802, "desc": "scholo.plume"},
+     {"kind": "action", "title": "scholo.forgeT", "desc": "scholo.forge", "object": 4004, "item": 14645},
+     {"kind": "quest", "quest": 5804, "desc": "scholo.scarab"},
+     {"kind": "quest", "quest": 5511, "desc": "scholo.key"}
+    ],
+    "src": "classic+questie", "note": "opens the entrance door"},
+   {"item": 13873, "name": "Viewing Room Key", "need": "optional", "why": "part", "opens": "scholo.viewing",
+    "steps": [
+     {"kind": "action", "title": "scholo.rattlegoreT", "desc": "scholo.rattlegore", "npc": 11622, "item": 13873, "inside": "scholo"}
+    ],
+    "src": "classic+questie", "note": "opens the viewing room"}
+  ],
+  "strat": [
+   {"item": 12382, "name": "Key to the City", "need": "optional", "why": "door", "opens": "strat.service",
+    "steps": [
+     {"kind": "action", "title": "strat.barthilasT", "desc": "strat.barthilas", "npc": 10435, "item": 12382, "inside": "strat"}
+    ],
+    "src": "classic+questie", "note": "opens the service entrance"}
+  ],
+  "onyxia": [
+   {"item": 16309, "name": "Drakefire Amulet", "need": "required", "why": "attune", "opens": "ony.lair",
+    "stepsA": [
+     {"kind": "quest", "quest": 4182, "desc": "ony.a1"},
+     {"kind": "quest", "quest": 4183, "desc": "ony.a2"},
+     {"kind": "quest", "quest": 4184, "desc": "ony.a3"},
+     {"kind": "quest", "quest": 4185, "desc": "ony.a4"},
+     {"kind": "quest", "quest": 4186, "desc": "ony.a5"},
+     {"kind": "quest", "quest": 4223, "desc": "ony.a6"},
+     {"kind": "quest", "quest": 4224, "desc": "ony.a7"},
+     {"kind": "quest", "quest": 4241, "desc": "ony.a8"},
+     {"kind": "quest", "quest": 4242, "desc": "ony.a9"},
+     {"kind": "quest", "quest": 4264, "desc": "ony.a10", "inside": "brd"},
+     {"kind": "quest", "quest": 4282, "desc": "ony.a11"},
+     {"kind": "quest", "quest": 4322, "desc": "ony.a12"},
+     {"kind": "quest", "quest": 6402, "desc": "ony.a13"},
+     {"kind": "quest", "quest": 6403, "desc": "ony.a14"},
+     {"kind": "quest", "quest": 6501, "desc": "ony.a15"},
+     {"kind": "quest", "quest": 6502, "desc": "ony.a16"}
+    ],
+    "stepsH": [
+     {"kind": "quest", "quest": 4903, "desc": "ony.h1"},
+     {"kind": "quest", "quest": 4941, "desc": "ony.h2"},
+     {"kind": "quest", "quest": 4974, "desc": "ony.h3"},
+     {"kind": "quest", "quest": 6566, "desc": "ony.h4"},
+     {"kind": "quest", "quest": 6567, "desc": "ony.h5"},
+     {"kind": "quest", "quest": 6568, "desc": "ony.h6"},
+     {"kind": "quest", "quest": 6569, "desc": "ony.h7"},
+     {"kind": "quest", "quest": 6570, "desc": "ony.h8"},
+     {"kind": "quest", "quest": 6582, "desc": "ony.h9"},
+     {"kind": "quest", "quest": 6583, "desc": "ony.h10"},
+     {"kind": "quest", "quest": 6584, "desc": "ony.h11"},
+     {"kind": "quest", "quest": 6585, "desc": "ony.h12"},
+     {"kind": "quest", "quest": 6601, "desc": "ony.h13"},
+     {"kind": "quest", "quest": 6602, "desc": "ony.h14"}
+    ],
+    "src": "classic+questie", "note": "lets its bearer enter Onyxia's Lair"}
+  ]
+ }
 }

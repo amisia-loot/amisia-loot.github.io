@@ -1,6 +1,7 @@
 """tools/forever_dungeon_keys.json and the fields build_dungeons.py adds from it and the client tables:
-keys (the key and attunement items, every item id the client's own, every quest one the repo's quest data
-has with that title), enc (one encounter id per boss of order) and maps (the uiMap ids of the floors)."""
+keys (the key and attunement items, every item id the client's own; their steps in form, every quest, NPC and
+object in QuestieDB with its chain in order, every text key in Amisia_Dungeons/Gear/AccessText.lua; F-266,
+D-199), enc (one encounter id per boss of order) and maps (the uiMap ids of the floors)."""
 import json
 import os
 import re
@@ -34,16 +35,8 @@ def facts():
         return json.load(fh)
 
 
-def quest_titles():
-    """{quest id: {titles}} of the repo's quest data (QuestData.lua and DungeonQuestData.lua)."""
-    out = {}
-    with open(modules.data_file('QuestData.lua'), encoding='utf-8') as fh:
-        for m in re.finditer(r'^\[(\d+)\]="\d+;((?:[^;\\]|\\.)*);', fh.read(), re.M):
-            out.setdefault(int(m.group(1)), set()).add(m.group(2))
-    with open(modules.data_file('DungeonQuestData.lua'), encoding='utf-8') as fh:
-        for m in re.finditer(r'\[(\d+)\] = \{ "((?:[^"\\]|\\.)*)"', fh.read()):
-            out.setdefault(int(m.group(1)), set()).add(m.group(2).replace("\\'", "'"))
-    return out
+def steps_of(item):
+    return [st for f in ('steps', 'stepsA', 'stepsH') for st in item.get(f) or []]
 
 
 def test_every_key_is_well_formed_and_names_its_source():
@@ -51,21 +44,39 @@ def test_every_key_is_well_formed_and_names_its_source():
     assert re.match(r'^\d{4}-\d{2}-\d{2}$', d['checked'])
     known = {e['key'] for e in facts()['dungeons']}
     assert d['dungeons'] and set(d['dungeons']) <= known, set(d['dungeons']) - known
+    assert build_dungeons.check_keys(d['dungeons'], facts()) == []
     for key, items in d['dungeons'].items():
         assert items, key
         ids = [i['item'] for i in items]
         assert len(ids) == len(set(ids)), key
         for i in items:
-            assert set(i) <= {'item', 'name', 'need', 'why', 'quests', 'questsA', 'questsH', 'src', 'note'}, i
             assert isinstance(i['item'], int) and i['item'] > 0 and i['name'], i
-            assert i['need'] in build_dungeons.KEY_NEED and i['why'] in build_dungeons.KEY_WHY, i
             assert i['src'] in d['sources'] and d['sources'][i['src']] and i.get('note'), i
-            for f in ('quests', 'questsA', 'questsH'):
-                assert all(isinstance(q, int) and q > 0 for q in i.get(f, [])), i
-            assert not (i.get('quests') and (i.get('questsA') or i.get('questsH'))), 'one chain for both or one per faction'
+            assert steps_of(i), f'{key} {i["name"]}: no step (F-266)'
+            for st in steps_of(i):
+                if st.get('src'):
+                    assert st['src'] in d['sources'] or re.match(r'^ingame:\d{4}-\d{2}-\d{2}$', st['src']), st
     text = open(KEYS, encoding='utf-8').read()
     assert 'http' not in text and 'www.' not in text
     text.encode('latin-1')
+
+
+def test_the_decided_keys():
+    """The spec's keys (F-266, D-199): Scholomance per faction ten steps, the first one of three; Upper Blackrock
+    Spire's seal required; Molten Core, Blackwing Lair, Hyjal and the Barrow Deeps without (no page, no source)."""
+    d = doc()['dungeons']
+    sk = d['scholo'][0]
+    assert sk['item'] == 13704 and len(sk['stepsA']) == len(sk['stepsH']) == 10
+    assert sk['stepsA'][0]['quest'] == [5066, 5090, 5091] and sk['stepsH'][0]['quest'] == [5093, 5094, 5095]
+    assert sk['stepsA'][7] == {'kind': 'action', 'title': 'scholo.forgeT', 'desc': 'scholo.forge', 'object': 4004, 'item': 14645}
+    assert d['ubrs'][0]['item'] == 12344 and d['ubrs'][0]['need'] == 'required'
+    assert not {'mc', 'bwl', 'hyjal', 'barrow'} & set(d)
+    altar = d['zf'][0]['steps'][1]
+    assert not {'npc', 'object', 'map', 'inside'} & set(altar), 'the Altar of Zul: no place until measured in the game'
+    for items in d.values():
+        for i in items:
+            if i['why'] == 'attune':
+                assert i.get('one', False) is False
 
 
 def test_every_key_item_is_in_the_client_item_table():
@@ -73,22 +84,52 @@ def test_every_key_item_is_in_the_client_item_table():
     if not path:
         pytest.skip('no ItemSparse CSV in ~/addons/_wago')
     want = {i['item']: i['name'] for items in doc()['dungeons'].values() for i in items}
+    steps = {st['item'] for items in doc()['dungeons'].values() for i in items for st in steps_of(i) if st.get('item')}
     names = {}
     for row in att_data.wago_rows('ItemSparse', USER_WAGO):
         iid = build_dungeons._int(row.get('ID'))
-        if iid in want:
+        if iid in want or iid in steps:
             names[iid] = row.get('Display_lang')
+    # the client's ItemSparse lacks a few (the Seal of Ascension, 2026-12): then its Item table has the id
+    items = {build_dungeons._int(r.get('ID')) for r in att_data.wago_rows('Item', USER_WAGO)}
     for iid, name in want.items():
-        assert names.get(iid) == name, (iid, name, names.get(iid))
+        assert names.get(iid) == name or (iid not in names and iid in items), (iid, name, names.get(iid))
+    for iid in steps:
+        assert iid in names or iid in items, iid
 
 
-def test_every_quest_of_a_key_is_in_the_repo_quest_data():
-    titles = quest_titles()
+def test_every_text_key_has_its_text():
+    with open(os.path.join(ROOT, 'Amisia_Dungeons', 'Gear', 'AccessText.lua'), encoding='utf-8') as fh:
+        have = set(re.findall(r'^\s*\["([a-z]+\.[A-Za-z0-9]+)"\] = L\[', fh.read(), re.M))
+    want = set()
     for items in doc()['dungeons'].values():
         for i in items:
-            for f in ('quests', 'questsA', 'questsH'):
-                for q in i.get(f, []):
-                    assert q in titles, (i['name'], q)
+            want.add(i['opens'])
+            for st in steps_of(i):
+                want.add(st['desc'])
+                if st.get('title'):
+                    want.add(st['title'])
+    assert want <= have, sorted(want - have)
+    assert have <= want, f'texts no key uses: {sorted(have - want)}'
+
+
+def test_the_steps_against_questiedb():
+    pytest.importorskip('lupa.lua51')
+    import questie_data
+    keys = doc()['dungeons']
+    q = questie_data.places(questie_data.QUESTIE_CACHE, *build_dungeons.key_ids(keys))
+    if q is None:
+        pytest.skip('no QuestieDB cache (python3 tools/build.py questie)')
+    with open(build_dungeons.CLIENT, encoding='utf-8') as fh:
+        access = json.load(fh).get('access')
+    assert access, 'forever_dungeons_client.json has no access block: python3 tools/build.py data'
+    # the chain, factions, NPCs and objects as QuestieDB has them; the cache the block came from
+    assert build_dungeons.check_access(keys, access) == []
+    fresh = build_dungeons.access_block(keys, q, {}, {})
+    assert set(fresh['quests']) == set(access['quests']) and set(fresh['npcs']) <= set(access['npcs'])
+    for qid, r in fresh['quests'].items():
+        assert (r['name'], r['faction'], r['pre'], r['preGroup']) == tuple(
+            access['quests'][qid][k] for k in ('name', 'faction', 'pre', 'preGroup')), qid
 
 
 def test_enc_lines_up_with_order_and_maps_are_numbers():
@@ -129,12 +170,16 @@ def test_the_floors_of_an_instance(tmp_path):
     assert c['tables']['UiMapAssignment'] == 'UiMapAssignment.1.60.1.10.csv'
     assert c['dungeons']['halls']['maps'] == [301, 302, 303] and 'maps' not in c['dungeons']['wing'], 'none without floors'
     text = build_dungeons.render({'checked': 'x', 'dungeons': [{'key': 'halls', 'name': 'Test Halls', 'kind': 'party'}]}, c,
-                                 {'halls': [{'item': 7, 'name': 'Test Key', 'need': 'required', 'why': 'door', 'quests': [],
+                                 {'halls': [{'item': 7, 'name': 'Test Key', 'need': 'required', 'why': 'door', 'opens': 'x.door',
+                                             'steps': [{'kind': 'action', 'title': 'x.t', 'desc': 'x.d', 'item': 7}],
                                              'src': 's', 'note': 'n'},
-                                            {'item': 8, 'name': 'Test Seal', 'need': 'optional', 'why': 'attune',
-                                             'questsA': [1, 2], 'questsH': [3], 'src': 's', 'note': 'n'}]})
-    assert ('enc = { 10, 11, 12 }, maps = { 301, 302, 303 }, keys = { { item = 7, need = "required", why = "door" }, '
-            '{ item = 8, need = "optional", why = "attune", questsA = { 1, 2 }, questsH = { 3 } } } },') in text
+                                            {'item': 8, 'name': 'Test Seal', 'need': 'optional', 'why': 'attune', 'opens': 'x.seal',
+                                             'stepsA': [{'kind': 'quest', 'quest': 1, 'desc': 'x.a'}],
+                                             'stepsH': [{'kind': 'quest', 'quest': 3, 'desc': 'x.h'}], 'src': 's', 'note': 'n'}]})
+    assert ('enc = { 10, 11, 12 }, maps = { 301, 302, 303 }, keys = { { item = 7, need = "required", why = "door", '
+            'opens = "x.door", one = true, steps = { { k = "a", t = "x.t", i = 7, d = "x.d" } } }, '
+            '{ item = 8, need = "optional", why = "attune", opens = "x.seal", one = false, stepsA = { { k = "q", q = 1, '
+            'd = "x.a" } }, stepsH = { { k = "q", q = 3, d = "x.h" } } } } },') in text
     assert 'Test Key' not in text and 'note' not in text and 'src' not in text, 'names and notes stay in the JSON'
 
 
@@ -157,5 +202,7 @@ def test_the_generated_file_carries_the_keys():
         else:
             assert e['keys'] is None, k
     ony = by['onyxia']['keys'][1]
-    assert ony.item == 16309 and ony.need == 'required' and ony.why == 'attune'
-    assert ony.questsA[len(ony.questsA)] == 6502 and ony.questsH[len(ony.questsH)] == 6602
+    assert ony.item == 16309 and ony.need == 'required' and ony.why == 'attune' and ony.one is False and ony.opens == 'ony.lair'
+    assert ony.stepsA[len(ony.stepsA)].q == 6502 and ony.stepsH[len(ony.stepsH)].q == 6602
+    sk = by['scholo']['keys'][1]
+    assert sk.one is True and sk.stepsA[1].alt[1].q == 5066 and sk.stepsA[8].k == 'a' and sk.stepsA[8].i == 14645
