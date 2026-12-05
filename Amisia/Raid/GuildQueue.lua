@@ -599,7 +599,8 @@ local function fillRow(r, row)
     -- a bar's name after its mark, a member's under the name (the mark's room), the footer at the edge
     local indent = bar and (S.ICON_X + S.ICON + S.ICON_GAP) or row.kind == "mate" and S.INDENT or 0
     r.left:SetPoint("LEFT", r, "LEFT", indent, 0)
-    r.left:SetWidth(S.W - 2 * S.PAD - S.RIGHT_W - indent)
+    -- the footer has no right text: the whole row is its own
+    r.left:SetWidth(S.W - 2 * S.PAD - indent - (foot and 0 or S.RIGHT_W))
     r.left:SetText(row.left or "")
     r.right:SetFontObject(bar and T.FONT.body or T.FONT.text)
     r.right:SetText(row.right or "")
@@ -684,6 +685,9 @@ local function refresh()
     if F.SetTitle then F:SetTitle(GQ.Title()) end
     F.minBtn.tipFolded = folded()
     F.settings:SetShown(not folded())
+    -- the gear over the title bar like the "-" (a skin's title bar may lie over plain children of the window)
+    local top = math.max(F.minBtn:GetFrameLevel(), F.CloseButton and F.CloseButton:GetFrameLevel() or 0)
+    if F.settings:GetFrameLevel() < top then F.settings:SetFrameLevel(top) end
     foldLook(folded())
     if folded() then
         for _, r in ipairs(F.rows) do r:Hide() end

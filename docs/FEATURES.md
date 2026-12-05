@@ -1718,7 +1718,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec docs/specs/2026-11-23-gildenauftraege.md (freigegeben 2026-11-23).
 
 ### F-227 Gilden-Warteschlange für Schlachtfelder
-- Version: 2.127.1
+- Version: 2.127.2
 - Status: gebaut
 - Braucht: Gilde
 - Prüfung: Wenn du dich für ein Schlachtfeld anmeldest, dann geht das schmale Fenster "Gilden-Warteschlange" auf und zeigt das Schlachtfeld mit dem Symbol seines Ehrenabzeichens, links goldenem Rand und deiner Wartezeit wie "0:12 / 5:30" (die Schätzung grau), die jede Sekunde weiterzählt; das Zahnrad oben links vom "-" öffnet seine Einstellungen.

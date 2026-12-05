@@ -66,6 +66,9 @@ assert(C(V, [[NS.GuildQueue.Refresh()
     local r = AmisiaGuildQueue.rows[1]
     return r.icon:IsShown() and r.mine:IsShown() and AmisiaGuildQueue.settings:IsShown()
         and select(2, AmisiaGuildQueue.settings:GetPoint(1)) == AmisiaGuildQueue.minBtn]]), "mark, own edge, gear")
+-- the gear not under the title bar (a skin's bar lay over it, 2026-12-05); the footer's text the whole row wide
+assert(C(V, [[return AmisiaGuildQueue.settings:GetFrameLevel() >= AmisiaGuildQueue.minBtn:GetFrameLevel()
+    and AmisiaGuildQueue.rows[2].left:GetWidth() == NS.Theme.BGQUEUE.W - 2 * NS.Theme.BGQUEUE.PAD]]), "gear on top, footer wide")
 assert(C(V, "NS.GuildQueue.Title()") == "Gilden-Warteschlange (0)")
 BUS.tick(2)
 assert(qw({ sender = V, chan = "GUILD" }) == 1, "2 s after the change")
