@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.127.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.127.0) (2026-12-05)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.126.0...v2.127.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(prof): no false "ready" for a cooldown that still runs (F-258)
 
     Amisia no longer announces Dedicated Study or another profession cooldown as ready when the game briefly

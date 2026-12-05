@@ -7,8 +7,12 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.126.0",
+version="2.127.0",
 versions={
+{"2.127.0",{
+{"F-266","Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte","Access steps with quest givers, places, waypoint and world map","dungeons"},
+{"F-267","Abfahrtszeiten der Zeppeline und Schiffe","Departure times of the zeppelins and ships","dungeons"},
+}},
 {"2.126.0",{
 {"F-265","Dungeon-Karten, Dungeon-Auswahl und Währungen der Dungeons","Dungeon cards, a dungeon picker and the currencies of each dungeon","dungeons"},
 {"F-264","Anwesenheit als CSV exportieren","Export attendance as CSV","all"},
@@ -26,9 +30,6 @@ versions={
 {"F-257","Ausrüstungsplaner für eine andere Klasse","Class crests over the gear planner's list instead of the slot symbols","gear"},
 {"F-252","Ausrüstung übersichtlicher: alle Plätze nach Platz, \"BiS\"","Class crests over the gear planner's list instead of the slot symbols","gear"},
 {"F-200","Einstellungen: Reiter in der Seitenleiste von A bis Z","The settings' tabs stand A to Z by name","all"},
-}},
-{"2.123.0",{
-{"F-257","Ausrüstungsplaner für eine andere Klasse","Plan gear for another class in the gear planner","gear"},
 }},
 },
 }
