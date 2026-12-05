@@ -22,7 +22,7 @@ local _, ns = ...
 -- (Shortest Path Forever, F-268), not measured, until a measurement replaces it.
 ns.LazyData("MAP", [=[
 return {
-game="forever",built="2026-12-05",source="007a0073a4",
+game="forever",built="2026-12-06",source="007a0073a4",
 P={
 ["I:109"]="1435:7730:3592",
 ["I:129"]="1413:5091:9288",

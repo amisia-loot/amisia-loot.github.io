@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-12-06 00:21 and refresh the open sources (F-268)
+
+  48 more guild kills sharpen the own drop chances; the community drop tables, vendor prices and timetables
+  are fetched again, so some bosses list more loot and a few item sources moved.
+
 ## [v2.128.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.128.0) (2026-12-05)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.127.2...v2.128.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
