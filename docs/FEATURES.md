@@ -91,8 +91,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Die Reihe mit einem Symbol je Platz über der Liste (2.122.0) ist seit D-190 weg; dort stehen die Klassen-Wappen (F-257), "Alle Plätze" am rechten Ende.
 
 ### F-267 Abfahrtszeiten der Zeppeline und Schiffe
-- Version: -
-- Status: geplant
+- Version: 2.127.0
+- Status: gebaut
 - Prüfung: Wenn du in Grom'gol auf den anliegenden Zeppelin nach Orgrimmar steigst und stehen bleibst, bis er zweimal in Grom'gol abgelegt hat, dann sagt der Chat "Abfahrtszeiten nach Orgrimmar eingemessen.", und das Fenster am Turm zählt bis zur nächsten Ankunft (± 5 s).
 - Prüfung: Wenn du am Turm stehst, während der Zeppelin anliegt, dann steht grün "legt ab 0:xx", und er legt bei 0:00 ab (± 5 s).
 - Prüfung: Wenn du "Zeppeline und Schiffe auf der Karte" einschaltest und mit der Maus auf einen Turm gehst, dann nennt der Tooltip je Ziel eine Zeit oder "?" und zählt jede Sekunde nach.
@@ -101,8 +101,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec `docs/specs/2026-12-05-abfahrtszeiten.md`, DECISIONS D-200. Keine Lage der Schiffe lesbar; Periode aus eigenen Messungen (Archiv `tools/transport_archive.json`), Phase je Realm.
 
 ### F-266 Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte
-- Version: -
-- Status: geplant
+- Version: 2.127.0
+- Status: gebaut
 - Prüfung: Wenn du Scholomance > Zugang öffnest, dann steht der Skelettschlüssel mit "NÖTIG", "Öffnet das Tor der Scholomance.", "Einer der Gruppe reicht." und rot "Kein Schlüssel", darunter "SO BEKOMMST DU IHN" mit 10 Schritten deiner Fraktion.
 - Prüfung: Wenn du dort einen Schritt ansiehst, dann stehen Titel, Questgeber · Zone · Koordinaten und eine Zeile, was zu tun ist; erledigte tragen den grünen Haken und "Erledigt".
 - Prüfung: Wenn du den Pfeil eines Schritts klickst, dann zeigen Amisias Pfeil und der Wegpunkt dorthin; die Raute öffnet die Weltkarte mit dem Pin dort (am Lavasee in Un'Goro eine Raute).
