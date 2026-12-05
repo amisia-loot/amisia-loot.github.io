@@ -77,6 +77,10 @@ local before = e[1252229]
 PC.ReadOwn()
 assert(e[1252229] == before, "no answer keeps the last reading")
 _G.C_Spell.GetSpellCooldown, _G.GetSpellCooldown = keep, keepOld
+-- the client's "ready" hours before the stored time is not believed (a cooldown never ends early)
+PC.ReadOwn()
+assert(e[2330] == time() + 95 * 3600, "an early ready keeps the stored time")
+e[2330] = time() - 60   -- the sections below start from a ready line
 -- a cast of the player (never another unit) reads half a second later and names the line
 CD[3321] = { STUB.clock, 47 * 3600 }
 CD[1252229] = { STUB.clock, 47 * 3600 }
@@ -161,7 +165,7 @@ for _, m in ipairs(STUB.addon) do if m.text:sub(1, 3) == "1PC" then sent = sent 
 assert(sent == 2, "after the change: " .. sent)
 -- sharing off: nothing
 NS.Set("prof.cdShare", false)
-CD[2330] = nil
+CD[2330] = { STUB.clock, 97 * 3600 }   -- a change (an early "ready" would not count, a cooldown never ends early)
 STUB.tick(61)
 PC.ReadOwn()
 STUB.tick(120)

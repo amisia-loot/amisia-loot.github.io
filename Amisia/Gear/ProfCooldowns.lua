@@ -54,6 +54,8 @@ local LIM = {
     readDelay = 0.5,                    -- after a cast or the profession window
     loginRead = 3, loginLine = 10,      -- seconds after entering the world: the first reading, the chat line
     gcd = 2,                            -- a cooldown this short is the global one: ready
+    early = 300,                        -- a "ready" of the client this many seconds before the stored ready-from
+                                        -- is not believed (a cooldown never ends early)
     tipKeep = 10,
     muteMax = 200,                      -- lines switched off (F-241)
 }
@@ -224,7 +226,10 @@ local function windowOwn()
 end
 PC._windowOwn = windowOwn
 
-local function fromStartDuration(start, duration)
+local function fromStartDuration(start, duration, enabled)
+    -- enabled 0 / false: the spell is active and its cooldown not begun; start and duration say nothing then
+    enabled = ns.Plain(enabled)
+    if enabled == 0 or enabled == false then return nil end
     start, duration = tonumber(ns.Plain(start)), tonumber(ns.Plain(duration))
     if not start or not duration then return nil end
     if duration <= LIM.gcd or start == 0 then return 0 end
@@ -242,13 +247,13 @@ function PC.Remaining(spell)
     if type(api) == "table" and type(api.GetSpellCooldown) == "function" then
         local info = call(api.GetSpellCooldown, spell)
         if type(info) == "table" then
-            local left = fromStartDuration(info.startTime, info.duration)
+            local left = fromStartDuration(info.startTime, info.duration, info.isEnabled)
             if left then return left, "spell" end
         end
     end
     if type(_G.GetSpellCooldown) == "function" then
-        local start, duration = call(_G.GetSpellCooldown, spell)
-        local left = fromStartDuration(start, duration)
+        local start, duration, enabled = call(_G.GetSpellCooldown, spell)
+        local left = fromStartDuration(start, duration, enabled)
         if left then return left, "old" end
     end
     if windowOwn() then
@@ -342,9 +347,12 @@ function PC.ReadOwn(trigger)
                 local _, h = PC.Info(trigger)
                 left = (h or 0) * 3600
             end
+            -- a "ready" long before the stored ready-from is a passing answer of the client (a cooldown never ends
+            -- early): it counts only for the line just cast
+            local was = old and e[old]
+            if left == 0 and tg ~= g and whole(was) and was > t + LIM.early then left = nil end
             if left ~= nil then
                 left = math.min(left, LIM.secMax)
-                local was = old and e[old]
                 local at = left > 0 and (t + left) or ((was and was <= t) and was or t)
                 if old ~= spell or not was or math.abs(at - was) > 60 then any = true end
                 if old and old ~= spell then e[old] = nil end

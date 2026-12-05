@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(prof): no false "ready" for a cooldown that still runs (F-258)
+
+    Amisia no longer announces Dedicated Study or another profession cooldown as ready when the game briefly
+    reports no cooldown while hours are still left: a cooldown never ends early, so only a "ready" close to the
+    known time, or right after you used the spell, counts.
+
 - fix(gear): drop alert for items in your gear plan (F-042)
 
     An item you picked in the gear planner for your current spec now raises its own alert "In your plan" with

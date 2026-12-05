@@ -5823,6 +5823,11 @@ verschwindet aus der Liste, bis er wieder eingeloggt wird; eine noch laufende Ab
 **Durchgesetzt durch:** `tests/test_prof_cooldowns_age.lua` (GUID und `seen` beim Lesen, neue GUID -> neuer Eintrag
 ohne Hinweis-Sperren, 30 Tage und alles bereit, Eintrag ohne `seen`, gespielter Charakter, `seen` aus der Zukunft,
 Grenze nach `seen`).
+Nachtrag 2026-12-05 (Spiel: "Engagiertes Studium ist bereit" mit noch 7 Stunden): Eine Abklingzeit endet nie früher. Sagt
+der Client "bereit" (Start 0), obwohl die gespeicherte Bereit-Zeit mehr als `LIM.early` (300 s) entfernt ist, gilt das als
+keine Antwort; nur für die Zeile, deren Zauber gerade gewirkt wurde, zählt es. Eine Antwort mit `enabled` 0 / `isEnabled`
+false (der Zauber ist aktiv, seine Abklingzeit hat noch nicht begonnen) sagt ebenfalls nichts. Eine längere Antwort gilt
+weiter sofort. Durchgesetzt durch `tests/test_prof_cooldowns_study.lua` und `tests/test_prof_cooldowns.lua`.
 
 ## D-198 Quest-Stufen: erst das Spiel, dann QuestieDB, dann AllTheThings
 

@@ -102,3 +102,29 @@ assert(said("Transmutation ist bereit (Vulo Sturmwind).|r Es fehlt: 4× Kupferba
     "the alert names what is missing (nothing in the bank now)")
 assert(said("Hingebungsvolles Studium ist bereit (Vulo Sturmwind).|r") == 1, "the study alerts like the others")
 print("prof cooldowns study ok")
+
+---------------------------------------------------------------------------
+-- a passing "ready" of the client never moves a stored ready-from hours ahead (user 2026-12-05: "Engagiertes
+-- Studium ist bereit" with 7 hours left)
+---------------------------------------------------------------------------
+STUB.tick(10)
+local t1 = time()
+AmisiaDB.prof.cd["Vulo Sturmwind"][1225469] = t1 + 7 * 3600
+CD[1225469] = nil   -- the client answers start 0, duration 0
+PC.ReadOwn()
+assert(AmisiaDB.prof.cd["Vulo Sturmwind"][1225469] == t1 + 7 * 3600, "7 hours stay")
+assert(PC.CheckAlerts() == 0, "no alert")
+-- isEnabled false: the client says nothing (an active spell's cooldown has not begun)
+local keepCD = C_Spell.GetSpellCooldown
+C_Spell.GetSpellCooldown = function() return { startTime = 0, duration = 0, isEnabled = false, modRate = 1 } end
+assert(PC.Remaining(1225469) == nil, "isEnabled false: no answer")
+C_Spell.GetSpellCooldown = keepCD
+-- close to the stored time the client's "ready" counts
+AmisiaDB.prof.cd["Vulo Sturmwind"][1225469] = t1 + 120
+PC.ReadOwn()
+assert(AmisiaDB.prof.cd["Vulo Sturmwind"][1225469] == t1, "2 minutes early: ready now")
+-- a longer answer of the client still wins
+CD[1225469] = { STUB.clock, 23 * 3600 }
+PC.ReadOwn()
+assert(AmisiaDB.prof.cd["Vulo Sturmwind"][1225469] == time() + 23 * 3600, "cast again: 23 hours")
+print("prof cooldowns study: early ready ok")
