@@ -70,6 +70,10 @@ metaforge.app erlauben Item-Seiten in ihrer robots.txt; sie kommen erst in einem
 Rahmen, den ihre robots.txt erlaubt. Seit Schritt 2 (Nachtrag zu D-157) fragt `tools/web_sources.py` die Item-Seiten
 von foreverchanges.pro; MetaForge bleibt draußen, weil seine Bedingungen Skripte ohne Erlaubnis verbieten. Wowhead bleibt verboten:
 seine robots.txt sperrt KI-Agenten ausdrücklich (anthropic-ai, ClaudeBot, Claude-Web), Amisia hält das ein.
+**Nachtrag 2026-12-05 (D-201):** Vier offene Quellen der Forever-Community kommen per Skript dazu, nur über
+`tools/open_sources.py` (`build.py sources`): die Addon-Daten von foreverdb.net (Manifest, Zip, Datendateien; deren
+robots.txt lädt Werkzeuge ausdrücklich ein und wird bei jedem Lauf gelesen), Forever Drop Tables, EG Link output und
+Shortest Path Forever über die GitHub-API. Wowhead bleibt verboten.
 
 ## D-04 Lizenzen der Datenquellen
 
@@ -114,6 +118,11 @@ MIT, Copyright (c) 2022 wowsims team) sind als Datenquelle erlaubt, nur für die
 in `Amisia/Data/GearWeights.lua`, "<Name> (Sim)"). Lizenztext in `Amisia/LICENSES/WoWSims-MIT.txt`, die Quelle in
 `THIRD-PARTY.md` und im Kopf von `GearWeights.lua`. Geladen nur von `tools/wowsims_weights.py` (`build.py wowsims`)
 über die GitHub-API, als Text gelesen, nie ausgeführt. Amisias eigene Gewichte nehmen keine Zahl daraus.
+**Nachtrag 2026-12-05 (D-201):** Erlaubt sind außerdem ForeverDB (GPL-3.0 mit Pflicht-Quellenangabe nach §7(b),
+Lizenztext in `Amisia/LICENSES/ForeverDB-LICENSE.txt`), Forever Drop Tables (nur die Daten, CC BY-SA 4.0; der Code
+ist "All rights reserved" und bleibt draußen), EG Link output (CC BY 4.0) und Shortest Path Forever
+(GPL-3.0-or-later); die Quellenangaben, die ihre Lizenzen verlangen, stehen in `THIRD-PARTY.md` und im Kopf jeder
+Datei, die ihre Daten nutzt. Classic-Daten (CMaNGOS, ForeverDB-Zeilen mit Classic-Marke) nur als Rückfall mit Marke.
 
 ## D-05 Keine anderen Addons nennen
 
@@ -5942,3 +5951,150 @@ zwei Routen, von Hand, eigene schlägt gehörte, `ZA`-Prüfungen, Drossel, keine
 Prüfung beim Laden, Schritt 12), `tests/test_transport_window.lua`, `tests/test_map_places.lua` (Doppelzeilen, "?",
 Nachzählen), `tools/tests/test_build_map.py` (`test_measurements_join_the_archive_and_give_the_round`,
 `test_docks_carry_their_route_and_side`), `tools/tests/test_contracts.py` (Kinds, Schlüssel, Module).
+
+**Nachtrag 2026-12-05 (D-201, F-268 Teil C):** Ohne eigene Messung und ohne Zahl der Handliste liefert `R` die berechnete
+Runde von Shortest Path Forever (fünftes Feld `"c"`); die eigene Runde und eine von einem Gildenmitglied mit `ZA`
+geschickte Periode ersetzen sie sofort (die 3-%-Prüfung gilt nur gegen gemessene Perioden; die gehörte Periode bleibt
+als `AmisiaDB.transports.routes[route].how = "g"` und wird nie weitergeschickt). Die Phase bleibt eigene oder gehörte
+Messung.
+
+## D-201 Offene Datenquellen der Community: ForeverDB, Drop Tables, EG Link, Shortest Path Forever
+
+**Datum:** 2026-12-05
+**Entscheidung:** Spec `docs/specs/2026-12-05-offene-datenquellen.md` (F-268). Vier Quellen sind zugelassen:
+- **ForeverDB-Addon-Daten** (foreverdb.net, GPL-3.0 mit Zusatzbedingung nach §7(b)): die Zeile "-- Data: ForeverDB.net
+  (https://foreverdb.net)" bleibt im Kopf jeder Datei, die ihre Daten nutzt, und "Data from ForeverDB.net
+  (https://foreverdb.net)" steht dort, wo Amisia Lizenzen und Quellen nennt (`Amisia/LICENSES/THIRD-PARTY.md`); der
+  Lizenztext liegt verbatim als `Amisia/LICENSES/ForeverDB-LICENSE.txt` bei. Zeilen mit Classic-Marke (CMaNGOS) sind
+  keine Forever-Daten.
+- **Forever Drop Tables** (nur die Daten, CC BY-SA 4.0; Quellenangabe "Forever Drop Tables contributors, …", die
+  MIT-Notiz von Blackthornes Farmer in `THIRD-PARTY.md`; das Ergebnis unter GPL-3.0, das CC als BY-SA-verträglich führt).
+- **EG Link output** (CC BY 4.0; "Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0", mit
+  dem Hinweis, dass Amisia die Daten ändert).
+- **Shortest Path Forever** (GPL-3.0-or-later): Perioden und Halte der Schiffe und Zeppeline.
+
+Geladen nur von `tools/open_sources.py` (`python3 tools/build.py sources [--only NAME]`) nach
+`~/addons/_cache/<quelle>/` mit `_manifest.json` (Datum, URL, Größe, SHA-256, Lizenz, Stand): GET, eine Anfrage nach der
+anderen mit 2 s Pause, fester User-Agent, `check_url` lässt nur die vier Pfade von foreverdb.net (und keinen, den dessen
+robots.txt sperrt) und Commit, Baum und Blobs der drei GitHub-Repos zu; die SHA-256 des ForeverDB-Manifests und der
+git-Hash jedes Blobs werden geprüft, eine unveränderte Datei wird nie wieder geladen. `build.py data` fragt das Netz
+nie (D-101); die Builder lesen den Cache nur über die Lesehilfen von `open_sources.py`, und nur die Werkzeuge, die die
+Spec nennt. Rangfolge jeder Tatsache: das Spiel selbst und Amisias eigene Beobachtungen (Scan, Sammler,
+`tools/drop_obs.json`, `tools/quest_obs.json`, eigene Messungen) zuerst; dann in Forever beobachtete Community-Daten
+(ForeverDB-Zeilen "in Forever gesehen", Drop Tables, EG Link) mit ihrer Stichprobe (Kills), nie zu den eigenen oder
+untereinander addiert; dann AllTheThings und QuestieDB; Classic-Daten nur als Rückfall, als Classic markiert und nie
+als Forever-Rate gezählt; nichts wird erfunden. Shortest-Path-Perioden sind berechnet (Client und CMaNGOS), nie gemessen:
+sie füllen nur, was keine eigene Messung hat.
+**Grund:** Der Nutzer am 2026-12-05 nach der Quellenrecherche ("Ja, alle vier"): Dropchancen mit Stichprobe, Händlerpreise
+mit Ruf, Orte und Fahrpläne, die Amisia selbst noch nicht gemessen hat, aus offenen Quellen unter verträglicher Lizenz.
+Everloot kommt nur über Drop Tables herein (die Website sperrt Agenten). Wowhead, MetaForge und Daten ohne Lizenz bleiben
+draußen (D-03, D-04).
+**Folge:** Erster Lauf 2026-12-05: ForeverDB-Daten 2026-12-05.e9167c3f (Addon 0.86.0, Client 1.60.1.71309), 18
+Dateien, 10,2 MB; Drop Tables b3ea6f02c1, 3,6 MB; EG Link 0b2a341c4e, 146 Dateien aus 18 Builds, 48 MB; Shortest Path
+Forever 828e9d6d0e, 0,12 MB; 180 Anfragen, ein zweiter Lauf 8. Noch liest kein Builder den Cache: Phase 2 der Spec
+(drei Teile: Dropchancen; Händler, Kosten, Ruf, Zugang, Quest-Voraussetzungen; Fahrpläne und Kartenorte) bringt die
+Daten in die Dateien und trägt jede Datei unter ihrer Quelle in `THIRD-PARTY.md` ein. D-02 gilt weiter: die Adresse von
+foreverdb.net steht nur in der Lizenzdatei, in `THIRD-PARTY.md` und in der Kopfzeile erzeugter Dateien, die deren
+Lizenz verlangt, nie als Link, den das Addon zeigt.
+**Durchgesetzt durch:** `tools/tests/test_open_sources.py` (URL-Prüfung, robots.txt, Hash, kein zweiter Download, Zip-Filter,
+Sandbox), `tools/tests/test_contracts.py::test_no_tool_fetches_from_the_forbidden_sites` (nur ein Lader, nur seine
+Adressen, nur die genannten Leser), `tools/tests/test_contracts.py::test_every_generated_file_names_its_generator_and_sources`
+(Quellenangabe im Kopf, Datei in `THIRD-PARTY.md`), `tools/tests/test_contracts.py::test_amisia_ships_the_gpl_in_every_folder`
+(die Angaben in `THIRD-PARTY.md`), `tools/tests/test_contracts.py::test_no_links_to_fan_sites` (die Adressen nur im Kopf).
+
+**Nachtrag 2026-12-05 (Teil C: Fahrpläne):** Nutzer 2026-12-05 zu den offenen Fragen: berechnete Fahrpläne werden
+gezeigt, mit "~" und "berechnet", bis eine Messung sie ersetzt (Frage 3); bei mehreren Quellen gilt die mit den meisten
+Belegen, nie ein blinder Mittelwert (Frage 1). Shortest Path Forever `Data/Routes.lua` (Commit `828e9d6d0e`) liefert je
+Route Periode und Halte (Ankunft, Abfahrt in ms), aber keine Phase: auch dort stellt erst eine Sichtung im Spiel die Uhr
+(`ShortestPathForeverDB.anchors`), es gibt keinen Zeitanker, der über Neustarts hielte. Amisia liefert deshalb nur die
+Runde (Periode, Abfahrt in B nach A, beide Liegezeiten, in Zehntelsekunden) als `R = { ..., "c" }` in `Data/MapData.lua`,
+nur für Routen ohne eigene Messung und ohne Zahl der Handliste und dann ganz (nie mit gemessenen Zahlen gemischt).
+Welche Route welcher Taxipfad ist, steht in `tools/forever_transports.json` (`spf`: OU 302, OG 285, UG 301, RB 241, MT
+292, MA 295, AR 293: alle sieben Routen haben einen); die Haltestellen werden den Anlegern über ihre Weltlage zugeordnet
+(`tools/open_travel.py`, höchstens 3 % der Zone neben dem Anleger der Handliste; alle sieben liegen 0,2-1,2 % daneben).
+ForeverDBs `TravelCommunity.lua` (`tcLinks`) stammt laut Kopf selbst aus Shortest Path Forever, ist also kein zweiter
+Beleg: nur Abgleich im Log (mehr als 2 s Abweichung). Im Addon: "~0:45" in der Farbe der Zeit, die graue Zeile endet
+"; ~ Runde berechnet", `/amisia abfahrten` sagt "Runde berechnet (~)"; zwei Abfahrten von Hand ersetzen eine
+berechnete oder gehörte Periode; eine Ankunft in B auf berechneter Runde bleibt eine Phase in B. Shortest Path Forever
+kennt am Anleger Menethil-Nord (MA) auch eine zweite Linie über Southshore (Pfad 11167, drei Halte), die Amisia nicht
+führt; ob sie in Forever fährt und die Messung der Route MA stört, prüft der Nutzer im Spiel. Die Kartenorte aus EG Link
+`positions`/ForeverDB `NPCs.lua` (zweiter Punkt von Teil C) sind noch nicht eingebaut. Quellenangabe nur in
+`LICENSES/THIRD-PARTY.md` und im Kopf von `MapData.lua`, kein Link im Spiel (Frage 4).
+**Durchgesetzt durch:** `tools/tests/test_open_travel.py`, `tools/tests/test_build_map.py::test_a_calculated_round_fills_only_a_route_without_one`,
+`tools/tests/test_build_map.py::test_the_shipped_map_data_has_the_routes`, `tests/test_transport_times.lua` (berechnete
+Runde, gehörte Periode ersetzt sie, nicht weitergeschickt, von Hand, Bericht), `tests/test_transport_window.lua`.
+
+**Nachtrag 2026-12-05 (Teil A: Dropchancen):** Nutzer 2026-12-05 zu den offenen Fragen: je NPC gilt die eine
+Community-Quelle mit den meisten Kills, nie addiert (Frage 1); ForeverDB-Classic-Chancen (`c`) stehen grau als
+"Classic: ~x %", nur wenn keine Forever-Zahl da ist, und zählen nie als Forever-Rate (Frage 2). `tools/open_drops.py`
+liest ForeverDB `Loot.lua` (`f`-Zeilen mit Kills: n = pct x Kills / 100; `h` 1 und Zeilen ohne Kills bleiben draußen),
+`Rares.lua` (nur die Classic-Beute: seine `s`-Zahlen nennen keine Kills, zu denen sie gehören), Drop Tables
+`shared.json` (Buckets erst addiert) und EG Link `loot.json` aller Forever-Builds (`npc:<id>` und `npc:<id>|quest`, nie
+`|group`; dazu die Würfe `rolls` ab Schwelle "Ungewöhnlich" als eigene Quelle `r`, der Boss aus `encounters.json`, nur
+bei einem Boss je Begegnung). `build_bis.py` schreibt das Ergebnis, auf die NPCs der Dungeon-Fakten, `EN` und des
+Grundstocks und auf die Items des Planers gekürzt, als lazy `DROP_CHANCES` (`OC`, `OX`) in `Data/GearWeights.lua` (die
+Spec nannte die Datei; eine eigene Tabelle, damit die Gewichte nicht mitgebaut werden), mit der Quellenangabe jeder
+genutzten Quelle im Kopf. Im Addon (`ns.DropRate`): die Kills der Gilde zuerst; unter fünf davon die Community-Zahl
+"Community: 9 von 41 Kills (22 %)" (unter fünf Kills "Community: gesehen 2-mal in 3 Kills"), die nur ein Item der
+Quelle betrifft (ein Item, das sie nicht zählte, behält die Zahl der Gilde); dann die Chance der Item-Quelle; dann
+Classic. Der Name der Quelle steht nicht im Spiel (D-05), der Tooltip sagt "Von anderen Spielern in Forever gezählt,
+nicht von der Gilde." Erster Bau: 285 NPCs mit Zahlen (167 Drop Tables, 99 ForeverDB, 19 EG-Link-Würfe), 1474 Items;
+Dungeonbosse mit einer Zahl 173 -> 268 von 324, 95 davon nur durch die Community; Raidbosse 0 (die Raids öffnen am
+09.12.); 124 Classic-Chancen bei 37 NPCs. `GearWeights.lua` wächst um 26 KB Text, gebaut erst beim ersten Blick auf
+eine Chance.
+**Durchgesetzt durch:** `tools/tests/test_open_drops.py`, `tools/tests/test_build_bis.py::test_the_community_drop_chances_go_lazy_into_the_weights_file`,
+`tools/tests/test_build_bis.py::test_the_committed_drop_chances_name_their_sources`, `tests/test_drops.lua` (Community
+statt weniger Gilden-Kills, nie addiert, Classic zuletzt), `tests/test_dungeons.lua` (Raid und Schätzung mit Community
+und Classic).
+
+**Nachtrag 2026-12-05 (Teil B: Händler, Kosten, Ruf, Orte der Zugangsschritte, Quest-Voraussetzungen):** Nutzer
+2026-12-05 zu den offenen Fragen: je Händler und Item die eine Community-Quelle mit den meisten Belegen, nie addiert
+(Frage 1); Classic nie als Forever (Frage 2); Quellenangabe nur in `LICENSES/THIRD-PARTY.md` und im Dateikopf (Frage 4).
+`tools/open_world.py` liest EG Link `vendors.json` (je Händler und Item der Eintrag des neuesten Builds; der Preis der
+niedrigsten gesehenen Rufstufe, so wie das Spiel ihn dort zeigte; `costItems` als Währungs- und Itemkosten; `sources`
+als Belegzahl), ForeverDB `GearSources.lua` (`V`-Zeilen "s" und `r`-Zeilen "f"/"s", nie "k"), `Loot.lua` (Händlergruppen
+mit `fv`), `Favor.lua` (Merchant's Favor) und `NPCs.lua` (Name, Titel, Ort nur bei "gesehen"; seine `sold`-Listen sagen
+nicht, ob eine Zeile aus Classic stammt, und werden nicht gelesen). Eine ForeverDB-Zeile zählt als ein Beleg, bei
+Gleichstand gilt EG Link (es nennt seine Zahl). Die Legende jeder ForeverDB-Datei wird geprüft; eine andere lässt die
+Datei weg (Hinweis im Log), ebenso eine ohne die Kopfzeile "-- Data: ForeverDB.net".
+- **Ausrüstung (`build_gear.py`):** die Händler, die Spieler in Forever gesehen haben, werden V/P-Quellen eines Items, das
+  die Daten kennen und für das noch kein Datensatz diesen Händler nennt (nach dem Sammler, vor der Datei von Hand und
+  QuestieDB; Name, Gebiet, Fraktion und Titel von AllTheThings, wo es den NPC kennt). Was ein Händler verlangt, steht je
+  Item in der neuen Tabelle `VP` von `GearData.lua` (`[item] = { [npc] = { Kupfer, Rufstufe 4..8, Kosten } }`), nicht im
+  Datensatz: ein Datensatz je Händler wie bisher (sonst ein Datensatz je Preis, 600 mehr, und die Kartenorte zählten
+  doppelt). Reihenfolge: der Preis des Händlerfensters (Sammler), sonst EG Link/ForeverDB; Kosten in Währung und Items
+  nur von dort; die Rufstufe aus `RP`, sonst die des Händlerfensters. `RP` nimmt nach `ItemSparse` ForeverDBs Client- und
+  gesehene Zeilen, dann AllTheThings. Im Addon (`Gear.Priced` in `Gear.Sources` und im Tooltip der Item-Scans,
+  `Gear.PriceText`): "Händler: Pix Xizzix, Tanaris (12 Angelaufener Lorenhallreal)", "PvP-Händler: Lady Palanseer,
+  Orgrimmar [H] (10 <Abzeichen> + 7500 <Ehre>)", Geld mit den Münzzeichen des Clients, Namen von Währungen und Items
+  vom Client (sonst "#id"), die Rufstufe mit `FACTION_STANDING_LABELn`. Erster Bau (EG Link `0b2a341c4e`, ForeverDB
+  `2026-12-05.e9167c3f`; gegen den Stand vor dem Bau): Items 8551 -> 8745, ohne Quelle 1257 -> 1063, mit Händler
+  650 -> 846, mit Preis 0 -> 474, mit Währungs-/Itemkosten 0 -> 69, mit Rufstufe am Händler 0 -> 256, `RP` 211 -> 263;
+  `GearData.lua` 1246 -> 1303 KB. Die Horde-PvP-Händler (Lady Palanseer, Brave Stonehide, Sergeant Thunderhorn) haben
+  jetzt ihre "Premier"-Ware mit Ehre und Abzeichen, Pix Xizzix seine Kosten in Tarnished Undermine Real. 37 Items
+  verlieren dabei eine Quelle von QuestieDB oder foreverchanges (die füllen nur Items ohne Quelle, D-157): ein gesehener
+  Händler steht vor ihnen. Offen, weil keine Quelle es hat: der Händler der Siegelringe der Watchers (ForeverDB kennt nur
+  Rufstufe und Goldpreis, ohne NPC; die Ringe bleiben "ohne bekannte Quelle"); Merchant's Favor kauft nur Rezepte und
+  Wappenröcke, keine Ausrüstung (seine Kosten stehen in den Berufsdaten, F-242).
+- **Zugangsschritte (`build_dungeons.py --wago`):** der Ort eines NPCs oder Objekts eines Schritts (und eines
+  Questgebers) aus EG Link `npcs.json` (Median der Stellen, an denen Spieler standen, auf der Zonenkarte mit den meisten;
+  nur eine Kontinentkarte, etwa in der Höhle vor Maraudon, ist zu grob und zählt nicht), sonst ForeverDB `NPCs.lua`
+  (gesehen), vor QuestieDB; ein von Hand gemessener Ort bleibt vorn. `access` merkt die Herkunft (`src` "e"/"f"), der
+  Kopf von `DungeonData.lua` trägt dann die Quellenangaben. Erster Bau: 15 NPCs mit Forever-Ort, Schritte mit Ort 47 ->
+  49 von 68 (Franclorn Forgewright neu); Qiaga the Keeper hat weiter keinen Forever-Ort (QuestieDB bleibt).
+- **Quest-Voraussetzungen (`build_quests.py`, `build_dungeonquests.py`):** nur ein Abgleich im Log, die Dateien bleiben
+  gleich: eine Vorquest ("alle von", nie "eine von") einer Quest, die Charaktere von mindestens 3 Mitgliedern annahmen,
+  ist bestätigt, wenn alle sie vorher erledigt hatten, sonst zweifelhaft; aus `before` allein kommt nie eine dazu.
+  Erster Lauf: Quests 418 geprüft, 380 bestätigt, 38 zweifelhaft; Dungeon-Quests 61, 57, 4 (3444 <- 3445, 4024 <- 4022,
+  5761 <- 5727, 6564 <- 6563).
+Der Vertragstest der Fan-Seiten erlaubt im Kopf von `GearData.lua` jetzt die Links, die die Quellenangaben der offenen
+Quellen verlangen (`CREDIT_HOSTS`), weiter keinen zu einer Fan-Seite.
+**Durchgesetzt durch:** `tools/tests/test_open_world.py` (Fixture `fixtures/open_world`: neuester Build, niedrigste
+Rufstufe, Kosten, nur Gesehenes, meiste Belege, Legende, Kopfzeile, Orte, Voraussetzungen),
+`tools/tests/test_build_gear.py::test_open_vendors_name_a_vendor_no_record_has_and_come_before_questie`,
+`::test_vendor_price_the_game_first_then_the_community_the_client_standing_always`,
+`::test_item_reputation_the_client_then_foreverdb_then_att`, `::test_the_header_carries_the_open_sources_credits`,
+`tools/tests/test_build_dungeons.py::test_places_players_saw_in_forever_stand_over_questiedb_and_credit_their_source`,
+`tools/tests/test_build_quests.py::test_eg_link_only_checks_the_pre_quests_and_never_changes_the_file`,
+`tools/tests/test_build_dungeonquests.py::test_eg_link_checks_the_pre_quests_of_the_dungeon_quests_only_in_the_log`,
+`tests/test_gear.lua` (Quellenzeile mit Preis, Kosten, Rufstufe; `Gear.Priced`).

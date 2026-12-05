@@ -506,3 +506,26 @@ def test_the_build_takes_questie_levels_and_names_it(tmp_path):
     assert 'QuestieDB' in head and 'GPL-3.0' in head and 'LICENSES/THIRD-PARTY.md' in head
     assert 'questie' not in text.split('local _, ns', 1)[1].lower()
     assert re.search(r'\[4711\] = \{ "Die Fackel", 25, 30,', text)
+
+
+def test_eg_link_checks_the_pre_quests_of_the_dungeon_quests_only_in_the_log(tmp_path, capsys):
+    """D-201 (F-268 part B): EG Link's quest_prerequisites confirm or doubt the "all of" pre-quests of the quests
+    that go in; the file stays the same and never gains one."""
+    cache = os.path.join(HERE, 'fixtures', 'open_world')
+    src = {'source': 'hand-made', 'dungeons': {'dm': [1489]},
+           'quests': {'1489': {'name': 'Hamuul', 'minLevel': 20, 'level': 25, 'dungeon': 'dm', 'preAll': [880, 999]},
+                      '880': {'name': 'Altered Beings', 'minLevel': 10, 'level': 12},
+                      '999': {'name': 'Elsewhere', 'minLevel': 10, 'level': 12},
+                      '300': {'name': 'Not a dungeon quest', 'minLevel': 10, 'level': 12, 'preAll': [77]},
+                      '77': {'name': 'c', 'minLevel': 1, 'level': 2}}}
+    js, out1, out2 = tmp_path / 'q.json', str(tmp_path / 'A.lua'), str(tmp_path / 'B.lua')
+    js.write_text(json.dumps(src), encoding='utf-8')
+    args = ['--json', str(js), '--sv', '--obs-archive', '', '--scan-archive', '', '--no-place-scanned']
+    bdq.main(args + ['--out', out1])
+    assert 'EG Link' not in capsys.readouterr().err, 'none with --json by default'
+    bdq.main(args + ['--open-sources', cache, '--out', out2])
+    err = capsys.readouterr().err
+    assert '2 pre-quests of quests taken by 3+ members, 1 confirmed, 1 doubtful' in err, err
+    assert '1489 <- 999 (4)' in err
+    strip = lambda p: re.sub(r'built = "[^"]*"', '', open(p, encoding='utf-8').read())  # noqa: E731
+    assert strip(out1) == strip(out2)

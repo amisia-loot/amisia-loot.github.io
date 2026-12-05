@@ -41,6 +41,9 @@ first giver, per NPC and object of a step (and per giver) its name and first spa
 spawn inside an instance as that dungeon (inside). It checks the steps (every quest and NPC or object in QuestieDB, each
 quest's faction fits its list, the chain in pre-quest order; a break stops the build) and keeps the places in
 tools/forever_dungeons_client.json (access). Without the cache the steps go out without givers and places (a note).
+Where players saw such an NPC or object in Forever (the open community sources' cache, tools/open_world.py
+npc_places: EG Link's positions, else ForeverDB's NPCs seen in Forever; D-201), that place stands over QuestieDB's
+(src "e" or "f" in access; --no-open-sources leaves them out); a place measured by hand in the step still wins.
 
 The generated table is ns.DUNGEON_FACTS. Once tools/build_bis.py writes ns.BIS.DG (task 2 of the
 2.3 design: the same facts plus the level ranges of the client's LFGDungeons table and the bosses'
@@ -824,15 +827,22 @@ def area_dungeons(facts, names):
     return out
 
 
-def access_block(keys, q, zones, area_dungeon):
+def access_block(keys, q, zones, area_dungeon, forever=None):
     """The places of the keys' steps for forever_dungeons_client.json (access), from QuestieDB's places (q,
     questie_data.places): {'commit', 'quests': {id: {name, faction, pre, preGroup, giver, points, inside}}, 'npcs':
-    {id: {name, points, inside}}, 'objects': {...}} with string ids (JSON)."""
+    {id: {name, points, inside}}, 'objects': {...}} with string ids (JSON). forever ({(kind 'npc'|'object', id):
+    (uiMap, x, y, src)}, open_world.npc_places: EG Link's positions 'e', else ForeverDB's NPCs seen in Forever 'f';
+    D-201) places an NPC or object where players saw it in Forever, over QuestieDB's spawns (src names it); a
+    place measured by hand in the step (map, x, y) still wins (step_lua)."""
     out = {'commit': q.get('commit'), 'quests': {}, 'npcs': {}, 'objects': {}}
 
-    def place(rec):
+    def place(rec, kind, oid):
         p = {'name': rec.get('name')}
         pts = points_text(rec.get('spawns') or [], zones)
+        seen = (forever or {}).get((kind, oid))
+        if seen:
+            pts = '%d:%d:%d' % (seen[0], round(seen[1] * 100), round(seen[2] * 100))
+            p['src'] = seen[3]
         if pts:
             p['points'] = pts
         ins = inside_of(rec.get('spawns') or [], area_dungeon)
@@ -841,7 +851,7 @@ def access_block(keys, q, zones, area_dungeon):
         return p
     for kind in ('npcs', 'objects'):
         for oid, rec in sorted(q.get(kind, {}).items()):
-            out[kind][str(oid)] = place(rec)
+            out[kind][str(oid)] = place(rec, kind[:-1], oid)
     for qid, rec in sorted(q.get('quests', {}).items()):
         r = {'name': rec.get('name'), 'faction': rec.get('faction'), 'pre': rec.get('pre') or [],
              'preGroup': rec.get('preGroup') or []}
@@ -1004,6 +1014,28 @@ def conflicts(facts, client):
     return out
 
 
+def open_credits(client):
+    """The header lines the open sources' licences ask for when a step's place comes from them (D-201): ForeverDB's
+    credit line word for word, EG Link's credit; none when no place does."""
+    access = (client or {}).get('access') or {}
+    used = {p.get('src') for kind in ('npcs', 'objects') for p in (access.get(kind) or {}).values()} - {None}
+    if not used:
+        return []
+    out = []
+    credit = (access.get('open') or {}).get('foreverdb')
+    if 'f' in used and credit:
+        out.append(credit)
+    names = []
+    if 'e' in used:
+        names.append('EG Link output (' + (access.get('open') or {}).get('eglink_credit', '') + ', changed: one '
+                     'place per NPC)')
+    if 'f' in used:
+        names.append('ForeverDB addon data (GPL-3.0, its credit above)')
+    out.append('-- Places of the steps\' NPCs and objects players saw in Forever: ' + ' and '.join(names)
+               + '; see LICENSES/THIRD-PARTY.md.')
+    return out
+
+
 def render(facts, client=None, keys=None):
     """The Lua file for the facts (with the client's values and the key items, see merge()), always
     the same text for the same input."""
@@ -1033,6 +1065,7 @@ def render(facts, client=None, keys=None):
         '-- steps from QuestieDB\'s Forever data (GPL-3.0; see LICENSES/THIRD-PARTY.md); rares: the rare mobs, { NPC id,',
         '-- English name } each (AllTheThings\' rares, never a boss',
         '-- of the order); coins: the currencies Amisia saw a character gain inside, { currency id, the client\'s name }.',
+    ] + open_credits(client) + [
         'local _, ns = ...',
         '',
         'ns.DUNGEON_FACTS = {',
@@ -1087,12 +1120,19 @@ def main(argv=None):
     ap.add_argument('--questie', default=None,
                     help='with --wago: the QuestieDB cache for the keys\' steps (default: tools/questie_data.py\'s, D-199)')
     ap.add_argument('--no-questie', action='store_true', help='with --wago: the keys\' steps without givers and places')
+    ap.add_argument('--open-sources', default=None,
+                    help='with --wago: the open community sources\' cache for the steps\' places (default: '
+                         'tools/open_world.py\'s; python3 tools/build.py sources fills it, D-201)')
+    ap.add_argument('--no-open-sources', action='store_true', help='with --wago: the steps\' places without them')
     ap.add_argument('--scan-archive', default=os.path.join(HERE, 'scan_archive.json'),
                     help='the scan archive with the NPC scan by id ("" for none)')
     args = ap.parse_args(argv)
     if args.questie is None and not args.no_questie:
         import questie_data
         args.questie = questie_data.QUESTIE_CACHE
+    import open_world
+    if args.open_sources is None:
+        args.open_sources = open_world.CACHE
     with open(FACTS, encoding='utf-8') as fh:
         facts = json.load(fh)
     if args.wago is not None:
@@ -1135,9 +1175,17 @@ def main(argv=None):
         import questie_data
         qs, npcs, objs = key_ids(keys)
         q = None if args.no_questie else questie_data.places(args.questie, qs, npcs, objs)
+        # where players saw the steps' NPCs and objects in Forever (D-201): the open sources' cache, never the network
+        forever = {} if args.no_open_sources else open_world.npc_places(args.open_sources)
         if q:
             access = access_block(keys, q, questie_data.area_zones(*args.wago),
-                                  area_dungeons(facts, questie_data.area_names(*args.wago)))
+                                  area_dungeons(facts, questie_data.area_names(*args.wago)), forever)
+            took = sorted(f'{k} {i}' for k in ('npcs', 'objects') for i, p in access[k].items() if p.get('src'))
+            if took:
+                access['open'] = {'foreverdb': open_world.foreverdb_credit(args.open_sources),
+                                  'eglink_credit': open_world.EGLINK_CREDIT}
+            print('keys: %d places from the open sources (EG Link, ForeverDB seen in Forever)%s' % (
+                len(took), (': ' + ', '.join(took)) if took else ''))
             bad = check_access(keys, access)
             if bad:
                 raise SystemExit('the keys\' steps against QuestieDB:\n  ' + '\n  '.join(bad))

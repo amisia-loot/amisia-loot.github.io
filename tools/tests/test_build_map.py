@@ -4,6 +4,7 @@ and writing MapData.lua (WoW Forever only). No QuestieDB. The places of F-105: e
 client tables, AllTheThings, OneForAll and the learned ones, flight masters and docks."""
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -379,7 +380,8 @@ def test_the_shipped_map_data_has_its_places():
     m = ns.MAP
     assert m.F is not None and m.T is not None and m.E is not None, 'MapData.lua carries F, T and E'
     head = text.split('local _, ns')[0]
-    assert 'Client tables' in head and 'forever_transports.json' in head and 'GPL' not in head
+    assert 'Client tables' in head and 'forever_transports.json' in head
+    assert 'GPL' not in re.sub(r'.*Shortest Path Forever.*', '', head), 'GPL data only the calculated timetables (F-268)'
     assert len(build_map.seq(build_map.py(m.T))) >= 11 and len(build_map.seq(build_map.py(m.F))) >= 60, 'the docks by hand, the flight masters'
     assert 'TaxiNodes' in head, 'the flight points from the client table (F-171)'
     places = [f.get(6) for f in build_map.seq(build_map.py(m.F))]
@@ -467,6 +469,35 @@ def test_measurements_join_the_archive_and_give_the_round(tmp_path):
     assert kept['updated'] == '2026-12-05' and len(kept['obs']) == len(obs) and kept['routes']['RB']['rounds'] == 30
 
 
+def test_a_calculated_round_fills_only_a_route_without_one(tmp_path):
+    """F-268, D-201: Shortest Path Forever's round (tools/open_travel.py) goes to R marked "c" only where neither
+    the measurements nor the hand list give a period; the header then credits it, and loses the line again."""
+    arch = build_map.load_transport_archive(str(tmp_path / 'none.json'))
+    build_map.join_transport_obs(arch, [('R1', 'RB', 'A', 'd', 100, 'r'), ('R1', 'RB', 'A', 'd', 3100, 'r')])
+    routes = [{'key': 'RB', 'period': None, 'depB': None, 'dwellA': None, 'dwellB': None},
+              {'key': 'OG', 'period': 3035, 'depB': None, 'dwellA': None, 'dwellB': None},
+              {'key': 'OU', 'period': None, 'depB': None, 'dwellA': None, 'dwellB': None},
+              {'key': 'UG', 'period': None, 'depB': None, 'dwellA': None, 'dwellB': None}]
+    calc = {'RB': [3508, 1669, 600, 600], 'OG': [3000, 1385, 600, 600], 'OU': [3563, 1909, 600, 600]}
+    R = build_map.fit_routes(arch, routes, calc)
+    assert R == {'RB': [3000, None, None, None], 'OG': [3035, None, None, None], 'OU': [3563, 1909, 600, 600, 'c']}, \
+        'a measured or hand-listed period keeps its route; the calculated round is taken whole, never mixed'
+    assert build_map.fit_routes(arch, routes) == {'RB': [3000, None, None, None], 'OG': [3035, None, None, None]}
+    lines = build_map.transport_lines([], R)
+    assert '        OU = { 3563, 1909, 600, 600, "c" },' in lines and '        RB = { 3000, false, false, false },' in lines
+    out = tmp_path / 'MapData.lua'
+    build_map.write_lua(str(out), {'I:43': [(1413, 4769, 3498)]}, {}, 'abc', '2026-12-05', {}, [], [], [], {})
+    assert build_map.patch_transports(str(out), [], R)
+    text = out.read_text(encoding='utf-8')
+    head = text.split('local _, ns')[0]
+    assert 'Shortest Path Forever' in head and 'GPL-3.0-or-later' in head and 'LICENSES/THIRD-PARTY.md' in head
+    ns = lua_data.load(text, 'MapData.lua')
+    assert ns.MAP.R.OU[5] == 'c' and ns.MAP.R.RB[5] is None
+    assert not build_map.patch_transports(str(out), [], R), 'unchanged'
+    assert build_map.patch_transports(str(out), [], {'RB': [3000, None, None, None]})
+    assert 'Shortest Path Forever' not in out.read_text(encoding='utf-8').split('local _, ns')[0], 'no calculated round: no credit'
+
+
 def test_the_shipped_map_data_has_the_routes():
     with open(build_map.OUT, encoding='utf-8') as fh:
         text = fh.read()
@@ -476,5 +507,10 @@ def test_the_shipped_map_data_has_the_routes():
         for d in build_map.seq(t.get(6)):
             sides.setdefault(d.get(3), set()).add(d.get(4))
     assert {k: v for k, v in sides.items()} == {k: {'A', 'B'} for k in ('AR', 'MA', 'MT', 'OG', 'OU', 'RB', 'UG')}, sides
-    assert m.R is not None, 'R, empty until the routes are measured'
+    assert m.R is not None, 'R: measured, else calculated (F-268)'
+    for key in ('AR', 'MA', 'MT', 'OG', 'OU', 'RB', 'UG'):
+        r = m.R[key]
+        assert r is not None and 600 <= r[1] <= 18000, f'{key}: a round, measured or calculated'
+        if r[5] == 'c':
+            assert all(0 < r[i] < r[1] for i in (2, 3, 4)), f'{key}: a calculated round is whole'
     assert os.path.exists(build_map.TRANSPORT_ARCHIVE), 'the archive is committed with the data (D-200)'

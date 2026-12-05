@@ -1,0 +1,5 @@
+{"meta": {"sources": 1}, "vendors": {
+ "900": {"name": "그리셀다", "entries": {"item:30": {"itemId": 30, "costs": {"5": 1450}, "sources": 3}}},
+ "907": {"name": "Pix Xizzix", "positions": [], "entries": {"item:60": {"itemId": 60, "costItems": [{"amount": 50, "currencyId": 3469}], "sources": 2}}},
+ "908": {"name": "No Entries"}
+}}

@@ -1,0 +1,5 @@
+{"format": 3,
+ "kills": {"npc:300": {"deaths": 8, "empty": 2, "unknown": 2}, "npc:300|group": {"deaths": 50, "empty": 40, "unknown": 0}},
+ "sources": {"npc:300": {"windows": 4, "items": {"701": {"drops": 2}}}, "npc:300|group": {"windows": 10, "items": {"701": {"drops": 9}}}},
+ "rolls": {"encounter:9|threshold:2": {"kills": 20, "unconfirmed": 2, "items": {"501": {"drops": 3}}},
+           "encounter:9|threshold:3": {"kills": 99, "unconfirmed": 0, "items": {"501": {"drops": 50}}}}}

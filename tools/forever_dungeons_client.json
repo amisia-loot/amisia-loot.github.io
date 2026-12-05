@@ -1237,6 +1237,12 @@
      10509,
      "Jed Runewatcher"
     ]
+   ],
+   "coins": [
+    [
+     3469,
+     "Angelaufener Lorenhallreal"
+    ]
    ]
   },
   "ulda": {
@@ -1393,7 +1399,7 @@
     ],
     "preGroup": [],
     "giver": "High Executor Derrington",
-    "points": "1420:8313:6894"
+    "points": "1420:8320:6900"
    },
    "964": {
     "name": "Skeletal Fragments",
@@ -1403,14 +1409,15 @@
     ],
     "preGroup": [],
     "giver": "Apothecary Dithers",
-    "points": "1420:8328:6923"
+    "points": "1420:8330:6930"
    },
    "3801": {
     "name": "Dark Iron Legacy",
     "faction": null,
     "pre": [],
     "preGroup": [],
-    "giver": "Franclorn Forgewright"
+    "giver": "Franclorn Forgewright",
+    "points": "1428:2890:2880"
    },
    "3802": {
     "name": "Dark Iron Legacy",
@@ -1419,7 +1426,8 @@
      3801
     ],
     "preGroup": [],
-    "giver": "Franclorn Forgewright"
+    "giver": "Franclorn Forgewright",
+    "points": "1428:2890:2880"
    },
    "4182": {
     "name": "Dragonkin Menace",
@@ -1447,7 +1455,7 @@
     ],
     "preGroup": [],
     "giver": "Magistrate Solomon",
-    "points": "1433:2490:4445"
+    "points": "1433:2500:4440"
    },
    "4185": {
     "name": "The True Masters",
@@ -1457,7 +1465,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8021:3835"
+    "points": "1453:8010:3850"
    },
    "4186": {
     "name": "The True Masters",
@@ -1467,7 +1475,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8021:3835"
+    "points": "1453:8010:3850"
    },
    "4223": {
     "name": "The True Masters",
@@ -1477,7 +1485,7 @@
     ],
     "preGroup": [],
     "giver": "Magistrate Solomon",
-    "points": "1433:2490:4445"
+    "points": "1433:2500:4440"
    },
    "4224": {
     "name": "The True Masters",
@@ -1487,7 +1495,7 @@
     ],
     "preGroup": [],
     "giver": "Marshal Maxwell",
-    "points": "1428:8474:6902"
+    "points": "1428:8480:6890"
    },
    "4241": {
     "name": "Marshal Windsor",
@@ -1497,7 +1505,7 @@
     ],
     "preGroup": [],
     "giver": "Marshal Maxwell",
-    "points": "1428:8474:6902"
+    "points": "1428:8480:6890"
    },
    "4242": {
     "name": "Abandoned Hope",
@@ -1559,7 +1567,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Warlord Goretooth",
-    "points": "1418:581:4752"
+    "points": "1418:580:4780"
    },
    "4941": {
     "name": "Eitrigg's Wisdom",
@@ -1569,7 +1577,7 @@
     ],
     "preGroup": [],
     "giver": "Warlord Goretooth",
-    "points": "1418:581:4752"
+    "points": "1418:580:4780"
    },
    "4974": {
     "name": "For The Horde!",
@@ -1579,7 +1587,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3173:3782"
+    "points": "1454:3200:3780"
    },
    "5066": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1587,7 +1595,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Crier Goodman",
-    "points": "1453:5639:7409"
+    "points": "1453:6260:7250"
    },
    "5090": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1595,7 +1603,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Courier Hammerfall",
-    "points": "1455:5592:8139"
+    "points": "1455:2870:2140"
    },
    "5091": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1623,7 +1631,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Warcaller Gorlach",
-    "points": "1454:3756:7536"
+    "points": "1454:5130:4630"
    },
    "5094": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1631,7 +1639,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Harbinger Balthazad",
-    "points": "1458:6390:4408"
+    "points": "1458:6730:4190"
    },
    "5095": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1639,7 +1647,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Bluff Runner Windstrider",
-    "points": "1456:4433:5876"
+    "points": "1456:4310:5740"
    },
    "5096": {
     "name": "Scarlet Diversions",
@@ -1651,7 +1659,7 @@
     ],
     "preGroup": [],
     "giver": "High Executor Derrington",
-    "points": "1420:8313:6894"
+    "points": "1420:8320:6900"
    },
    "5097": {
     "name": "All Along the Watchtowers",
@@ -1671,7 +1679,7 @@
     ],
     "preGroup": [],
     "giver": "High Executor Derrington",
-    "points": "1420:8313:6894"
+    "points": "1420:8320:6900"
    },
    "5505": {
     "name": "The Key to Scholomance",
@@ -1681,7 +1689,7 @@
     ],
     "preGroup": [],
     "giver": "Alchemist Arbington",
-    "points": "1422:4266:8377"
+    "points": "1422:4270:8380"
    },
    "5511": {
     "name": "The Key to Scholomance",
@@ -1691,7 +1699,7 @@
     ],
     "preGroup": [],
     "giver": "High Executor Derrington",
-    "points": "1420:8313:6894"
+    "points": "1420:8320:6900"
    },
    "5514": {
     "name": "Mold Rhymes With...",
@@ -1701,7 +1709,7 @@
     ],
     "preGroup": [],
     "giver": "Apothecary Dithers",
-    "points": "1420:8328:6923"
+    "points": "1420:8330:6930"
    },
    "5533": {
     "name": "Scholomance",
@@ -1721,7 +1729,7 @@
     ],
     "preGroup": [],
     "giver": "Alchemist Arbington",
-    "points": "1422:4266:8377"
+    "points": "1422:4270:8380"
    },
    "5538": {
     "name": "Mold Rhymes With...",
@@ -1731,7 +1739,7 @@
     ],
     "preGroup": [],
     "giver": "Alchemist Arbington",
-    "points": "1422:4266:8377"
+    "points": "1422:4270:8380"
    },
    "5801": {
     "name": "Fire Plume Forged",
@@ -1741,7 +1749,7 @@
     ],
     "preGroup": [],
     "giver": "Krinkle Goodsteel",
-    "points": "1446:5146:2881"
+    "points": "1446:5150:2870"
    },
    "5802": {
     "name": "Fire Plume Forged",
@@ -1751,7 +1759,7 @@
     ],
     "preGroup": [],
     "giver": "Krinkle Goodsteel",
-    "points": "1446:5146:2881"
+    "points": "1446:5150:2870"
    },
    "5803": {
     "name": "Araj's Scarab",
@@ -1761,7 +1769,7 @@
     ],
     "preGroup": [],
     "giver": "Alchemist Arbington",
-    "points": "1422:4266:8377"
+    "points": "1422:4270:8380"
    },
    "5804": {
     "name": "Araj's Scarab",
@@ -1771,7 +1779,7 @@
     ],
     "preGroup": [],
     "giver": "Apothecary Dithers",
-    "points": "1420:8328:6923"
+    "points": "1420:8330:6930"
    },
    "6402": {
     "name": "Stormwind Rendezvous",
@@ -1781,7 +1789,7 @@
     ],
     "preGroup": [],
     "giver": "Marshal Maxwell",
-    "points": "1428:8474:6902"
+    "points": "1428:8480:6890"
    },
    "6403": {
     "name": "The Great Masquerade",
@@ -1800,7 +1808,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8021:3835"
+    "points": "1453:8010:3850"
    },
    "6502": {
     "name": "Drakefire Amulet",
@@ -1820,7 +1828,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3173:3782"
+    "points": "1454:3200:3780"
    },
    "6567": {
     "name": "The Champion of the Horde",
@@ -1830,7 +1838,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3173:3782"
+    "points": "1454:3200:3780"
    },
    "6568": {
     "name": "The Testament of Rexxar",
@@ -1945,23 +1953,28 @@
   "npcs": {
    "344": {
     "name": "Magistrate Solomon",
-    "points": "1433:2490:4445"
+    "src": "e",
+    "points": "1433:2500:4440"
    },
    "1748": {
     "name": "Highlord Bolvar Fordragon",
-    "points": "1453:8021:3835"
+    "src": "e",
+    "points": "1453:8010:3850"
    },
    "2198": {
     "name": "Crier Goodman",
-    "points": "1453:5639:7409"
+    "src": "e",
+    "points": "1453:6260:7250"
    },
    "4949": {
     "name": "Thrall",
-    "points": "1454:3173:3782"
+    "src": "e",
+    "points": "1454:3200:3780"
    },
    "5411": {
     "name": "Krinkle Goodsteel",
-    "points": "1446:5146:2881"
+    "src": "e",
+    "points": "1446:5150:2870"
    },
    "6235": {
     "name": "Electrocutioner 6000",
@@ -1972,7 +1985,9 @@
     "points": "1425:4864:6824"
    },
    "8888": {
-    "name": "Franclorn Forgewright"
+    "name": "Franclorn Forgewright",
+    "src": "e",
+    "points": "1428:2890:2880"
    },
    "9018": {
     "name": "High Interrogator Gerstahn",
@@ -1984,11 +1999,13 @@
    },
    "9077": {
     "name": "Warlord Goretooth",
-    "points": "1418:581:4752"
+    "src": "e",
+    "points": "1418:580:4780"
    },
    "9560": {
     "name": "Marshal Maxwell",
-    "points": "1428:8474:6902"
+    "src": "e",
+    "points": "1428:8480:6890"
    },
    "9562": {
     "name": "Helendis Riverhorn",
@@ -2011,7 +2028,8 @@
    },
    "10837": {
     "name": "High Executor Derrington",
-    "points": "1420:8313:6894"
+    "src": "e",
+    "points": "1420:8320:6900"
    },
    "10838": {
     "name": "Commander Ashlam Valorfist",
@@ -2019,7 +2037,8 @@
    },
    "10877": {
     "name": "Courier Hammerfall",
-    "points": "1455:5592:8139"
+    "src": "e",
+    "points": "1455:2870:2140"
    },
    "10878": {
     "name": "Herald Moonstalker",
@@ -2027,15 +2046,18 @@
    },
    "10879": {
     "name": "Harbinger Balthazad",
-    "points": "1458:6390:4408"
+    "src": "e",
+    "points": "1458:6730:4190"
    },
    "10880": {
     "name": "Warcaller Gorlach",
-    "points": "1454:3756:7536"
+    "src": "e",
+    "points": "1454:5130:4630"
    },
    "10881": {
     "name": "Bluff Runner Windstrider",
-    "points": "1456:4433:5876"
+    "src": "e",
+    "points": "1456:4310:5740"
    },
    "10929": {
     "name": "Haleh",
@@ -2043,11 +2065,13 @@
    },
    "11056": {
     "name": "Alchemist Arbington",
-    "points": "1422:4266:8377"
+    "src": "f",
+    "points": "1422:4270:8380"
    },
    "11057": {
     "name": "Apothecary Dithers",
-    "points": "1420:8328:6923"
+    "src": "e",
+    "points": "1420:8330:6930"
    },
    "11622": {
     "name": "Rattlegore",
@@ -2088,6 +2112,10 @@
     "name": "Fengus's Chest",
     "inside": "dire"
    }
+  },
+  "open": {
+   "foreverdb": "-- Data: ForeverDB.net (https://foreverdb.net), build 1.60.1.71309. Reuse requires this credit: see NOTICE.txt (GPL-3.0 section 7(b)).",
+   "eglink_credit": "Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
   }
  }
 }

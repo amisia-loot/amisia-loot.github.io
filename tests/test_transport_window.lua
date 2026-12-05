@@ -104,4 +104,14 @@ assert(TT.Ride() and TT.Ride().to == "B")
 TW.Update(at(800, 400))
 assert(f:IsShown() and f.title:GetText() == "Abfahrten", f.title:GetText())
 assert(f.rows[1].left:GetText():match("^Ankunft in Beutebucht %d+:%d%d$"), f.rows[1].left:GetText())
-print("transport window: 60/100 yards and 10 s, rows and colours, faction, flight, menu, switches, probe, on board")
+-- a calculated round (F-268): the arrival with "~", the grey line says "berechnet"
+NS.MAP.R.RB = { 3000, 1500, 300, 200, "c" }
+TW.Redraw()
+assert(f.rows[1].left:GetText():match("^Ankunft in Beutebucht ~%d+:%d%d$"), f.rows[1].left:GetText())
+assert(has(f.note:GetText(), "~ Runde berechnet"), f.note:GetText())
+TT._reset()
+TW.Update(at(640, 400))
+TW.Redraw()
+assert(f.rows[1].right:GetText():sub(1, 1) == "~" and has(f.note:GetText(), "~ Runde berechnet"), f.rows[1].right:GetText())
+NS.MAP.R.RB = { 3000, 1500, 300, 200 }
+print("transport window: 60/100 yards and 10 s, rows and colours, faction, flight, menu, switches, probe, on board, calculated")

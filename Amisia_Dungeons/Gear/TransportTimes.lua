@@ -2,7 +2,8 @@
 -- No client function tells where a transport is. Each route runs a fixed round (its period, both dwell times,
 -- the departure at B after the one at A); per realm only its phase is missing: the server time of one
 -- departure. The round comes from the shipped data (MapData.lua R, from tools/transport_archive.json) or
--- from the player's own full round on board; the phase from the player's own ride (the player stands still,
+-- from the player's own full round on board, else from a member's period (ZA), else from the calculated round
+-- R marks "c" (Shortest Path Forever, F-268, D-201: shown with "~" and "berechnet"); the phase from the player's own ride (the player stands still,
 -- yet his place wanders: he stands on a moving transport), from "Legt jetzt ab" by hand at the dock, or
 -- from a member of the guild (ZA, on request ZQ; only own measurements are sent, nothing heard is passed
 -- on). Times in tenths of a second of the server's clock.
@@ -10,7 +11,8 @@
 -- AmisiaDB.transports = { v = 1,
 --   realms = { [realm] = { [route] = { ph = server time of a departure (tenths), sd = "B" when ph is one at B
 --              (else at A), t = when measured (tenths), how = r on board / h by hand / g heard, from = the member } } },
---   routes = { [route] = { per, dB, wA, wB (tenths, the own full round or two departures by hand), t, how } },
+--   routes = { [route] = { per, dB, wA, wB (tenths, the own full round or two departures by hand), t,
+--              how = r on board / h by hand / g the period a member sent with his phase (F-268) } },
 --   obs = { { realm, route, side, ev d/a, t, how r/h }, ... 60 at most } }  -- build.py data reads obs
 -- Nothing reads game objects, the combat log or ClosestGameObjectPosition (D-20); nothing writes the map.
 local ADDON, ns = ...
@@ -106,7 +108,7 @@ function ns.TransportsLoaded(root)
         if routeKey(k) and type(e) == "table" and int(e.per, PER_MIN, PER_MAX) then
             local function part(v) return int(v, 1, e.per) and v or nil end
             routes[k] = { per = e.per, dB = part(e.dB), wA = part(e.wA), wB = part(e.wB),
-                t = int(e.t, 1) and e.t or nil, how = e.how == "h" and "h" or "r" }
+                t = int(e.t, 1) and e.t or nil, how = (e.how == "h" or e.how == "g") and e.how or "r" }
         end
     end
     s.routes = routes
@@ -190,8 +192,10 @@ local function sideOf(key, dock)
     return nil
 end
 
--- The round of a route: { per, dB, wA, wB, src = "data"/"own" } (tenths; nil where unknown). The shipped
--- data wins; the own measurement fills what it lacks when both periods agree.
+-- The round of a route: { per, dB, wA, wB, src = "data"/"own"/"guild"/"calc", filled = { [field] = true } }
+-- (tenths; nil where unknown). The shipped measured data wins; the own measurement fills what it lacks when
+-- both periods agree. A calculated round of the data (R[5] "c", F-268) yields to the own round and to a
+-- member's period at once, and fills only what they lack when the periods agree (those fields in filled).
 function TT.Params(key)
     local data = ns.HasData("MAP") and ns.Data("MAP") or nil
     local R = type(data) == "table" and type(data.R) == "table" and data.R[key] or nil
@@ -199,29 +203,42 @@ function TT.Params(key)
     local own = s and s.routes[key]
     local function num(v) return type(v) == "number" and v > 0 and v or nil end
     local p = {}
-    if type(R) == "table" and num(R[1]) then
+    local calc = type(R) == "table" and R[5] == "c" and num(R[1]) and R or nil
+    if type(R) == "table" and num(R[1]) and not calc then
         p.per, p.dB, p.wA, p.wB, p.src = R[1], num(R[2]), num(R[3]), num(R[4]), "data"
         if own and math.abs(own.per - p.per) <= p.per * PER_TOL then
             p.dB, p.wA, p.wB = p.dB or own.dB, p.wA or own.wA, p.wB or own.wB
         end
     elseif own then
-        p.per, p.dB, p.wA, p.wB, p.src = own.per, own.dB, own.wA, own.wB, "own"
+        p.per, p.dB, p.wA, p.wB = own.per, own.dB, own.wA, own.wB
+        p.src = own.how == "g" and "guild" or "own"
+        if calc and math.abs(own.per - calc[1]) <= own.per * PER_TOL then
+            p.filled = {}
+            for i, f in ipairs({ "dB", "wA", "wB" }) do
+                if not p[f] and num(calc[i + 1]) then p[f], p.filled[f] = calc[i + 1], true end
+            end
+        end
+    elseif calc then
+        p.per, p.dB, p.wA, p.wB, p.src = calc[1], num(calc[2]), num(calc[3]), num(calc[4]), "calc"
     end
     return p
 end
 
 -- Where a route stands at a side now: { known, kind = "dock" (lies at the dock: secs to its departure),
 -- "arrive" (secs to its arrival), "depart" (no dwell known: secs to the departure), secs, uncertain (measured
--- before the last weekly reset), entry }.
+-- before the last weekly reset), calc (a number of the calculated round went into it, F-268), entry }.
 function TT.State(key, side, now)
     now = now or TT.Now()
     local e = entryOf(key)
     local p = TT.Params(key)
     if not now or not p.per or not e or now - e.t > MAX_AGE then return { known = false, entry = e } end
     local off = 0
+    local filled = p.filled or {}
+    local calc = p.src == "calc"
     if (e.sd or "A") ~= side then
         if not p.dB then return { known = false, entry = e } end
         off = side == "B" and p.dB or -p.dB
+        calc = calc or filled.dB == true
     end
     local base = e.ph + off
     -- the next departure after now (at the moment of one, it has just left: the one after)
@@ -229,7 +246,8 @@ function TT.State(key, side, now)
     local left = dep - now
     local w = side == "A" and p.wA or p.wB
     local reset = lastReset(now)
-    local st = { known = true, entry = e, dep = dep, uncertain = reset ~= nil and e.t < reset }
+    if w and filled[side == "A" and "wA" or "wB"] then calc = true end
+    local st = { known = true, entry = e, dep = dep, uncertain = reset ~= nil and e.t < reset, calc = calc }
     if w and left <= w then
         st.kind, st.secs = "dock", left / 10
     elseif w then
@@ -264,11 +282,12 @@ end
 
 -- The right side of a destination's line and its colour: "0:45" white (to the arrival here), "legt ab 0:32"
 -- green (lies here: to the departure), "legt ab 0:45" white (no dwell known), "?" grey; "~" in grey before a
--- time measured before the last weekly reset.
+-- time measured before the last weekly reset; "~" in the time's colour when the round is calculated (F-268).
 function TT.TimeText(st)
     if not st.known then return "?", GREY end
     local text = st.kind == "arrive" and TT.Clock(st.secs) or L["legt ab %s"]:format(TT.Clock(st.secs))
     if st.uncertain then return "~" .. text, GREY end
+    if st.calc then text = "~" .. text end
     return text, st.kind == "dock" and GREEN or WHITE
 end
 
@@ -287,17 +306,19 @@ end
 function Map.DockTimes(dock, now)
     now = now or TT.Now()
     local names = Map.DockLines(dock)
-    local rows, newest = {}, nil
+    local rows, newest, calc = {}, nil, false
     for i, d in ipairs(dock.to) do
         local st = d.route and TT.State(d.route, d.side, now) or { known = false }
         local text, c = TT.TimeText(st)
         if st.known and (not newest or st.entry.t > newest.t) then newest = st.entry end
+        if st.known and st.calc then calc = true end
         rows[#rows + 1] = { names[i], text, c[1], c[2], c[3], route = d.route, side = d.side }
     end
     local unknown = unknownOf(dock)
     if #unknown > 0 then TT.Ask(unknown) end
     local note = newest and TT.SourceText(newest, now)
         or L["Noch nicht gemessen: einmal mitfahren oder am Anleger 'Legt jetzt ab' wählen."]
+    if calc then note = L["%s; ~ Runde berechnet"]:format(note) end
     return rows, note
 end
 
@@ -366,7 +387,10 @@ function TT.Observe(key, side, ev, t, how)
     end
     if not ph then return nil end
     local sd = side
-    if sd == "B" and p.dB then ph, sd = ph - p.dB, "A" end
+    -- a phase at B stays one at B while the departure there after A is only calculated (F-268): a measured
+    -- round later reads it right
+    local calcB = p.src == "calc" or (p.filled and p.filled.dB)
+    if sd == "B" and p.dB and not calcB then ph, sd = ph - p.dB, "A" end
     local list = s.realms[rl] or {}
     s.realms[rl] = list
     list[key] = { ph = ph, sd = sd == "B" and "B" or nil, t = t, how = how }
@@ -551,7 +575,8 @@ function TT.Manual(key, side, ev)
         local prev = manualDeps[k]
         manualDeps[k] = t
         local s = store()
-        if s and prev and not TT.Params(key).per and t - prev >= PER_MIN and t - prev <= PER_MAX then
+        local src = TT.Params(key).src
+        if s and prev and (not src or src == "calc" or src == "guild") and t - prev >= PER_MIN and t - prev <= PER_MAX then
             s.routes[key] = { per = t - prev, t = t, how = "h" }
             ns.msg(L["Abfahrtszeiten nach %s eingemessen."]:format(TT.PlaceName(key, other(side))))
         end
@@ -585,6 +610,7 @@ local function sendZA(key)
     if not e then return false end
     local s = store()
     local own = s and s.routes[key]
+    if own and own.how == "g" then own = nil end   -- a member's period is not passed on
     return ns.CommSend("ZA", { key, tostring(e.ph), own and tostring(own.per) or "-", tostring(math.floor((now - e.t) / 10)),
         e.how, e.sd or "A" }, "GUILD", nil, { key = "ZA:" .. key }) and true or false
 end
@@ -618,8 +644,10 @@ function TT.Ask(keys)
 end
 
 -- A member's ZA: taken when the route is known, the phase at most 60 s ahead and its measurement at most 7 days
--- old, a period sent with it at most 3 % off the known one; an own phase is never replaced, a heard one only by
--- a newer. An answer of ours for the route waiting that is not newer than this one stays unsent.
+-- old, a period sent with it at most 3 % off the known one (a calculated one does not count, F-268); an own phase
+-- is never replaced, a heard one only by a newer. A period sent with it is kept as the round (how g) while no
+-- measured one is known, so it replaces the calculated round at once. An answer of ours for the route waiting
+-- that is not newer than this one stays unsent.
 function TT.Heard(name, f)
     local key = f[1]
     if not TT.Routes()[key] then return false end
@@ -629,8 +657,9 @@ function TT.Heard(name, f)
     local t = now - age * 10
     if ph < t - PER_MAX or ph > t + PER_MAX then return false end
     local per = f[3] ~= "-" and tonumber(f[3]) or nil
+    if per and not int(per, PER_MIN, PER_MAX) then per = nil end
     local p = TT.Params(key)
-    if per and p.per and math.abs(per - p.per) > p.per * PER_TOL then return false end
+    if per and p.per and p.src ~= "calc" and math.abs(per - p.per) > p.per * PER_TOL then return false end
     local mine = ownEntry(key, now)
     if pending[key] and (not mine or t >= mine.t) then pending[key] = nil end
     if mine then return false end
@@ -641,6 +670,10 @@ function TT.Heard(name, f)
     if cur and cur.how == "g" and cur.t > t then return false end
     s.realms[rl] = list
     list[key] = { ph = ph, sd = f[6] == "B" and "B" or nil, t = t, how = "g", from = name }
+    local held = s.routes[key]
+    if per and (not p.src or p.src == "calc" or p.src == "guild") and (not held or held.how == "g" and (held.t or 0) <= t) then
+        s.routes[key] = { per = per, t = t, how = "g" }
+    end
     ns.Fire("TRANSPORT_TIMES")
     return true
 end
@@ -739,6 +772,7 @@ local function sourceOf(e, p, now)
     local parts = {}
     if e then parts[#parts + 1] = TT.SourceText(e, now) else parts[#parts + 1] = L["keine Phase"] end
     parts[#parts + 1] = p.src == "data" and L["Runde aus den Daten"] or p.src == "own" and L["Runde selbst gemessen"]
+        or p.src == "guild" and L["Runde aus der Gilde"] or p.src == "calc" and L["Runde berechnet (~)"]
         or L["Runde unbekannt"]
     return table.concat(parts, ", ")
 end

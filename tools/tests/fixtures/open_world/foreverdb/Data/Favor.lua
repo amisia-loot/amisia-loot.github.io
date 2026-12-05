@@ -1,0 +1,3 @@
+-- Data: ForeverDB.net (https://foreverdb.net), build 1.60.1.71309. Reuse requires this credit: see NOTICE.txt (GPL-3.0 section 7(b)).
+local _, ns = ...
+ns.favor={cur=3402,offers={[906]={50,45,51,120}},vendors={[906]={"Beneris","H",1413,49.7,29.7,"Enchanting"}}}

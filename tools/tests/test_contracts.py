@@ -360,8 +360,12 @@ ALLOWED_HOSTS = ('wowhead.com', 'zamimg.com', 'supabase.co', 'jsdelivr.net', 'fo
                  'github.com', 'blizzard.com', 'w3.org')
 
 
-# a licence text ships verbatim: the GPL names the FSF's pages (D-02)
-LICENCE_HOSTS = ('fsf.org', 'gnu.org')
+# a licence text ships verbatim: the GPL names the FSF's pages (D-02); ForeverDB's LICENSE.txt names its site (D-201)
+LICENCE_HOSTS = ('fsf.org', 'gnu.org', 'foreverdb.net')
+# the credit lines the open sources' licences ask for (D-201), only in the header of a generated Data file: ForeverDB's
+# "-- Data: ForeverDB.net (https://foreverdb.net)" (its 7(b) term), EG Link's "Data from Efficient Games
+# (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/...)"; never a link the addon shows
+CREDIT_HOSTS = ('foreverdb.net', 'efficient.games', 'creativecommons.org')
 
 
 # the author's own channels, shown in the main window's footer as a link to copy (D-108): exactly these
@@ -381,6 +385,11 @@ def test_no_links_to_fan_sites():
         for site in ('foreverchanges', 'metaforge'):
             assert site not in body.lower(), f'{rel} names {site} (no links to fan sites; a credit only in a data header)'
         allowed = ALLOWED_HOSTS + (LICENCE_HOSTS if rel.startswith('LICENSES/') else ())
+        if rel.startswith('Data/'):
+            head = header(text)
+            for host in re.findall(r'https?://([A-Za-z0-9.-]+)', head):
+                assert host.endswith(allowed + CREDIT_HOSTS), f'{rel} header links to {host}'
+            text = text[len(head):]
         if rel.replace('\\', '/').endswith('UI/Theme.lua'):
             for url in AUTHOR_LINKS:
                 assert text.count(url) == 1, f'{rel}: the author\'s link {url} stands once in T.LINKS (D-108)'
@@ -400,6 +409,11 @@ WOWSIMS_FETCHER = 'wowsims_weights.py'
 # the one tool that may ask foreverchanges.pro (and name metaforge.app), only for item pages and the item sitemap
 # within the sites' robots.txt (DECISIONS.md D-157, step 2); Wowhead stays forbidden everywhere
 WEB_FETCHER = 'web_sources.py'
+# the one tool that downloads the four open community sources (ForeverDB, Drop Tables, EG Link, Shortest Path
+# Forever), behind its URL check (DECISIONS.md D-201); the builders read its cache through its helpers, never the net
+OPEN_FETCHER = 'open_sources.py'
+OPEN_SOURCE_URL = re.compile(r'https?://[^\s\'"]*(foreverdb\.net|valcheffnet/DropTables|JIVESCORP/eg-link-output-wowf|'
+                             r'cjber/shortest-path-forever|efficient\.games)', re.I)
 
 
 def test_no_tool_fetches_from_the_forbidden_sites():
@@ -424,6 +438,13 @@ def test_no_tool_fetches_from_the_forbidden_sites():
                 assert site not in text.lower(), f'tools/{name} names {site} (never a source, F-230)'
         if name not in WOWHEAD_FETCH_KNOWN:
             assert not re.search(r'https?://[^\s\'"]*wowhead\.com', text), f'tools/{name} fetches from Wowhead'
+        if name != OPEN_FETCHER:
+            assert not OPEN_SOURCE_URL.search(text), \
+                f'tools/{name} names a URL of the open sources (only tools/{OPEN_FETCHER}; credits from its SOURCES, D-201)'
+            assert not re.search(r'open_sources\.(refresh|fetch_foreverdb|fetch_github|Client|http_get)\b', text), \
+                f'tools/{name} downloads the open sources (build.py sources runs tools/{OPEN_FETCHER})'
+            assert not re.search(r'^\s*(import|from)\s+open_sources\b', text, re.M) or name in OPEN_SOURCE_READERS, \
+                f'tools/{name} reads the open sources (only {sorted(OPEN_SOURCE_READERS)}, D-201)'
     # the fetcher: every wago.tools URL it names is one of the two allowed routes, it asks nothing else
     # (one urlopen, in http_get, behind check_url) and no other site
     text = read(os.path.join(TOOLS, WAGO_FETCHER))
@@ -465,6 +486,38 @@ def test_no_tool_fetches_from_the_forbidden_sites():
     import web_sources
     assert web_sources.SITES['foreverchanges']['disallow'] == ('/admin', '/api/', '/search', '/spell/')
     assert web_sources.SITES['metaforge']['disallow'] == ('/api/wardogs/map/',)
+    # the open sources' fetcher: only foreverdb.net's robots.txt, addon manifest, zip and data, the GitHub API of the
+    # three repositories, and the credit and licence links; one place that asks the network, behind check_url, GET only
+    text = read(os.path.join(TOOLS, OPEN_FETCHER))
+    for url in re.findall(r'https?://[^\s\'"\)\]]+', text):
+        assert re.match(r'^https://(foreverdb\.net(/|$|\))|github\.com/(valcheffnet/DropTables|JIVESCORP/eg-link-output-wowf|'
+                        r'cjber/shortest-path-forever)\b|\{|efficient\.games|creativecommons\.org/licenses/)', url), \
+            f'tools/{OPEN_FETCHER} names {url}'
+    assert 'wowhead' not in text.lower() and 'raw.githubusercontent' not in text
+    assert text.count('urlopen(') == 1, f'tools/{OPEN_FETCHER}: one place that asks the network'
+    body = text[text.index('def http_get('):]
+    body = body[:body.index('\ndef ')]
+    assert body.index('check_url(') < body.index('urlopen('), 'http_get checks the URL before it asks'
+    assert not re.search(r'method=[\'"](?!GET)', text), 'GET only'
+    import open_sources
+    assert open_sources.ORDER == ('foreverdb', 'droptables', 'eglink', 'spf')
+    assert open_sources.REPOS == ('valcheffnet/DropTables', 'JIVESCORP/eg-link-output-wowf', 'cjber/shortest-path-forever')
+    # the code of Drop Tables is all rights reserved: only its data and licences are kept
+    assert not any(p.startswith('DropTables') for p in open_sources.SOURCES['droptables']['keep'])
+
+
+# the tools that may read the open sources' cache through tools/open_sources.py (D-201): the fetcher, build.py (runs
+# it), the three readers of phase 2 and the builders the spec docs/specs/2026-12-05-offene-datenquellen.md names
+OPEN_SOURCE_READERS = {'open_sources.py', 'build.py', 'open_drops.py', 'open_world.py', 'open_travel.py',
+                       'build_bis.py', 'build_gear.py', 'build_dungeons.py', 'build_quests.py', 'build_dungeonquests.py',
+                       'build_map.py'}
+# what a generated file's header must carry when it names an open source (D-201): the credit its licence asks for
+OPEN_SOURCE_CREDITS = {
+    'ForeverDB': ('-- Data: ForeverDB.net (https://foreverdb.net)', 'GPL-3.0'),
+    'Drop Tables': ('Forever Drop Tables contributors', 'CC BY-SA 4.0'),
+    'Efficient Games': ('Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0', 'CC BY 4.0'),
+    'Shortest Path Forever': ('Shortest Path Forever', 'GPL-3.0-or-later'),
+}
 
 
 # the tools that may read QuestieDB (D-157): its reader and the gear build; build.py only runs the reader's download;
@@ -516,20 +569,32 @@ def test_every_generated_file_names_its_generator_and_sources():
         if re.search(r'foreverchanges|metaforge', head, re.I):
             assert rel in FAN_SITE_CREDITS, f'{rel}: fan-site data outside the gear data (D-157 step 2)'
             assert 'LICENSES/THIRD-PARTY.md' in head and rel in third, f'{rel}: fan-site data without its credit'
-            assert not re.search(r'https?://', head), f'{rel}: a fan site as a link (D-02)'
+            # a fan site never as a link (D-02); only the links the open sources' licences ask for in their credit (D-201)
+            assert all(h.endswith(CREDIT_HOSTS) for h in re.findall(r'https?://([A-Za-z0-9.-]+)', head)), \
+                f'{rel}: a fan site as a link (D-02)'
         if 'WoWSims' in head:
             assert 'MIT' in head and 'LICENSES/WoWSims-MIT.txt' in head, f'{rel}: WoWSims data without its MIT credit'
             assert rel in wowsims and rel in third.replace('`Amisia/', '`'), f'{rel} uses WoWSims data but LICENSES does not name it'
         if 'QuestieDB' in head:
             assert 'GPL-3.0' in head and 'LICENSES/THIRD-PARTY.md' in head, f'{rel}: QuestieDB data without its credit'
             assert rel in third, f'{rel} uses QuestieDB data but LICENSES/THIRD-PARTY.md does not name it'
+        for name, (credit, lic) in OPEN_SOURCE_CREDITS.items():
+            if name in head:
+                assert credit in head and lic in head and 'LICENSES/THIRD-PARTY.md' in head, \
+                    f'{rel}: data of {name} without the credit its licence asks for (D-201)'
+                assert rel in third, f'{rel} uses data of {name} but LICENSES/THIRD-PARTY.md does not name it'
+        if 'EG Link' in head:
+            assert 'Efficient Games' in head, f'{rel}: EG Link data without the credit "Data from Efficient Games" (D-201)'
         # D-157: Amisia is GPL-3.0, QuestieDB came in; other addons' data only after the user decides it (D-04)
         assert not re.search(r'OneForAll|AtlasLoot', head), f'{rel}: data of another addon nobody decided on (D-04)'
     for rel in re.findall(r'Data/\w+\.lua', licence):
         assert os.path.exists(modules.path_of(rel)), f'LICENSES names {rel}, which does not exist'
-    # WoWSims-MIT.txt: decided with the spec F-230 (D-161)
-    assert sorted(os.listdir(os.path.join(ADDON, 'LICENSES'))) == ['AllTheThings-MIT.txt', 'THIRD-PARTY.md', 'WoWSims-MIT.txt'], \
-        'a new licence file: decide it with the user first (D-04, D-157, D-161)'
+    # WoWSims-MIT.txt: decided with the spec F-230 (D-161); ForeverDB-LICENSE.txt with the open sources (D-201)
+    assert sorted(os.listdir(os.path.join(ADDON, 'LICENSES'))) == ['AllTheThings-MIT.txt', 'ForeverDB-LICENSE.txt',
+                                                                   'THIRD-PARTY.md', 'WoWSims-MIT.txt'], \
+        'a new licence file: decide it with the user first (D-04, D-157, D-161, D-201)'
+    fdb = read(os.path.join(ADDON, 'LICENSES', 'ForeverDB-LICENSE.txt'))
+    assert 'section 7(b)' in fdb and 'Data from ForeverDB.net (https://foreverdb.net)' in fdb
     assert wowsims.count('MIT License') == 1 and 'wowsims team' in wowsims and 'github.com/wowsims/forever' in wowsims
 
 
@@ -545,7 +610,14 @@ def test_amisia_ships_the_gpl_in_every_folder():
             assert '\n## X-License: GPL-3.0\n' in read(os.path.join(base, toc)), f'{toc} has no ## X-License: GPL-3.0'
     third = read(os.path.join(ADDON, 'LICENSES', 'THIRD-PARTY.md'))
     for word in ('AllTheThings', 'MIT', 'QuestieDB', 'GPL-3.0', 'github.com/Questie/questiedb', 'all rights reserved',
-                 'WoWSims', 'github.com/wowsims/forever', 'WoWSims-MIT.txt'):
+                 'WoWSims', 'github.com/wowsims/forever', 'WoWSims-MIT.txt',
+                 # D-201: the four open sources with the credits their licences ask for
+                 'Data from ForeverDB.net (https://foreverdb.net)', 'ForeverDB-LICENSE.txt',
+                 'Forever Drop Tables contributors, https://github.com/valcheffnet/DropTables', 'CC BY-SA 4.0',
+                 'https://creativecommons.org/licenses/by-sa/4.0/', 'Copyright (c) 2026 Blackthornes',
+                 'Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0',
+                 'https://creativecommons.org/licenses/by/4.0/', 'Shortest Path Forever',
+                 'https://github.com/cjber/shortest-path-forever', 'GPL-3.0-or-later'):
         assert word in third, f'LICENSES/THIRD-PARTY.md does not say {word}'
 
 

@@ -764,6 +764,120 @@ python3 tools/web_sources.py [--site S] [--limit N] [--items ID ...] [--refresh]
 Tests: `tools/tests/test_web_sources.py` (the URL check, pause, no refetch, the stop on 403/429, the parser on
 trimmed pages of 2026-11-20 under `tools/tests/fixtures/web`; no network).
 
+## open_sources.py: the open community sources of WoW Forever (D-201)
+
+```
+python3 tools/build.py sources [--only foreverdb|droptables|eglink|spf]
+python3 tools/open_sources.py [--only NAME ...] [--cache DIR] [--files Supplies.lua ...]
+```
+
+- The only script that downloads these four sources (spec `docs/specs/2026-12-05-offene-datenquellen.md`), into
+  `~/addons/_cache/<source>/` (`$AMISIA_SOURCES_CACHE/<source>`), outside the repo, never committed:
+
+  | Source | What | Licence | Route |
+  |---|---|---|---|
+  | `foreverdb` | ForeverDB's addon data: `Data/<Name>` of `FOREVERDB_FILES` (Loot, LootCommunity, Raids, Dungeons, Rares, GearSources, Favor, NPCs, Travel, TravelCommunity, Quests, DataSources, Meta); the addon zip, unpacked to `addon/` (only `LICENSE.txt`, `NOTICE.txt`, `COPYING.txt`, the TOCs and `Data/*.lua`; never its code) | GPL-3.0 with a 7(b) credit (`addon/LICENSE.txt`) | `https://foreverdb.net`: `robots.txt` (read each run, its rules for `*` obeyed), `/downloads/addon-manifest.json`, `/downloads/ForeverDB.zip`, `/downloads/addon-data/<Name>.lua` |
+  | `droptables` | Forever Drop Tables: `data/shared.json`, `data/README.md`, `README.md`, `LICENSE`, `LICENSE-DATA` (never its code: all rights reserved) | data CC BY-SA 4.0 | GitHub API of `valcheffnet/DropTables` |
+  | `eglink` | EG Link output: `data/wowf/<build>/<dataset>.json` of every Forever build for `EGLINK_DATASETS` (loot, vendors, npcs, creatures, encounters, flights, turn_ins, objectives, quest_prerequisites), `data/index.json`, `DATASETS.md` (the field descriptions), `README.md`, `LICENSE` | CC BY 4.0 | GitHub API of `JIVESCORP/eg-link-output-wowf` |
+  | `spf` | Shortest Path Forever: `Data/Routes.lua` (boats, zeppelins: period and stops in ms), `Data/Transports.lua` (lifts, tram), `Transport/Timetable.lua`, `LICENSE`, `THIRD_PARTY.md` | GPL-3.0-or-later | GitHub API of `cjber/shortest-path-forever` |
+
+- `check_url` refuses every other URL: on foreverdb.net only the four paths (query only `v=<hex>`) and none its
+  robots.txt disallows; on api.github.com only the commit, the tree (`?recursive=1`) and the blobs of the three
+  repositories. GET only, one request at a time, `PAUSE` = 2 s apart, a timeout, the User-Agent
+  `Amisia-build-tool/1.0 (tools/open_sources.py; GPL-3.0 WoW addon data build)`, the token of `gh` for GitHub.
+- Never twice: a ForeverDB file whose SHA-256 equals the manifest's, a GitHub file whose git blob hash equals the
+  tree's, is not asked for again (a repeated run: 8 requests). A ForeverDB download whose size or SHA-256 differs
+  from the manifest, a GitHub blob whose hash differs, any status but 200 is never saved (`FAILED` for that source,
+  the others go on, exit 1). Files a source no longer lists are removed from its folder.
+- `_manifest.json` per source: source, title, author, home, licence, licence files, revision (the commit, or
+  ForeverDB's data version and `addon_version`), date, per file URL, bytes, SHA-256, the date it came (`got`), the
+  git hash.
+- Read helpers for the builders (no network): `folder`, `manifest`, `revision`, `path_of`, `read_json`,
+  `eglink_files(dataset)` (`[(build, path)]`, oldest first), `read_lua` / `foreverdb_data(name)` (a ForeverDB file
+  run in a sandbox like `questie_data.py`'s, the table `ns` it fills as Python), `credit_line(path)` (the first line
+  of a ForeverDB file, which a file built from it keeps), `SOURCES[name]['credit']` (the credit line a generated
+  header carries). Only the tools of `OPEN_SOURCE_READERS` in `tools/tests/test_contracts.py` import it; no other
+  tool names a URL of these sources.
+- First run 2026-12-05: ForeverDB data `2026-12-05.e9167c3f` (addon 0.86.0, client 1.60.1.71309), 18 files, 10.2 MB
+  (zip 8.6 MB); Drop Tables `b3ea6f02c1`, 5 files, 3.6 MB; EG Link `0b2a341c4e`, 146 files (18 builds), 48 MB; Shortest
+  Path Forever `828e9d6d0e`, 5 files, 0.12 MB; 180 requests.
+
+Tests: `tools/tests/test_open_sources.py` (the URL check, robots.txt, the hash check, no second download, the zip
+filter, the sandbox; no network).
+
+### open_travel.py: calculated timetables (F-268 part C)
+
+```
+python3 tools/open_travel.py     # the calculated round of each route of tools/forever_transports.json
+```
+
+- Reads Shortest Path Forever's `Data/Routes.lua` from the cache (`open_sources.read_lua`, the sandbox; never the
+  network): `ns.Routes[taxi path] = { kind, period (ms), stops = { { dock, arrive, depart } } }` and `ns.Docks`
+  (world coordinates). A header line it does not know, a file that does not run or no download: the source is left
+  out, with a line in the log.
+- Which path is which route: `spf` of each route in `tools/forever_transports.json` (OU 302, OG 285, UG 301, RB 241,
+  MT 292, MA 295, AR 293); the two stops are matched to the docks `a`/`b` by their world place on the dock's zone
+  (client table UiMapAssignment via `build_map.Client.on_zones`, at most 3 % of the zone away; the nearer stop to
+  `a` is side A). A path with other than two stops, or one that does not stop at the docks, stays out.
+- Per route `[period, depB, dwellA, dwellB]` in tenths of a second (period 1-30 minutes, each dwell under half the
+  period). No phase: Shortest Path Forever times each route from a sighting in game too, so one departure seen, or
+  a member's `ZA`, completes the calculation in the addon.
+- ForeverDB's `TravelCommunity.lua` (`tcLinks`) is made from an older Shortest Path Forever: only compared, a
+  period more than 2 s off is logged; nothing of it ships.
+- Called by `build_map.py` (full build and `--transports-only`).
+
+Tests: `tools/tests/test_open_travel.py` (fixture `tools/tests/fixtures/open_travel`: the rounds, the sides, what does
+not match, a missing or changed source, ForeverDB only compared, the credit, the hand list's paths).
+
+### open_drops.py: community drop counts (F-268 part A)
+
+```
+python3 tools/open_drops.py      # the counts per source and of the result, from the cache
+```
+
+- Reads from the cache (never the network) ForeverDB's `Data/Loot.lua` (rows `item:pct:src[:h[:kills[:seen]]]`: `f`
+  with kills gives n = pct x kills / 100; `c` a Classic chance; hidden items `h` 1 and rows without kills stay out)
+  and `Data/Rares.lua` (only its Classic loot `item,quality,pct,c,Name`: its `s` counts name no kills), Drop Tables'
+  `data/shared.json` (the buckets added up first, n = lootable x drops / opened, K = kills) and EG Link's
+  `loot.json` of every Forever build added up (`npc:<id>` and `npc:<id>|quest`: K = deaths - unknown, n = (K - empty)
+  x drops / windows, never the `|group` keys; `rolls` of threshold Uncommon: K = kills + unconfirmed, the boss from
+  `encounters.json` where an encounter has one). ForeverDB's `LootCommunity.lua` (Drop Tables again) is not read.
+- Per NPC the ONE source with the most kills (`f`, `d`, `e`, `r`, ties in that order), never added up (Drop Tables
+  holds EG Link's solo counts); Classic chances apart (`OX`), only where that source has no count of the item.
+- A legend in a file's header it does not know, a file that does not run, a JSON of another form or no download:
+  that source is left out with a line in the log, the others go on.
+- Called by `build_bis.py` (`--no-open-sources` leaves it out), which cuts the result to the NPCs of the dungeon
+  facts, `EN` and the drop stock and to the planner's items, and writes `DROP_CHANCES` into `GearWeights.lua` with
+  each used source's credit (`header_lines`). First build 2026-12-05: 285 NPCs with counts (167 Drop Tables, 99
+  ForeverDB, 19 EG Link rolls), 1474 items; 124 Classic chances of 37 NPCs.
+
+Tests: `tools/tests/test_open_drops.py` (fixture `tools/tests/fixtures/open_drops`: each reader, the choice, Classic
+apart, a changed legend or a missing source left out, the credits).
+
+### open_world.py: vendors, costs, standings, places, quest prerequisites (F-268 part B)
+
+No command of its own: the builders call it, reading the cache only (never the network).
+
+- `vendor_offers()`: EG Link's `vendors.json` (per vendor and item the newest build's entry; the price at the lowest
+  standing seen, as the game showed it there; `costItems` as currency and item costs; `sources` the observations)
+  and ForeverDB's vendors seen in Forever (`GearSources.lua` `V` rows "s", `Loot.lua` groups with `fv`, `Favor.lua`
+  Merchant's Favor; names, titles and places of `NPCs.lua` only where it saw the NPC; its `sold` lists are not read:
+  they do not say Classic or Forever). Per vendor and item the source with the most observations (a ForeverDB row
+  counts one, a tie goes to EG Link), never added.
+- `item_standings()`: `{item: (faction, standing 0..7)}` of ForeverDB's `GearSources.lua` `r` rows of the Forever
+  client or seen, then `Loot.lua`'s `fv` faction groups; never Classic (`k`).
+- `npc_places()`: `{('npc'|'object', id): (uiMap, x, y, 'e'|'f')}`: EG Link's `npcs.json` positions (the median on the
+  zone map with the most; a continent map alone is too coarse), else ForeverDB's `NPCs.lua` seen.
+- `quest_prerequisites()`, `check_prerequisites()`, `prerequisite_lines()`: EG Link's `before` intersected over the
+  builds; a pre-quest of a quest taken by characters of 3+ members is confirmed or doubtful in the log.
+- A ForeverDB file with another legend or without its credit line, an EG Link file that does not parse, or no
+  download: that file is left out with a line in the log, the build goes on.
+- Callers: `build_gear.py` (`--open-sources DIR`, `--no-open-sources`: V/P sources, `VP`, `RP`),
+  `build_dungeons.py --wago` (same flags: the keys' step places), `build_quests.py` and `build_dungeonquests.py`
+  (`--open-sources DIR`, `""` none, none with `--json`: the pre-quest check in the log).
+
+Tests: `tools/tests/test_open_world.py` (fixture `tools/tests/fixtures/open_world`).
+
 ## build_gear.py
 
 Builds `Amisia/Data/GearData.lua` for the addon's gear window (`/amisia gear`, WoW Forever only):
@@ -812,6 +926,15 @@ python tools/build_gear.py [--att DIR] [--refresh-att] [--wago DIR] [--sv FILE..
   sources; one an automatic source already gives (same boss and dungeon, quest or NPC) is not added twice. Then
   `python3 tools/build.py data`: an item the scan or client has stats for joins `I`; one without goes to `M`
   until `/amisia scan gear` has asked the client for it.
+- The open community sources (D-201, F-268 part B, `open_world.py` above; `--open-sources DIR`, `--no-open-sources`):
+  after the collector and before the hand file and QuestieDB, a vendor players saw in Forever (EG Link, ForeverDB)
+  becomes a `V`/`P` source of an item the data knows where no record names that vendor yet (AllTheThings' record of
+  the NPC where it has one). Then for every `V`/`P` record with an NPC id what it asks for the item (`vendor_price`):
+  the collector's merchant window first (price above 0, the standing read off the tooltip), else the community's
+  price; currency and item costs only from the community; the standing of `RP` wins. They go into `VP` (`[item] =
+  { [npc] = { copper, standing 4..8, "c<currency>:<n>,i<item>:<n>" } }`), not into the record: one record per vendor.
+  `RP` takes the client's `ItemSparse`, else ForeverDB's client or seen standings (`item_standings`), else
+  AllTheThings. The header then carries ForeverDB's credit line word for word and EG Link's credit.
 - QuestieDB (D-157, `questie_data.py` below): last of all and only for an item that none of the sources above
   (hand file included) names, its NPC drops, objects, vendors and quest rewards (`questie_sources`): a boss of
   `tools/forever_dungeons.json` by NPC id -> `D` (a raid there -> `X`) under the facts' boss name; another NPC in
@@ -960,7 +1083,12 @@ python tools/build_map.py [--att DIR] [--refresh-att] [--wago DIR] [--sv FILE...
     (medians); a number of the hand list wins. They go to `R` (`false` where unknown; only routes with a
     period) and into the archive's `routes`. `--transports-only` writes only `T` and `R` (and their head
     lines) of the built `MapData.lua` again, the area ids kept from it: for a new route or new measurements
-    without the other sources (no AllTheThings, no client tables).
+    without the other sources (no AllTheThings; the client table UiMapAssignment only for the calculated rounds).
+  - Calculated rounds (F-268, D-201, `tools/open_travel.py`): a route with neither measurements nor a number in
+    the hand list takes the whole round of Shortest Path Forever (its taxi path `spf` in the hand list), marked
+    `"c"` as the fifth field of `R`; the header of `MapData.lua` then credits Shortest Path Forever
+    (GPL-3.0-or-later, `LICENSES/THIRD-PARTY.md`). Never mixed with measured numbers here; the addon lets the own
+    round or a member's period replace it at once.
   - The report lists the winning source per dungeon and the flight masters and docks per source.
 - Which keys are needed comes from `GearData.lua`: quests by their quest id (quests started by an
   item have no place), vendors, rare and named mobs by NPC id or by name (an NPC in the source's
@@ -984,6 +1112,7 @@ entry names its source in `src`, explained in the file's `sources` block with th
 
 ```
 python tools/build_dungeons.py [--wago [DIR ...]] [--no-att] [--questie DIR | --no-questie]
+                               [--open-sources DIR | --no-open-sources]
 ```
 
 - The keys (`tools/forever_dungeon_keys.json`, F-266, D-199): per key item `opens` (a text key of
@@ -995,7 +1124,10 @@ python tools/build_dungeons.py [--wago [DIR ...]] [--no-att] [--questie DIR | --
   (`area_zones`), a spawn -1/-1 the dungeon of its area (`area_dungeons`); `check_access` stops the build on a
   quest, NPC or object QuestieDB lacks, a faction that does not fit its list or a chain out of pre-quest order. The
   places go into `forever_dungeons_client.json` as `access`; without the cache (`--no-questie`) the steps go out
-  without givers and places.
+  without givers and places. Where players saw such an NPC or object (or giver) in Forever (`open_world.npc_places`:
+  EG Link's positions, else ForeverDB's `NPCs.lua` seen; D-201, F-268 part B; `--open-sources DIR`,
+  `--no-open-sources`), that place stands over QuestieDB's, marked `src` "e"/"f" in `access`, and the header of
+  `DungeonData.lua` carries their credits; hand coordinates in the step still win.
 
 - `--wago` reads the client tables (default the newest copy of each table, `client_tables.py`) and rewrites `tools/forever_dungeons_client.json`: per dungeon of
   the facts the level the client tunes it to (`LFGDungeons` -> `ContentTuningID` -> `ContentTuning`
@@ -1056,6 +1188,7 @@ python tools/build_bis.py [--wago DIR] [--measured tools/bis_measured.json]
                           [--werte "AMISIA-WERTE level=60 class=ROGUE agi=300 crit=10.3 cr_CRIT=28:2"]
                           [--sv ~/addons/_SavedVariables/Amisia.lua] [--att DIR] [--no-att]
                           [--picks tools/bis_picks.json] [--wowsims ~/addons/_cache/wowsims]
+                          [--no-open-sources]
 ```
 
 Inputs:
@@ -1084,6 +1217,11 @@ Inputs:
   the `.gear.siml` items named through `gear_set_names` (QuestieDB's item names and ItemSparse, on disk only). `point_weights` turns an own set
   per point into the weights per percent at a level as `Gear.PointWeights` does
   (`tools/tests/test_score_parity.py::test_an_own_set_scores_alike`).
+- The open community sources (`open_drops.py`, F-268 part A, D-201; the cache of `build.py sources`): `DROP_CHANCES`
+  in `GearWeights.lua`, lazy and before `GEAR_WEIGHTS` (the file's last count stays the weights'): `OC` the community
+  drop counts with their kills, `OX` Classic chances, for the NPCs of `drop_npcs` (bosses of `DG`, the facts' `npcs`
+  and `rares`, `EN`, `O`) and the items of `drop_items` (GearData's `I`, the drop stock's); the credits in the header.
+  Without a download the file has no `DROP_CHANCES`.
 - **Conversions** (agility and intellect per percent crit, rating per percent, mana per spirit) are
   documented defaults in the script (Classic's values; the level curve of ratings is TBC's). In-game
   measurements correct them: `tools/bis_measured.json` holds `samples` (raw values, e.g. from the
@@ -1187,7 +1325,13 @@ generated file and in `docs/ARCHITECTURE.md` (module map, `Data/DungeonQuestData
 python tools/build_dungeonquests.py [--att ~/addons/_cache/att] [--refresh-att] [--json FILE] [--empty]
                                     [--sv FILE...] [--obs-archive tools/quest_obs.json] [--hints tools/quest_hints.json]
                                     [--wago DIR] [--de-dirs DIR...] [--no-place-scanned] [--report FILE] [--questie DIR]
+                                    [--open-sources DIR]
 ```
+
+- EG Link's `quest_prerequisites` (D-201, F-268 part B, `open_world.py`; `--open-sources DIR`, `""` none, none with
+  `--json`) check the "all of" pre-quests of the quests that go in: a pre-quest of a quest taken by characters of 3+
+  members is confirmed when all had done it first, else listed as doubtful in the log. The file never changes by
+  it; nothing is added from `before` alone. `build_quests.py` does the same for every quest (not the lists "one of").
 
 - Source: AllTheThings' hand-kept Forever data, folder `.contrib/.db/forever` of
   https://github.com/ATTWoWAddon/AllTheThings, **MIT licence**. The copyright line and the licence

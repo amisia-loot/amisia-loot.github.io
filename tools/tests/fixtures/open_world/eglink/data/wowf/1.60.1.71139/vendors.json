@@ -1,0 +1,10 @@
+{"meta": {"sources": 3}, "vendors": {
+ "900": {"name": "Griselda", "positions": [{"uiMap": 1429, "mapX": 0.4, "mapY": 0.6}], "sources": 2,
+         "entries": {"item:30": {"itemId": 30, "costs": {"6": 1300, "5": 1400}, "sources": 1}}},
+ "907": {"name": "Pix Xizzix", "positions": [{"uiMap": 1434, "mapX": 0.285, "mapY": 0.758}, {"uiMap": 0, "mapX": 0.1, "mapY": 0.1}],
+         "entries": {"item:60": {"itemId": 60, "costItems": [{"amount": 75, "currencyId": 3469, "name": "Tarnished Undermine Real"}], "sources": 1},
+                     "item:61": {"itemId": 61, "costs": {"4": 900}, "sources": 1},
+                     "item:61#2": {"itemId": 61, "costItems": [{"amount": 3, "itemId": 20560}], "sources": 1}}},
+ "902": {"name": "Lady Palanseer", "entries": {"item:32": {"itemId": 32, "costItems": [{"amount": 1200, "currencyId": 1792}, {"amount": 10, "itemId": 20558}], "sources": 1}}},
+ "906": {"name": "Beneris", "entries": {"item:50": {"itemId": 50, "costItems": [{"amount": 45, "currencyId": 3402}], "sources": 2}}}
+}}

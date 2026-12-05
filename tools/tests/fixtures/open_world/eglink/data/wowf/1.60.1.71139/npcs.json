@@ -1,0 +1,80 @@
+{
+ "npcs": {
+  "8888": {
+   "name": "Franclorn Forgewright",
+   "positions": [
+    {
+     "uiMap": 1428,
+     "mapX": 0.289,
+     "mapY": 0.288
+    },
+    {
+     "uiMap": 1428,
+     "mapX": 0.3,
+     "mapY": 0.29
+    },
+    {
+     "uiMap": 1428,
+     "mapX": 0.28,
+     "mapY": 0.28
+    }
+   ]
+  },
+  "900": {
+   "name": "Griselda",
+   "positions": [
+    {
+     "uiMap": 1429,
+     "mapX": 0.416,
+     "mapY": 0.658
+    }
+   ]
+  },
+  "7996": {
+   "name": "Qiaga the Keeper",
+   "positions": []
+  },
+  "13697": {
+   "name": "Cavindra",
+   "positions": [
+    {
+     "uiMap": 1414,
+     "mapX": 0.388,
+     "mapY": 0.581
+    }
+   ]
+  },
+  "10877": {
+   "name": "Courier Hammerfall",
+   "positions": [
+    {
+     "uiMap": 1415,
+     "mapX": 0.5,
+     "mapY": 0.5
+    },
+    {
+     "uiMap": 1415,
+     "mapX": 0.5,
+     "mapY": 0.5
+    },
+    {
+     "uiMap": 1455,
+     "mapX": 0.287,
+     "mapY": 0.214
+    }
+   ]
+  }
+ },
+ "objects": {
+  "4004": {
+   "name": "Fire Plume Ridge Lava Lake",
+   "positions": [
+    {
+     "uiMap": 1449,
+     "mapX": 0.5,
+     "mapY": 0.47
+    }
+   ]
+  }
+ }
+}

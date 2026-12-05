@@ -226,6 +226,30 @@ assert(Gear.SourceText({ "W", nil, 20, 30 }) == "Weltdrop (Gegner 20-30)")
 STUB.areas[2557] = "Düsterbruch"
 assert(Gear.SourceText({ "D", "Dire Maul", "Pusillin", nil, 429, 2557 }) == "Düsterbruch: Pusillin")
 STUB.areas[2557] = nil
+-- a vendor record with what it asks (D-201, F-268): price, other costs and the standing; nothing without them
+assert(Gear.SourceText({ "V", "Pix Xizzix", nil, nil, "Undermine Trader", nil, 227853 }) == "Händler: Pix Xizzix")
+assert(Gear.MoneyText(52005) == "5g 20s 5c" and Gear.MoneyText(0) == nil and Gear.MoneyText(nil) == nil)
+local oldCur, oldItem, oldLabel = _G.C_CurrencyInfo, _G.C_Item, _G.FACTION_STANDING_LABEL6
+_G.C_CurrencyInfo = { GetCurrencyInfo = function(id) if id == 3469 then return { name = "Tarnished Undermine Real" } end end }
+_G.C_Item = setmetatable({ GetItemNameByID = function(id) if id == 20560 then return "Alterac Valley Mark of Honor" end end },
+    { __index = oldItem })
+_G.FACTION_STANDING_LABEL6 = "Wohlwollend"
+assert(Gear.SourceText({ "V", "Pix Xizzix", nil, nil, "Undermine Trader", nil, 227853, nil, nil, "c3469:12" })
+    == "Händler: Pix Xizzix (12 Tarnished Undermine Real)")
+local pvp = Gear.SourceText({ "P", "Lady Palanseer", nil, "H", "Armor Quartermaster", nil, 12792, 50000, 6, "i20560:15,c1792:9000" }, true)
+assert(pvp:find("(5g + 15 Alterac Valley Mark of Honor + 9000 #1792, Wohlwollend)", 1, true), pvp)
+assert(Gear.PriceText({ "V", "X", nil, nil, nil, nil, 1, nil, 5 }) == "5", "a standing without the client's label")
+assert(Gear.PriceText({ "Q", "Quest" }) == nil)
+-- what the vendor asks comes from GearData.lua VP per item and vendor; the record itself stays as it is
+local oldVP = NS.GEAR.VP
+NS.GEAR.VP = { [777] = { [227853] = { nil, nil, "c3469:12" } } }
+local pix = { "V", "Pix Xizzix", nil, nil, "Undermine Trader", nil, 227853 }
+local priced = Gear.Priced(pix, 777)
+assert(priced ~= pix and priced[10] == "c3469:12" and pix[10] == nil and priced[7] == 227853, "a copy with the costs")
+assert(Gear.Priced(pix, 778) == pix and Gear.Priced({ "Q", "Quest" }, 777)[1] == "Q", "nothing to add")
+assert(Gear.SourceText(priced) == "Händler: Pix Xizzix (12 Tarnished Undermine Real)")
+NS.GEAR.VP = oldVP
+_G.C_CurrencyInfo, _G.C_Item, _G.FACTION_STANDING_LABEL6 = oldCur, oldItem, oldLabel
 
 -- the window opens, switches views and classes without errors
 _G.UnitClass = function() return "Krieger", "WARRIOR" end

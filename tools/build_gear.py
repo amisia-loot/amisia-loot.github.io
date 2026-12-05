@@ -43,6 +43,12 @@ Where an item comes from (tools/att_data.py reads all of it, MIT licence, see LI
   - QuestieDB's Forever data (tools/questie_data.py, GPL-3.0, D-157), read from its download in
     ~/addons/_cache/questiedb (`python3 tools/build.py questie`; this build never downloads it): NPC drops,
     objects, vendors and quest rewards, only for an item none of the sources above names (questie_sources).
+  - The open community sources (D-201, tools/open_world.py, read from ~/addons/_cache: `python3 tools/build.py
+    sources`; this build never downloads them): the vendors players saw in Forever (EG Link output, CC BY 4.0;
+    ForeverDB, GPL-3.0 with its credit) as V/P sources for an item no record names that vendor for yet (before
+    QuestieDB), and for every vendor record its price, the currencies and items it costs and the standing it asks
+    for (vendor_prices: the game first, the collector's merchant window; then the community; the client's
+    ItemSparse standing always wins). --no-open-sources leaves them out.
 
 The scanned gear no source names at all goes to Amisia_Gear/Data/GearNoSource.lua (lazy GEAR_NOSRC, the
 planner's "ohne bekannte Quelle", D-107): the rows and stats of GearData.lua without sources, minus test
@@ -75,6 +81,7 @@ sys.path.insert(0, HERE)
 import att_data  # noqa: E402  (the AllTheThings reader)
 import questie_data  # noqa: E402  (the QuestieDB reader, D-157)
 import web_sources  # noqa: E402  (the fan sites' parsed item pages, D-157 step 2; never fetches here)
+import open_world  # noqa: E402  (vendors, prices and standings of the open community sources, D-201; the cache only)
 import lua_data  # noqa: E402  (the lazy form of the data file)
 import build_scan  # noqa: E402  (scan dump parsing is shared)
 import build_scan_archive  # noqa: E402  (the scan archive the builds read under the SavedVariables)
@@ -269,11 +276,13 @@ def client_reputation(wago_dir):
     return out
 
 
-def item_reputation(client, att_rep):
+def item_reputation(client, att_rep, community=None):
     """{item id: (faction id, standing)}: the client's ItemSparse (client_reputation) where it names a
-    faction, else AllTheThings' minReputation of the item (att_data.load()['item_rep']): ItemSparse leaves
-    some reputation goods at MinFactionID 0 (the Barkskin Burrow quartermaster's, 274417 and others)."""
+    faction, else what ForeverDB says (community, open_world.item_standings: its client or seen rows, D-201), else
+    AllTheThings' minReputation of the item (att_data.load()['item_rep']): ItemSparse leaves some reputation
+    goods at MinFactionID 0 (the Barkskin Burrow quartermaster's, 274417 and others)."""
     out = dict(att_rep or {})
+    out.update(community or {})
     out.update(client or {})
     return out
 
@@ -471,6 +480,7 @@ class Sources:
 
     def __init__(self):
         self.rows, self.index = [], {}
+        self.prices = {}   # what vendors ask for an item: {item: {npc: (copper, standing, costs)}} (D-201)
 
     def add(self, *rec):
         rec = tuple(rec)
@@ -1189,9 +1199,42 @@ def web_records(entries_of, src, places, facts, quests, npcs, zone_ref, zone_tex
             out[iid] = uniq
     return out
 
+def cost_text(costs):
+    """The currencies and items a vendor asks besides money as "c<currency>:<n>,i<item>:<n>" (GearData.lua S.V), or
+    None for none."""
+    if not costs:
+        return None
+    return ','.join(f'{k}{i}:{n}' for k, i, n in costs)
+
+
+def vendor_price(item, npc, observed=None, offers=None, rep=None):
+    """(copper, standing, costs) of an item at a vendor (D-201, spec part B): copper the price, standing the one the
+    item asks for (the game's reaction numbers 4 neutral .. 8 exalted), costs cost_text(); each None when no source
+    says. The game first: the collector's merchant window (observed['s'][npc], a price above 0, the standing it
+    read off the tooltip); then the community's offer of that vendor (open_world.vendor_offers: EG Link or ForeverDB,
+    the one with the most observations), which alone knows the currencies and items it costs; the standing of
+    rep ({item: (faction, 0..7)}: the client's ItemSparse, else ForeverDB, else AllTheThings) wins over the
+    collector's."""
+    seen = ((((observed or {}).get('s') or {}).get(npc) or {}).get('items') or {}).get(item)
+    offer = (((offers or {}).get(npc) or {}).get('items') or {}).get(item)
+    copper = standing = None
+    if seen and (seen.get('price') or 0) > 0:
+        copper = seen['price']
+    elif offer:
+        copper = offer.get('copper')
+    costs = cost_text(offer.get('costs')) if offer else None
+    if item in (rep or {}):
+        standing = rep[item][1] + 1
+    else:
+        m = re.match(r'^([1-8])@', str((seen or {}).get('rep') or ''))
+        if m:
+            standing = int(m.group(1))
+    return copper, standing, costs
+
+
 def build(scan_items, collected, att, crafts=None, wowsrc=None,
           itemsparse=None, forever_raids=None, facts=None, prev_items=None, observed=None, scanned=None,
-          hand=None, questie=None, holidays=None, web=None):
+          hand=None, questie=None, holidays=None, web=None, world=None):
     """Joins the sources to the items. att is the neutral form of tools/att_data.py (att_data.empty_db()
     for none); crafts client_crafts' form (None for none); observed the source
     collector's records (build_scan.collect_observed); scanned the quest scan's rewards
@@ -1199,7 +1242,11 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
     the others where none of them says the same; questie QuestieDB's data (tools/questie_data.py, with
     'zones' and 'area_inst', D-157), only for the items no source above names (questie_sources); web the parsed
     item pages of the fan sites (tools/web_sources.py load(), D-157 step 2), site by site in web_sources.ORDER,
-    each only for the items still without a source (web_records), never for a holiday item.
+    each only for the items still without a source (web_records), never for a holiday item; world the open
+    community sources (D-201: 'vendors' open_world.vendor_offers(), 'rep' item_reputation()): their vendors as V/P
+    sources where no record names that vendor for the item yet (after the collector, before the hand file and
+    QuestieDB), then for every vendor record of an item its price, standing and costs (vendor_price) in
+    src.prices {item: {npc: (copper, standing, costs)}}.
     The ids any source names are kept as src.named (no_source). Returns the source
     records, the kept items {id: (item, source numbers, level, class mask, speed, skill line)}, the
     zone names, link counts, what was left out and why, wowsrc names without an item, and the ids to
@@ -1479,6 +1526,30 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
         for item in sorted(w['items']):
             note(item, num, kind)
 
+    # --- the vendors players saw in Forever (EG Link, ForeverDB; D-201): for an item the data knows, where no record
+    # names that vendor for it yet; AllTheThings' record of the NPC where it has one (name, zone, faction, title)
+    offers = (world or {}).get('vendors') or {}
+
+    def sells(iid, npc):
+        return any(src.rows[n - 1][0] in ('V', 'P') and len(src.rows[n - 1]) > 6 and src.rows[n - 1][6] == npc
+                   for n in found.get(iid, ()))
+
+    for npc, v in sorted(offers.items()):
+        n = npcs.get(npc)
+        ui = (v.get('map') or (None,))[0]
+        if n:
+            title = n.get('title') or v.get('title')
+            kind = 'P' if is_pvp_vendor(title) else 'V'
+            rec = (kind, n.get('name') or v.get('name') or f'NPC {npc}', zone_ref(npc_zone(n, ui)),
+                   n.get('faction') or v.get('side'), title, None, npc)
+        else:
+            name = v.get('name') or f'NPC {npc}'
+            kind = 'P' if is_pvp_vendor(v.get('title'), name) else 'V'
+            rec = (kind, name, zone_ref(ui), v.get('side'), v.get('title'), None, npc)
+        for iid in sorted(v.get('items') or ()):
+            if iid in items and not sells(iid, npc):
+                note(iid, src.add(*rec), 'open pvp' if kind == 'P' else 'open vendor')
+
     # --- Forever raids the site has recorded: raid, boss, instance, area, phase 1, no token
     for rname, boss, iid, inst, area in forever_raids or []:
         note(iid, src.add('X', rname, boss, inst or 0, area or 0, 1, 0), 'raid')
@@ -1567,6 +1638,23 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
                                      skip=set(found) | set(holidays or ())).items():
             for kind, num in recs:
                 note(iid, num, f'web {site} {kind}')
+
+    # --- what each vendor of an item asks for it (D-201): src.prices {item: {npc: (copper, standing, costs)}}, the
+    # table VP of GearData.lua; the vendor's record stays one for all its items
+    rep = (world or {}).get('rep')
+    src.prices = {}
+    for iid, nums in found.items():
+        for num in nums:
+            row = src.rows[num - 1]
+            if row[0] not in ('V', 'P') or len(row) < 7 or not row[6]:
+                continue
+            price = vendor_price(iid, row[6], obs, offers, rep)
+            if price == (None, None, None):
+                continue
+            src.prices.setdefault(iid, {})[row[6]] = price
+            for what, val in zip(('price', 'standing', 'costs'), price):
+                if val is not None:
+                    stats['vendor ' + what] = stats.get('vendor ' + what, 0) + 1
 
     # --- keep what the item table knows and a character can wear
     keep = {}
@@ -1839,6 +1927,7 @@ def write_lua(out, src, keep, zone_rows, info, missing=(), old_stats=None):
     zones_used = {}
     lines = [
         '-- GENERATED by tools/build_gear.py. Do not edit; rebuild instead.',
+    ] + list(info.get('credits') or []) + [
         '-- Sources: ' + ', '.join(info.get('sources') or [att_data.ATT_SOURCE, 'the Amisia item scan']) + '.',
         'local _, ns = ...',
         '',
@@ -1856,9 +1945,13 @@ def write_lua(out, src, keep, zone_rows, info, missing=(), old_stats=None):
         '-- level its quest can be taken (quest-only items) or the profession skill / 5. Class mask 0 means every',
         '-- class (bits as in S.Q); speed 0 for non-weapons.',
         '-- RP: [itemID] = faction id * 10 + the standing it asks for (0 hated .. 7 exalted), from the client\'s',
-        '-- ItemSparse (MinFactionID, MinReputation), else AllTheThings\' minReputation. QT: [questID] = the quest',
+        '-- ItemSparse (MinFactionID, MinReputation), else ForeverDB (client or seen), else AllTheThings\' minReputation.',
+        '-- QT: [questID] = the quest',
         '-- type the addon learned from the quest log (G group or elite, D dungeon, R raid, P PvP;',
         '-- tools/quest_tag_archive.json), for the quests of S.',
+        '-- VP: [itemID] = { [npc id] = { price in copper, standing it asks for (4 neutral .. 8 exalted), other costs',
+        '-- ("c<currency id>:<n>,i<item id>:<n>") } } of the item\'s vendors (S.V, S.P), nil where unknown: the game (the',
+        '-- collector\'s merchant window), else EG Link or ForeverDB; the standing of RP wins (D-201).',
         '-- N, IC: [itemID] = the name (as the German client showed it) and the icon file id the scan saw, only for',
         '-- the items the client\'s own item table lacks: the server alone describes those and may no longer do so.',
         'ns.GEAR = {',
@@ -1899,6 +1992,16 @@ def write_lua(out, src, keep, zone_rows, info, missing=(), old_stats=None):
         if iid in rep:
             fac, standing = rep[iid]
             lines.append(f'        [{iid}] = {fac * 10 + standing},')
+    lines.append('    },')
+    # what the vendors ask (D-201): only for the vendors of the item's kept sources
+    prices = src.prices
+    lines.append('    VP = {')
+    for iid in sorted(keep):
+        npcs = {src.rows[n - 1][6] for n in keep[iid][1] if src.rows[n - 1][0] in ('V', 'P') and len(src.rows[n - 1]) > 6}
+        have = {npc: p for npc, p in (prices.get(iid) or {}).items() if npc in npcs}
+        if have:
+            parts = ['[%d] = { %s }' % (npc, ', '.join(lua_val(v) for v in have[npc])) for npc in sorted(have)]
+            lines.append(f'        [{iid}] = {{ ' + ', '.join(parts) + ' },')
     lines.append('    },')
     qtags = info.get('qtags') or {}
     lines.append('    QT = {')
@@ -1974,6 +2077,10 @@ def main(argv=None):
                     help=f'the fan sites\' parsed item pages (default {web_sources.CACHE}/<site>.json; python3 tools/build.py web '
                          'fills them, D-157 step 2); missing ones give no sources from that site')
     ap.add_argument('--no-web', action='store_true', help='leave the fan sites\' item pages out')
+    ap.add_argument('--open-sources', default=open_world.CACHE,
+                    help=f'the open community sources\' cache (default {open_world.CACHE}; python3 tools/build.py sources '
+                         'fills it, D-201): vendors, prices, costs and standings')
+    ap.add_argument('--no-open-sources', action='store_true', help='leave the open community sources out')
     ap.add_argument('--show-unmatched', action='store_true')
     ap.add_argument('--itemsparse', help='ItemSparse CSV export of the Forever client (wago.tools, with hotfixes), or a '
                                          'folder holding ItemSparse[.<build>].csv; refreshes tools/gear_itemsparse.json')
@@ -2056,9 +2163,24 @@ def main(argv=None):
     web = {} if args.no_web else web_sources.load(args.web)
     if not args.no_web and not web:
         log(f'fan-site item pages: none parsed in {args.web} (python3 tools/build.py web); no sources from them')
+    # the open community sources (D-201): read from their cache only, never fetched here
+    world, standings = {}, {}
+    if not args.no_open_sources:
+        world['vendors'] = open_world.vendor_offers(args.open_sources)
+        standings = open_world.item_standings(args.open_sources)
+        if not world['vendors']:
+            log(f'open sources: no vendors in {args.open_sources} (python3 tools/build.py sources); none from them')
+    client_rep = client_reputation(args.wago)
+    rep = item_reputation(client_rep, att.get('item_rep'), standings)
+    world['rep'] = rep
     src, keep, zone_rows, stats, dropped, unmatched, missing = build(
         scan_items, collected, att, crafts, wowsrc, itemsparse, forever_raids, facts,
-        prev_items, observed, scanned, hand, questie, holidays, web)
+        prev_items, observed, scanned, hand, questie, holidays, web, world)
+    if world.get('vendors'):
+        took = {k: v for k, v in stats.items() if k.startswith('open ') or k.startswith('vendor ')}
+        rev = open_world.revisions(args.open_sources)
+        log(f'open sources (EG Link {(rev.get("eglink") or "?")[:10]}, ForeverDB {rev.get("foreverdb") or "?"}): '
+            f'{len(world["vendors"])} vendors, {len(standings)} item standings; {took}')
     if questie:
         took = {k[len('questie '):]: v for k, v in stats.items() if k.startswith('questie ')}
         log(f'QuestieDB: {sum(took.values())} sources for items no other source names: {took}')
@@ -2085,7 +2207,16 @@ def main(argv=None):
     for site, took in web_took.items():
         if took:
             sources.append(web_sources.credit(site))
-    rep = item_reputation(client_reputation(args.wago), att.get('item_rep'))
+    credits = []
+    used = {k for k in stats if k.startswith('open ') or k.startswith('vendor ')}
+    # an item standing only ForeverDB gives (not the client's ItemSparse) is its data too
+    if used or any(i in keep and i not in client_rep for i in standings):
+        fdb = open_world.foreverdb_credit(args.open_sources)
+        if fdb:
+            credits.append(fdb)
+        sources.append('vendors, prices, costs and standings players saw in Forever: ForeverDB addon data (GPL-3.0 '
+                       'with its credit above) and EG Link output: ' + open_world.EGLINK_CREDIT + ', changed (one '
+                       'price per vendor and item, VP; see LICENSES/THIRD-PARTY.md)')
     # a build into another file keeps its own copy of the quest type archive beside it (a test's trial build
     # with the synced SavedVariables once wrote their new quest types into tools/quest_tag_archive.json on every
     # check, and the release refused the changed tree, 2026-11-16)
@@ -2106,7 +2237,8 @@ def main(argv=None):
     if client is None and args.scan_archive and os.path.exists(args.scan_archive):
         client = (build_scan_archive.load(args.scan_archive).get('client') or {}).get('ids')
     n_src = write_lua(args.out, src, keep, zone_rows, {'built': time.strftime('%Y-%m-%d'), 'sources': sources,
-                                                      'rep': rep, 'qtags': qtags, 'client': client}, missing, old_stats)
+                                                      'credits': credits, 'rep': rep, 'qtags': qtags, 'client': client},
+                      missing, old_stats)
     # the scanned gear without a known source (D-107), with its class limits and speeds from ItemSparse
     keys = scored_stat_keys()
     first, _ = no_source(scan_items, src.named, keys)

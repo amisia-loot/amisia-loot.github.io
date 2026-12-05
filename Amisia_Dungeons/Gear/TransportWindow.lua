@@ -52,9 +52,10 @@ local function content()
         local p = TT.Params(ride.route)
         local w = ride.to == "A" and p.wA or p.wB
         local time = "?"
-        if st.known and w then time = TT.Clock(st.kind == "arrive" and st.secs or 0) end
+        if st.known and w then time = (st.calc and "~" or "") .. TT.Clock(st.kind == "arrive" and st.secs or 0) end
         local name = TT.PlaceName(ride.route, ride.to)
         local note = st.entry and TT.SourceText(st.entry) or L["Noch nicht gemessen: einmal mitfahren oder am Anleger 'Legt jetzt ab' wählen."]
+        if st.known and st.calc then note = L["%s; ~ Runde berechnet"]:format(note) end
         return L["Abfahrten"], { { L["Ankunft in %s %s"]:format(name, time), "", 1, 1, 1 } }, note
     end
     if not at then return nil end

@@ -349,6 +349,42 @@ assert(NS.DropRateText(500, 601) == "5 von 12 Kills der Gilde (42 %)", NS.DropRa
 NS.BIS = nil
 assert(NS.DropRateText(500, 601) == "gesehen 2-mal in 3 Kills", NS.DropRateText(500, 601))
 assert(NS.DropRateText(999, 601) == "Chance unbekannt")
+
+-- F-268: below five guild kills the counts of ONE community source stand in, never added to the
+-- guild's; an item the source did not count keeps the guild's; Classic only without any count
+local realChances = NS.DROP_CHANCES
+NS.DROP_CHANCES = {
+    OC = { [500] = { k = 41, s = "d", it = { [601] = 9, [602] = 3 }, ik = { [602] = 4 } },
+           [700] = { k = 6, s = "f", it = { [601] = 2 } } },
+    OX = { [800] = { [601] = 12.5 }, [500] = { [603] = 30 } },
+}
+p, n, K = NS.DropRate(500, 601, 0.5)
+local src = select(4, NS.DropRate(500, 601))
+assert(n == 9 and K == 41 and src == "d" and math.abs(p - (9 + 3 * 0.5) / 44) < 1e-9, n .. " " .. K)
+assert(NS.DropRateText(500, 601) == "Community: 9 von 41 Kills (22 %)", NS.DropRateText(500, 601))
+-- an item's own kills where they differ from the NPC's
+assert(select(3, NS.DropRate(500, 602)) == 4 and NS.DropRateText(500, 602) == "Community: gesehen 3-mal in 4 Kills")
+assert(select(2, NS.DropCommunity(500, 602)) == 4 and NS.DropCommunity(500, 604) == nil)
+-- an item the source did not count: the guild's three kills as before
+assert(NS.DropRateText(500, 603, 0.2) == "gesehen 0-mal in 3 Kills", NS.DropRateText(500, 603, 0.2))
+-- from five guild kills on the guild alone counts
+NS.BIS = { O = { [700] = { k = 5, it = { [601] = 1 } } }, OT = today }
+p, n, K, src = NS.DropRate(700, 601)
+assert(n == 1 and K == 5 and src == "g", n .. " " .. K)
+assert(NS.DropRateText(700, 601) == "1 von 5 Kills der Gilde (20 %)")
+NS.BIS = nil
+-- Classic: only without any count and without the source's chance, grey in the page, never "Kills"
+p, n, K, src = NS.DropRate(800, 601)
+assert(p == 0.125 and n == 0 and K == 0 and src == "c")
+assert(NS.DropRateText(800, 601) == "Classic: ~13 %", NS.DropRateText(800, 601))
+assert(NS.DropRateText(800, 601, 0.2) == "Chance 20 %", "the source's chance before Classic")
+assert(NS.DropClassic(500, 603) == 0.3 and NS.DropClassic(500, 601) == nil and NS.DropClassic(999, 1) == nil)
+-- broken data never throws
+NS.DROP_CHANCES = { OC = { [500] = "kaputt", [501] = { k = 0, it = { [601] = 1 } } }, OX = { [800] = 5 } }
+assert(NS.DropCommunity(500, 601) == nil and NS.DropCommunity(501, 601) == nil and NS.DropClassic(800, 601) == nil)
+NS.DROP_CHANCES = "kaputt"
+assert(NS.DropRateText(999, 601) == "Chance unbekannt")
+NS.DROP_CHANCES = realChances
 AmisiaDB.drops = saved
 
 ---------------------------------------------------------------------------

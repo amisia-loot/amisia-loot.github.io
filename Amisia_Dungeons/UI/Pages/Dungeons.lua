@@ -459,7 +459,8 @@ local function fillDetailRow(r, e)
         r.name:SetText(marks(it) .. itemText(it.id))
         r.slot:SetText(slotName(it.slotKey) or "")
         r.gain:SetText(gainText(it))
-        r.rate:SetText(it.rate or "")
+        -- a Classic chance grey (F-268)
+        r.rate:SetText(it.src == "c" and it.rate and (GREY .. it.rate .. "|r") or it.rate or "")
     elseif e.kind == "reward" then
         local it = e.it
         r.name:SetText("      " .. marks(it) .. itemText(it.id))
@@ -705,6 +706,9 @@ local BTEXT = {
     level = L["Stufe %s"], recipes = L["Rezepte (%d)"],
     recipesTip = L["Rezepte, die dieser Boss laut den Daten fallen lässt. Klick: auf- oder zuklappen."],
     recipeRank = "%s (%d)", unknown = L["Chance unbekannt"],
+    -- where a chance comes from (F-268): other players' counts in Forever, or Classic data
+    community = L["Von anderen Spielern in Forever gezählt, nicht von der Gilde."],
+    classic = L["Classic-Daten: in Forever kann die Chance anders sein."],
 }
 -- the separators of the boss's line ("Stufe 21 | Humanoid | Elite") and of the place line (both grey)
 local BAR, DOT = " | ", " · "
@@ -834,11 +838,14 @@ local function placeLine(id, slotKey)
     return place or kind or ""
 end
 
--- The drop chance of a loot row (F-250): "32 %" where the guild's records or the source give one, ""
--- where Amisia only estimates it ("Chance unbekannt" before).
+-- The drop chance of a loot row (F-250): "32 %" where the guild's records, the community's counts
+-- (F-268) or the source give one, a grey "~12 %" for a Classic chance, "" where Amisia only
+-- estimates it ("Chance unbekannt" before).
 local function chanceText(it)
     if not it.p or it.rate == BTEXT.unknown then return "" end
-    return ("%d %%"):format(math.floor(it.p * 100 + 0.5))
+    local pct = math.floor(it.p * 100 + 0.5)
+    if it.src == "c" then return GREY .. ("~%d %%"):format(pct) .. "|r" end
+    return ("%d %%"):format(pct)
 end
 
 -- The recipe items boss npc drops as the profession data names them (ns.PROF_DROPS, F-250, decision 6):
@@ -1115,9 +1122,20 @@ local function buildBossView(B, top)
                 return
             end
             itemTooltip(self, e.id)
-            -- the whole chance as the records give it ("9 von 41 Kills der Gilde (22 %)")
+            -- the whole chance as the records give it ("9 von 41 Kills der Gilde (22 %)"), the
+            -- community's ("Community: 9 von 41 Kills (22 %)") or Classic's (grey), with where it is from
             local it = e.it
-            if it and it.rate and it.rate ~= "" then GameTooltip:AddLine(it.rate, 0.85, 0.85, 0.85) end
+            if it and it.rate and it.rate ~= "" then
+                if it.src == "c" then
+                    GameTooltip:AddLine(it.rate, 0.6, 0.6, 0.6)
+                    GameTooltip:AddLine(BTEXT.classic, 0.6, 0.6, 0.6, true)
+                else
+                    GameTooltip:AddLine(it.rate, 0.85, 0.85, 0.85)
+                    if it.src and it.src ~= "g" and (it.K or 0) > 0 then
+                        GameTooltip:AddLine(BTEXT.community, 0.6, 0.6, 0.6, true)
+                    end
+                end
+            end
             GameTooltip:AddLine(DTEXT.itemHint, 0.6, 0.6, 0.6)
             GameTooltip:Show()
         end)

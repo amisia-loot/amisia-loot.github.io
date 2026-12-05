@@ -5,6 +5,7 @@
     python3 tools/build.py questie
     python3 tools/build.py wowsims
     python3 tools/build.py web [--site SITE] [--limit N] [--parse]
+    python3 tools/build.py sources [--only NAME]
     python3 tools/build.py diff [OLD NEW] [--out FILE]
     python3 tools/build.py check
     python3 tools/build.py tocs
@@ -39,6 +40,11 @@ web      fetches the item pages of the fan sites (tools/web_sources.py, D-157 st
          source explains (Amisia_Gear/Data/GearNoSource.lua) into ~/addons/_cache/web/<site>, within their
          robots.txt and terms: one request at a time, 3 s apart, a cached page never again, a stop on 403/429;
          then parses the cache into ~/addons/_cache/web/<site>.json. data reads that file only, never fetches.
+sources  downloads the four open community sources (tools/open_sources.py, D-201) into ~/addons/_cache/<source>:
+         ForeverDB's addon data (foreverdb.net, GPL-3.0 with a 7(b) credit; SHA-256 of its manifest checked), Drop
+         Tables' data (CC BY-SA 4.0), EG Link output (CC BY 4.0) and Shortest Path Forever's timetables
+         (GPL-3.0-or-later) through the GitHub API; one request at a time, an unchanged file never again, a manifest
+         per source. data reads that cache only and never downloads it.
 diff     what a new client build brings (tools/build_diff.py, D-103): the client tables of two builds on
          disk compared (default: the build of the data on main against the newest on disk), new,
          removed and changed rows of items, quests, dungeons, bosses, flight points and the spells of
@@ -408,6 +414,15 @@ def cmd_web(args):
         cmd += ['--limit', str(args.limit)]
     if args.parse:
         cmd += ['--parse']
+    rc, _ = run(cmd)
+    return rc
+
+
+def cmd_sources(args):
+    """The open community sources into their cache (tools/open_sources.py, D-201); data never downloads them."""
+    cmd = [sys.executable, os.path.join(ROOT, 'tools', 'open_sources.py')]
+    for name in args.only or ():
+        cmd += ['--only', name]
     rc, _ = run(cmd)
     return rc
 
@@ -982,6 +997,10 @@ def main(argv=None):
     wb.add_argument('--site', action='append', default=None, help='only this site (a name of web_sources.SITES)')
     wb.add_argument('--limit', type=int, default=None, help='at most N new pages per site')
     wb.add_argument('--parse', action='store_true', help='only parse the cached pages again (no request)')
+    so = sub.add_parser('sources', help='download the open community sources (ForeverDB, Drop Tables, EG Link, Shortest '
+                                        'Path Forever) into ~/addons/_cache (tools/open_sources.py, D-201)')
+    so.add_argument('--only', action='append', default=None, choices=('foreverdb', 'droptables', 'eglink', 'spf'),
+                    help='only this source (repeatable)')
     df = sub.add_parser('diff', help='what a new client build brings: the tables of two builds compared (tools/build_diff.py)')
     df.add_argument('builds', nargs='*', help='OLD NEW (default: the build of the data on main, the newest on disk)')
     df.add_argument('--out', default=None, help='also write the full report into this file')
@@ -1023,7 +1042,7 @@ def main(argv=None):
         os.environ['AMISIA_BUILD_VENV'] = '1'
         rest = sys.argv[1:] if argv is None else list(argv)
         os.execv(VENV_PY, [VENV_PY, os.path.abspath(__file__)] + rest)
-    return {'data': cmd_data, 'tables': cmd_tables, 'questie': cmd_questie, 'wowsims': cmd_wowsims, 'web': cmd_web, 'diff': cmd_diff, 'check': cmd_check, 'snapshots': cmd_snapshots, 'release': cmd_release,
+    return {'data': cmd_data, 'tables': cmd_tables, 'questie': cmd_questie, 'wowsims': cmd_wowsims, 'web': cmd_web, 'sources': cmd_sources, 'diff': cmd_diff, 'check': cmd_check, 'snapshots': cmd_snapshots, 'release': cmd_release,
             'github-release': cmd_github_release,
             'testlist': cmd_testlist, 'tested': cmd_tested, 'errors': cmd_errors, 'perf': cmd_perf, 'tocs': cmd_tocs,
             'whatsnew': cmd_whatsnew}[args.cmd](args)

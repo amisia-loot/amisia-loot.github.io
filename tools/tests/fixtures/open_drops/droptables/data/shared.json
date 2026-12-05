@@ -1,0 +1,7 @@
+{"attribution": "Forever Drop Tables contributors, https://github.com/valcheffnet/DropTables", "license": "CC-BY-SA-4.0",
+ "mobs": {
+  "100": {"name": "Many Kills", "buckets": {"1": {"kills": 10, "lootable": 10, "opened": 10, "items": {"501": {"drops": 5}}}}},
+  "200": {"name": "Few Kills", "buckets": {"1": {"kills": 6, "lootable": 6, "opened": 6, "items": {"601": {"drops": 1}}},
+                                           "5": {"kills": 4, "lootable": 2, "opened": 2, "items": {"601": {"drops": 2}, "602": {"drops": 1}}}}},
+  "500": {"name": "Never Opened", "buckets": {"1": {"kills": 3, "lootable": 3, "opened": 0, "items": {}}}}
+ }}

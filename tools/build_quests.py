@@ -12,6 +12,8 @@ the N100).
   its usual folders (the Forever ones and the Classic zzOLD ones the authors have not moved yet, a
   Forever record winning). The class and profession quests live in the zone files there; the
   folders character/ and zzOLD/10 - Professions held no other quest at f8d7232/bf0a1ad.
+- --open-sources DIR (default ~/addons/_cache, "" for none; none with --json): EG Link's quest_prerequisites (CC BY
+  4.0, tools/open_world.py, D-201) check the pre-quests: confirmed or doubtful in the log, never added or removed.
 - --questie DIR (default ~/addons/_cache/questiedb, "" for none; none with --json): QuestieDB's Forever data
   (GPL-3.0, tools/questie_data.py, D-157): its required level fills a minLevel of 0 and beats AllTheThings' where
   both have one (D-198); the changes go to the log.
@@ -37,6 +39,7 @@ import lua_data  # noqa: E402  (the lazy form of the data file)
 import build_gear  # noqa: E402  (Lua strings)
 import modules  # noqa: E402  (where each Data/* file stands, F-228)
 import questie_data  # noqa: E402  (QuestieDB's quest levels, D-157, D-198)
+import open_world  # noqa: E402  (EG Link's quest prerequisites, a check only, D-201)
 
 OUT = modules.data_file('QuestData.lua')
 ATT_CACHE = att_data.ATT_CACHE
@@ -228,10 +231,15 @@ def main(argv=None):
     ap.add_argument('--empty', action='store_true', help='write the file without data')
     ap.add_argument('--questie', default=None, help=f'QuestieDB download for the required levels (default '
                                                     f'{questie_data.QUESTIE_CACHE}, none with --json; "" none; D-198)')
+    ap.add_argument('--open-sources', default=None,
+                    help=f'the open community sources\' cache to check the pre-quests against EG Link (default '
+                         f'{open_world.CACHE}, none with --json; "" none; a log only, D-201)')
     ap.add_argument('--out', default=OUT)
     args = ap.parse_args(argv)
     if args.questie is None:
         args.questie = '' if args.json else questie_data.QUESTIE_CACHE
+    if args.open_sources is None:
+        args.open_sources = '' if args.json else open_world.CACHE
     report = {}
     if args.json:
         data = read_json(args.json)
@@ -253,6 +261,13 @@ def main(argv=None):
                 f'known; required level filled for {len(filled)}, changed for {len(changed)} (D-198)'
                 + (': ' + ', '.join(f'{q} {a}->{b}' for q, a, b in changed[:12]) + (' ...' if len(changed) > 12 else '')
                    if changed else ''))
+    if args.open_sources and not args.empty:
+        # EG Link confirms or doubts the pre-quests; it never adds one (D-201)
+        pre_of = {qid: q.get('pre') for qid, q in data['quests'].items()
+                  if q.get('pre') and not 0 < (q.get('sqreq') or 0) < len(q.get('pre'))}
+        for line in open_world.prerequisite_lines(open_world.check_prerequisites(pre_of, args.open_sources),
+                                                  args.open_sources):
+            log(line)
     text = render(data, time.strftime('%Y-%m-%d'))
     old = None
     if os.path.exists(args.out):

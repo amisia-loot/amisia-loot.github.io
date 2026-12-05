@@ -133,16 +133,22 @@ function D.Gain(id, o)
     return ns.BisGain(id, o)
 end
 
--- p, text, n, K for an item of a boss: with an NPC the guild's kills (base stock and records) with
--- p0 as the expected chance, else p0 alone. A raid's chance comes from observations only. est: p0 is
--- the planner's prior, not the source's chance - it goes into the value, the text says
--- "Chance unbekannt" until the guild has kills.
+-- p, text, n, K, src for an item of a boss: with an NPC the guild's kills (base stock and records),
+-- below five of them the community's count (F-268), with p0 as the expected chance, else p0 alone.
+-- A raid's chance comes from observations only. est: p0 is the planner's prior, not the source's
+-- chance - it goes into the value, the text says "Chance unbekannt" until someone counted kills.
+-- Without counts and without the source's chance (a raid, or est) a Classic chance stands in as p,
+-- its text "Classic: ~12 %" (src "c"); src is "g" for the guild, a community mark, "c" or nil.
 function D.Rate(boss, id, p0, raid, est)
     if boss.npc and ns.DropRate then
-        local p, n, K = ns.DropRate(boss.npc, id, p0)
+        local p, n, K, src = ns.DropRate(boss.npc, id, p0)
+        if (K or 0) == 0 and (raid or est) and ns.DropClassic then
+            local c = ns.DropClassic(boss.npc, id)
+            if c then return c, ns.DropClassicText(c), 0, 0, "c" end
+        end
         if raid and (K or 0) == 0 then return nil, L["Chance unbekannt"], 0, 0 end
         if p and est and (K or 0) == 0 then return p, L["Chance unbekannt"], n, K end
-        if p then return p, ns.DropRateText(boss.npc, id, p0), n, K end
+        if p then return p, ns.DropRateText(boss.npc, id, p0), n, K, src end
         return nil, L["Chance unbekannt"], 0, 0
     end
     if raid or not p0 then return nil, L["Chance unbekannt"], 0, 0 end
@@ -793,9 +799,9 @@ local function compute(entry, e, x, seen, o, gains, limit)
                             p0 = math.min(PRIOR_MAX, 1 / math.max(byQ[q] or 1, PRIOR_TABLE[q] or PRIOR_DEFAULT))
                             est = true
                         end
-                        local p, rate, n, K = D.Rate(ob, id, p0, raid, est)
+                        local p, rate, n, K, src = D.Rate(ob, id, p0, raid, est)
                         ob.items[#ob.items + 1] = { id = id, gain = gain, slotKey = slotKey, mine = mine, p = p, rate = rate, n = n, K = K,
-                            owned = owned, wished = wished, upgrade = up, rec = rec }
+                            src = src, owned = owned, wished = wished, upgrade = up, rec = rec }
                         if up and not ob.tentative then
                             ob.perRun = ob.perRun + math.max(gain, 0) * (p or 0)
                             if not counted[id] then counted[id] = true; upgrades = upgrades + 1 end

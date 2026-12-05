@@ -47,3 +47,107 @@ Amisia: Gear & Dungeons are built in part from the data below.
   site here and in the header of the data file. The game data itself
   (names of items, creatures, quests, zones) belongs to Blizzard Entertainment.
 - MetaForge (metaforge.app) is not used: its terms of service do not allow scripts without permission.
+
+## Open community data of WoW Forever (D-201)
+
+Downloaded by Amisia's build tool (`tools/open_sources.py`, `python3 tools/build.py sources`) into a cache outside
+the addon; the build turns facts from it (drop counts, vendor prices, places, timetables) into Amisia's own data
+files. Each generated file that uses one of these sources names it with the credit below in its header and is
+listed under the source. Changes Amisia makes: it reads only the parts named below, joins them with its own
+observations and the game's tables, keeps the sample sizes (kills) next to every rate, marks or leaves out Classic
+data, and writes the result in its own format.
+
+### ForeverDB.net (GPL-3.0 with an attribution term)
+
+Data from ForeverDB.net (https://foreverdb.net)
+
+- Source: the data files (`Data/*.lua`) of the ForeverDB addon for WoW Forever, from the site's addon manifest
+  (https://foreverdb.net/downloads/addon-manifest.json; each file checked against the SHA-256 the manifest gives).
+  Copyright (C) 2026 ForeverDB.net.
+- Licence: GPL-3.0 with an additional term under section 7(b) of the GPL: whoever copies, modifies or conveys the
+  addon, its files or data taken from them keeps the line that starts "-- Data: ForeverDB.net
+  (https://foreverdb.net)" and the other notices in every file taken, and shows the attribution "Data from
+  ForeverDB.net (https://foreverdb.net)" where the work lists its licences and sources (here). The licence text
+  with that term is in `ForeverDB-LICENSE.txt` next to this file; the GPL-3.0 text is `LICENSE` in each addon
+  folder. Every Amisia data file built from ForeverDB data keeps that line in its header.
+- ForeverDB labels each row by origin; Amisia counts only the rows "seen in Forever" as Forever data. Rows ForeverDB
+  marks as Classic data (from CMaNGOS classic-db, GPL-3.0, https://github.com/cmangos/classic-db, Copyright (C) the
+  CMaNGOS project and its contributors) are used only as a fallback and are marked Classic in Amisia.
+- Not used: the foreverdb.net website and the ForeverDB API (their own terms), the addon's code.
+- Used in: `Amisia/Data/GearWeights.lua` (`DROP_CHANCES`: boss drop counts of the rows "seen in Forever" with their
+  kills, and the Classic chances of `Loot.lua` and `Rares.lua`, marked Classic; F-268 part A).
+- Used in: `Amisia/Data/GearData.lua` (vendors seen in Forever as sources, `VP` prices, Merchant's Favor and other
+  costs of `GearSources.lua`, `Loot.lua` and `Favor.lua`; `RP` standings of its Forever-client and seen rows where the
+  client's ItemSparse has none; F-268 part B).
+- Used in: `Amisia/Data/DungeonData.lua` (places of the keys' steps: NPCs `NPCs.lua` saw in Forever; F-268 part B).
+
+### Forever Drop Tables (CC BY-SA 4.0)
+
+- Credit: Forever Drop Tables contributors, https://github.com/valcheffnet/DropTables. Licensed under the Creative
+  Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0,
+  https://creativecommons.org/licenses/by-sa/4.0/).
+- Source: `data/shared.json` (kills, looted corpses and drops per creature and group size). Only the data is used;
+  the code of Drop Tables is all rights reserved and is neither downloaded nor used.
+- Changes: Amisia reads the counts, turns them into its own per-creature form with the number of kills, and never
+  adds them to other sources' counts of the same creature. As CC BY-SA 4.0 section 3(b) allows for a BY-SA
+  compatible licence, Amisia shares the adapted counts under the GPL-3.0.
+- The counts include data Drop Tables took from others, credited as Drop Tables asks:
+  - EG Link output: "Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/)." Changed by Drop Tables (see its LICENSE-DATA).
+  - Everloot's public corpus: "Data from Everloot (https://everloot.app), CC BY-SA 4.0." Changed by Drop Tables.
+  - Blackthornes Farmer (https://github.com/Blackthornes/Blackthornes_Farmer, commit
+    43bc5ee7dada13896b358b33e6533182c36dbff0), under the MIT licence, whose notice follows:
+
+        MIT License
+
+        Copyright (c) 2026 Blackthornes
+
+        Permission is hereby granted, free of charge, to any person obtaining a copy
+        of this software and associated documentation files (the "Software"), to deal
+        in the Software without restriction, including without limitation the rights
+        to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+        copies of the Software, and to permit persons to whom the Software is
+        furnished to do so, subject to the following conditions:
+
+        The above copyright notice and this permission notice shall be included in all
+        copies or substantial portions of the Software.
+
+        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+        OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+        SOFTWARE.
+
+- Used in: `Amisia/Data/GearWeights.lua` (`DROP_CHANCES`: drop counts with their kills per creature, buckets added up;
+  F-268 part A).
+
+### EG Link output (CC BY 4.0)
+
+- Credit: Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/).
+- Source: EG Link output for WoW Forever, https://github.com/JIVESCORP/eg-link-output-wowf, the datasets
+  `data/wowf/<build>/<dataset>.json` (loot, vendors, npcs, creatures, encounters, flights, turn_ins, objectives,
+  quest_prerequisites), recorded by the players running the EG Link addon.
+- Changes: Amisia reads these datasets, adds up the counts of the client builds, keeps only what it uses (drop
+  counts with their kills, vendor prices and standings, places, quest prerequisites) and writes them in its own
+  format, joined with its other sources. The changed data is shared under the GPL-3.0 with this credit.
+- Used in: `Amisia/Data/GearWeights.lua` (`DROP_CHANCES`: drop counts of loot windows and group rolls with their
+  kills, all Forever builds added up; F-268 part A).
+- Used in: `Amisia/Data/GearData.lua` (`vendors`: vendors as sources, `VP` prices, currency and item costs; the
+  newest build's entry; F-268 part B).
+- Used in: `Amisia/Data/DungeonData.lua` (`npcs`: one place per NPC or object of the keys' steps, where players stood
+  at it; F-268 part B). `quest_prerequisites` only checks the pre-quests of `tools/build_quests.py` and
+  `tools/build_dungeonquests.py` in their logs; nothing of it goes into a file.
+
+### Shortest Path Forever (GPL-3.0-or-later)
+
+- Source: Shortest Path Forever, https://github.com/cjber/shortest-path-forever, Copyright (C) its author and
+  contributors, licensed under the GNU General Public License v3.0 or later: the boat and zeppelin timetables of
+  `Data/Routes.lua` (and the lifts and tram of `Data/Transports.lua`). Its periods come from the WoW Forever
+  client's tables and from CMaNGOS classic-db (GPL-3.0), not from times measured in Forever.
+- Used as: the period and the stops of a route only where Amisia's own measurements (F-267) have none. Its code is
+  not used.
+- Used in: `Amisia_Dungeons/Data/MapData.lua` (`R`, the round of each route marked `"c"`: period, the departure at B
+  after the one at A, both dwell times, calculated; F-268, built by `tools/open_travel.py` and `tools/build_map.py`).

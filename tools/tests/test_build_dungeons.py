@@ -722,6 +722,35 @@ def test_the_steps_with_givers_and_places_from_questiedb():
     assert 'QuestieDB' in text.split('local _, ns')[0], 'the header names QuestieDB'
 
 
+def test_places_players_saw_in_forever_stand_over_questiedb_and_credit_their_source():
+    """D-201 (F-268 part B): EG Link's positions (else ForeverDB's NPCs seen in Forever) place a step's NPC, object or
+    giver over QuestieDB's spawn; a place measured by hand still wins; the header then carries their credits."""
+    pytest.importorskip('lupa.lua51')
+    import open_world
+    keys = key_doc()
+    import questie_data
+    q = questie_data.places(QUESTIE_KEYS, *build_dungeons.key_ids(keys))
+    cache = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'open_world')
+    forever = open_world.npc_places(cache)
+    forever[('npc', 2198)] = (1453, 62.6, 72.5, 'f')
+    access = build_dungeons.access_block(keys, q, ZONES, AREA_DUNGEON, forever)
+    assert access['objects']['4004'] == {'name': 'Fire Plume Ridge Lava Lake', 'points': '1449:5000:4700', 'src': 'e'}
+    assert access['npcs']['10877']['points'] == '1455:2870:2140' and access['npcs']['10877']['src'] == 'e'
+    assert access['npcs']['6235'] == {'name': 'Electrocutioner 6000', 'inside': 'gnomer'}, 'nobody saw it: QuestieDB'
+    assert build_dungeons.check_access(keys, access) == []
+    access['open'] = {'foreverdb': open_world.foreverdb_credit(cache), 'eglink_credit': open_world.EGLINK_CREDIT}
+    text = build_dungeons.render(KEY_FACTS, {'dungeons': {}, 'access': access}, keys)
+    assert 'g = "Crier Goodman", p = "1453:6260:7250"' in text, 'a giver at the place ForeverDB saw'
+    assert 'g = "Fire Plume Ridge Lava Lake", p = "1449:5000:4700"' in text
+    assert 'p = "1453:1250:4000"' in text, 'the hand measurement stays'
+    head = text.split('local _, ns')[0]
+    assert '-- Data: ForeverDB.net (https://foreverdb.net)' in head and 'Data from Efficient Games' in head
+    assert 'LICENSES/THIRD-PARTY.md' in head
+    # without places from the open sources no credit
+    plain = build_dungeons.render(KEY_FACTS, {'dungeons': {}, 'access': access_of(keys)}, keys)
+    assert 'ForeverDB' not in plain and 'Efficient Games' not in plain
+
+
 def test_without_the_cache_the_steps_keep_their_form(tmp_path, capsys):
     import questie_data
     assert questie_data.places(str(tmp_path), [5092]) is None

@@ -493,6 +493,8 @@ def test_the_source_collector_fills_what_att_lacks():
     assert recs(42) == {('V', 'Smith', 1436, 'A', 'Weaponsmith', None, 900)}, 'ATT\'s vendor record'
     assert recs(43) == {('V', 'Smith', 1436, 'A', 'Weaponsmith', None, 900)}
     assert recs(44) == {('V', 'Grimm', 1411, None, None, None, 904)}, 'a vendor ATT does not know'
+    # with the price the merchant window showed and the standing it read (D-201: the game first)
+    assert src.prices[42] == {900: (100, None, None)} and src.prices[44] == {904: (1520, 6, None)}
     assert recs(45) == {('R', 'Muad', 0, 1420, 901)}
     assert recs(46) == {('W', 'Wolf', 0, 0, 1411, 299)}
     assert recs(47) == {('R', 'Eber', 0, 1411, 300)}, 'a rare by its classification'
@@ -1026,3 +1028,75 @@ def test_hand_pvp_vendors_by_name():
     finally:
         build_gear.PVP_VENDOR_NAMES.clear()
         build_gear.PVP_VENDOR_NAMES.update(old)
+
+
+# ---------------------------------------------------------------- the open community sources (D-201, F-268 part B)
+OPEN_CACHE = os.path.join(HERE, 'fixtures', 'open_world')
+
+
+def test_open_vendors_name_a_vendor_no_record_has_and_come_before_questie():
+    import open_world
+    offers = open_world.vendor_offers(OPEN_CACHE)
+    a = att(npcs={900: npc('Griselda', {'vendor'}, 1429, 'A', 'Shoe Merchant')}, sold=[(30, 900, False)])
+    scan = {i: scan_item(f'Item {i}', q=3) for i in (30, 32, 60)}
+    q = questie({60: qitem(vendors=[909])}, npcs={909: qnpc('Questie Vendor', 12, title='Goods', friendly='A')})
+    src, keep, _, stats, *_ = build_gear.build(scan, {}, a, questie=q, world={'vendors': offers})
+
+    def recs(i):
+        return [src.rows[n - 1] for n in keep[i][1]]
+    # ATT's vendor record, with EG Link's price (its 3 observations beat ForeverDB's one): never a second record
+    assert recs(30) == [('V', 'Griselda', 1429, 'A', 'Shoe Merchant', None, 900)]
+    assert src.prices[30] == {900: (1450, None, None)}
+    # a PvP quartermaster only the community names: P by its title, honor and marks as costs, its ForeverDB side
+    assert recs(32) == [('P', 'Lady Palanseer', 1454, 'H', 'Armor Quartermaster', None, 902)]
+    assert src.prices[32] == {902: (None, None, 'c1792:1200,i20558:10')}
+    # the vendor EG Link saw comes before QuestieDB, which then has nothing to fill
+    assert recs(60) == [('V', 'Pix Xizzix', 1434, None, None, None, 907)]
+    assert src.prices[60] == {907: (None, None, 'c3469:50')}
+    assert stats['open vendor'] == 1 and stats['open pvp'] == 1 and not any(k.startswith('questie') for k in stats)
+    # an item the data does not know is not named (no question to the client for a vendor's food)
+    assert 50 not in src.named and 31 not in src.named
+
+
+def test_vendor_price_the_game_first_then_the_community_the_client_standing_always():
+    offers = {900: {'items': {30: {'copper': 1450, 'costs': [], 'n': 3}, 31: {'copper': None, 'costs': [('c', 3469, 5)]}}}}
+    observed = {'s': {900: {'items': {30: {'price': 1300, 'flags': '', 'rep': '6@Sturmwind'},
+                                      31: {'price': 0, 'flags': 'x', 'rep': ''}}}}}
+    assert build_gear.vendor_price(30, 900, observed, offers) == (1300, 6, None), 'the merchant window first'
+    assert build_gear.vendor_price(31, 900, observed, offers) == (None, None, 'c3469:5'), 'only the community knows costs'
+    assert build_gear.vendor_price(30, 900, None, offers) == (1450, None, None)
+    assert build_gear.vendor_price(30, 900, observed, offers, rep={30: (72, 4)}) == (1300, 5, None), 'ItemSparse wins'
+    assert build_gear.vendor_price(99, 900, observed, offers) == (None, None, None)
+    assert build_gear.cost_text([('c', 1792, 1200), ('i', 20558, 10)]) == 'c1792:1200,i20558:10'
+    assert build_gear.cost_text([]) is None
+
+
+def test_item_reputation_the_client_then_foreverdb_then_att():
+    assert build_gear.item_reputation({10: (72, 5)}, {10: (72, 3), 11: (1, 2), 12: (2, 2)}, {10: (72, 4), 11: (9, 4)}) \
+        == {10: (72, 5), 11: (9, 4), 12: (2, 2)}
+
+
+def test_without_open_sources_nothing_changes():
+    a = att(npcs={900: npc('Griselda', {'vendor'}, 1429, 'A', 'Shoe Merchant')}, sold=[(30, 900, False)])
+    scan = {30: scan_item('Item 30', q=3)}
+    one = build_gear.build(scan, {}, a)
+    two = build_gear.build(scan, {}, a, world={'vendors': {}, 'rep': {}})
+    assert one[0].rows == two[0].rows and one[1].keys() == two[1].keys()
+
+
+def test_the_header_carries_the_open_sources_credits(tmp_path):
+    import open_world
+    src = build_gear.Sources()
+    n = src.add('V', 'Pix Xizzix', 1434, None, None, None, 907)
+    src.prices = {10: {907: (None, None, 'c3469:50')}, 11: {907: (500, 5, None)}}
+    keep = {10: (scan_item('Helm'), [n], 1, 0, 0.0, 0)}
+    out = tmp_path / 'GearData.lua'
+    credit = open_world.foreverdb_credit(OPEN_CACHE)
+    build_gear.write_lua(str(out), src, keep, {}, {'built': '2026-12-05', 'credits': [credit],
+                                                   'sources': ['x', 'EG Link: ' + open_world.EGLINK_CREDIT]})
+    lines = out.read_text(encoding='utf-8').split('\n')
+    head = '\n'.join(lines[:lines.index('local _, ns = ...')])
+    assert lines[1] == credit, "ForeverDB's credit line word for word"
+    assert 'Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0' in head
+    body = out.read_text(encoding='utf-8').replace(' ', '').replace('\n', '')
+    assert 'VP={[10]={[907]={nil,nil,"c3469:50"}},}' in body, 'only the items of the data'

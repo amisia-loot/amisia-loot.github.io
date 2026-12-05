@@ -5,6 +5,24 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(data): vendor prices, currencies and standings from open community data (F-268)
+
+    Gear sources now name what a vendor asks: gold, currencies such as the Tarnished Undermine Real, marks and
+    honor, and the standing needed. The game's own merchant window counts first, then open community data from
+    Forever. Horde Premier PvP gear has its quartermasters, and key steps use places players saw in Forever.
+
+- feat(data): drop chances from other players' counts in Forever (F-268)
+
+    Bosses the guild has killed fewer than five times now show how often other players saw an item drop, e.g.
+    "Community: 9 of 41 kills (22 %)", taken from the one open community source with the most kills and never
+    mixed with the guild's counts. Without any Forever count, a Classic chance is shown grey as "Classic: ~12 %".
+
+- feat(map): calculated departure times for routes nobody measured yet (F-268)
+
+    Zeppelins and ships now carry a calculated round (period and dock times) from Shortest Path Forever. Once one
+    departure is seen or a guild member shares one, the window and the dock tooltip show the time with "~" and
+    "round calculated"; your own measurement or a guild member's replaces it at once.
+
 ## [v2.127.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.127.2) (2026-12-05)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.127.1...v2.127.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

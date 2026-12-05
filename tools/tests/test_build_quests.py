@@ -170,3 +170,23 @@ def test_the_build_takes_questie_levels_and_names_it(tmp_path):
     assert 'QuestieDB' in head and 'GPL-3.0' in head and 'LICENSES/THIRD-PARTY.md' in head
     assert 'questie' not in body.lower()
     assert fields(lua_load(text), 4711)[2] == '25'
+
+
+# ---------------------------------------------------------------- EG Link's quest prerequisites (D-201, F-268 part B)
+def test_eg_link_only_checks_the_pre_quests_and_never_changes_the_file(tmp_path, capsys):
+    import json
+    cache = os.path.join(HERE, 'fixtures', 'open_world')
+    js, out1, out2 = tmp_path / 'q.json', str(tmp_path / 'A.lua'), str(tmp_path / 'B.lua')
+    quests = {'1489': {'name': 'Hamuul', 'minLevel': 10, 'pre': [880, 999]}, '880': {'name': 'Altered Beings'},
+              '999': {'name': 'Elsewhere'}, '300': {'name': 'Three', 'pre': [30, 31, 77], 'sqreq': 1},
+              '30': {'name': 'a'}, '31': {'name': 'b'}, '77': {'name': 'c'}}
+    js.write_text(json.dumps({'source': 'hand-made', 'quests': quests}), encoding='utf-8')
+    bq.main(['--json', str(js), '--out', out1])
+    assert 'EG Link' not in capsys.readouterr().err, 'none with --json by default'
+    bq.main(['--json', str(js), '--open-sources', cache, '--out', out2])
+    err = capsys.readouterr().err
+    assert '2 pre-quests of quests taken by 3+ members, 1 confirmed, 1 doubtful' in err, err
+    assert '1489 <- 999 (4)' in err and '300 <-' not in err, 'a list "one of" is not checked'
+    strip = lambda p: re.sub(r'built = "[^"]*"', '', open(p, encoding='utf-8').read())  # noqa: E731
+    assert strip(out1) == strip(out2), 'a check only: the file stays the same'
+    assert 'Efficient Games' not in strip(out2)

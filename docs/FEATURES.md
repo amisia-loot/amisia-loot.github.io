@@ -90,6 +90,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 3, DECISIONS D-186. Der Kopf des Modells mit Name, Stufe und der Spezialisierung als Auswahl, die Plätze mit Qualitätsrand und das "+" neben einem Platz ohne Verzauberung gab es schon (F-149, D-80); neu sind die Liste aller Plätze und "BiS". Gemerkt in `settings.bis.slotFilter`.
 - Notiz: Die Reihe mit einem Symbol je Platz über der Liste (2.122.0) ist seit D-190 weg; dort stehen die Klassen-Wappen (F-257), "Alle Plätze" am rechten Ende.
 
+### F-268 Offene Datenquellen: Dropchancen, Händlerpreise, Orte und Fahrpläne der Community
+- Version: 2.128.0
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids > Dungeons einen Boss ohne Gilden-Kill öffnest, den andere Spieler in Forever gesehen haben, dann steht bei seiner Beute die Chance mit "n von K Kills" und die Herkunft im Tooltip.
+- Prüfung: Wenn du ein Rufhändler-Item (z. B. der Barkskin Burrow) oder ein Item der Händlerin aus Undermine im Ausrüstungsplaner ansiehst, dann nennt seine Quelle den Preis (Gold oder Tarnished Undermine Real) und die Rufstufe.
+- Prüfung: Wenn du am Turm einer Route, die niemand eingemessen hat, eine Abfahrt siehst (oder ein Gildenmitglied eine teilt), dann zeigt "Abfahrten" danach eine Zeit mit "~" und in der grauen Zeile "Runde berechnet" statt "?".
+- Notiz: Spec `docs/specs/2026-12-05-offene-datenquellen.md`, DECISIONS D-201. Quellen ForeverDB, Forever Drop Tables, EG Link output, Shortest Path Forever ("Ja, alle vier", 2026-12-05). Phase 1 (Laden mit `build.py sources`, Cache, Lizenzen) gebaut, ohne sichtbare Änderung im Spiel; Phase 2 in drei Teilen (Dropchancen; Händler, Kosten, Ruf, Zugang; Fahrpläne und Kartenorte).
+
 ### F-267 Abfahrtszeiten der Zeppeline und Schiffe
 - Version: 2.127.0
 - Status: gebaut

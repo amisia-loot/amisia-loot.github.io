@@ -1043,9 +1043,10 @@ def fit_route(obs, period=None):
     return out
 
 
-def fit_routes(arch, routes):
-    """{route key: [period, depB, dwellA, dwellB]} for R: the hand list's numbers where it has them, else the
-    archive's fit; only routes with a period. Writes the fits into arch['routes']."""
+def fit_routes(arch, routes, calc=None):
+    """{route key: [period, depB, dwellA, dwellB(, "c")]} for R: the hand list's numbers where it has them, else the
+    archive's fit; only routes with a period. A route with neither takes its calculated round of Shortest Path
+    Forever (calc, tools/open_travel.py; F-268, D-201) whole, marked "c". Writes the fits into arch['routes']."""
     by = {}
     for realm, route, side, ev, t, how in arch['obs']:
         by.setdefault(route, []).append((realm, side, ev, t))
@@ -1056,6 +1057,8 @@ def fit_routes(arch, routes):
         vals = [r.get(f) if r.get(f) is not None else fit[f] for f in ROUTE_FIELDS]
         if vals[0]:
             R[r['key']] = vals
+        elif (calc or {}).get(r['key']):
+            R[r['key']] = list(calc[r['key']][:4]) + ['c']
     return R
 
 
@@ -1072,18 +1075,35 @@ def save_transport_archive(arch, path=TRANSPORT_ARCHIVE, today=None):
     return True
 
 
-def update_transports(svs, routes, path=TRANSPORT_ARCHIVE):
-    """Joins the SavedVariables' measurements into the archive, fits the routes; returns R."""
+def update_transports(svs, routes, path=TRANSPORT_ARCHIVE, calc=None):
+    """Joins the SavedVariables' measurements into the archive, fits the routes (calc: the calculated rounds of
+    tools/open_travel.py for the routes without a period); returns R."""
     import build_scan
     arch = load_transport_archive(path)
     for p in svs:
         n = join_transport_obs(arch, transport_obs_from_sv(build_scan.load_sv(p)))
         log(f'{p}: {n} departure measurements new')
-    R = fit_routes(arch, routes)
+    R = fit_routes(arch, routes, calc)
     if save_transport_archive(arch, path):
         log(f'{os.path.relpath(path, ROOT)}: {len(arch["obs"])} departure measurements')
-    log('routes with departure times: ' + (', '.join(f'{k} {v[0] / 10:.1f} s' for k, v in sorted(R.items())) or 'none yet'))
+    log('routes with departure times: ' + (', '.join(f'{k} {v[0] / 10:.1f} s' + (' (calculated)' if len(v) > 4 else '')
+                                                    for k, v in sorted(R.items())) or 'none yet'))
     return R
+
+
+def calculated_rounds(routes, docks, client):
+    """The calculated rounds of Shortest Path Forever for the hand list's routes (tools/open_travel.py, from the
+    cache of tools/open_sources.py; never the network): {key: [period, depB, dwellA, dwellB]}."""
+    import open_travel
+    return open_travel.calculated(routes, docks, client)
+
+
+def spf_source(R):
+    """The header line naming Shortest Path Forever when R holds a calculated round, else None (D-201)."""
+    if not any(len(v) > 4 for v in (R or {}).values()):
+        return None
+    import open_travel
+    return open_travel.credit()
 
 
 # ---------------------------------------------------------------- output
@@ -1091,7 +1111,8 @@ TRANSPORT_HEAD = (
     '-- T: docks { uiMapID, x, y, kind Z (zeppelin) / S (ship), faction A/H/N, { { area id, English name, route key,',
     '-- side A/B of this dock }, ... } } (the route only where tools/forever_transports.json names one, F-267).',
     '-- R: [route key] = { period, departure at B after the one at A, dwell at A, dwell at B } in tenths of a',
-    '-- second, false where not measured yet (tools/transport_archive.json).',
+    '-- second, false where not measured yet (tools/transport_archive.json); a fifth field "c": calculated',
+    '-- (Shortest Path Forever, F-268), not measured, until a measurement replaces it.',
 )
 
 
@@ -1105,24 +1126,35 @@ def transport_lines(T, R=None):
     lines.append('    },')
     lines.append('    R = {')
     for key in sorted(R or {}):
-        vals = ', '.join(str(int(v)) if v else 'false' for v in R[key])
+        vals = ', '.join(str(int(v)) if v else 'false' for v in R[key][:4])
+        if len(R[key]) > 4:
+            vals += ', ' + lua_str(R[key][4])
         lines.append(f'        {key} = {{ {vals} }},')
     lines.append('    },')
     return lines
 
 
+SPF_HEAD = re.compile(r'^-- Timetables of the routes nobody measured yet.*\n', re.M)
+
+
 def patch_transports(path, T, R):
     """Writes T and R into a built MapData.lua and leaves the rest as it is (build_map.py --transports-only:
-    the hand list or the archive changed, the other sources not). True when the file changed."""
+    the hand list or the archive changed, the other sources not), and the header line of Shortest Path Forever
+    while R holds a calculated round. True when the file changed."""
     with open(path, encoding='utf-8') as fh:
         text = fh.read()
+    text0 = text
+    text = SPF_HEAD.sub('', text)
+    spf = spf_source(R)
+    if spf:
+        text = re.sub(r'^(?=local _, ns = \.\.\.)', f'-- {spf}\n', text, count=1, flags=re.M)
     new = lua_data.compact('\n'.join(transport_lines(T, R))) + '\n'
     m = re.search(r'^T=\{\n.*?^\},\n(?:R=\{\n(?:.*?\n)?\},\n)?', text, re.S | re.M)
     h = re.search(r'^-- T: docks .*?\n(?=ns\.MAP|ns\.LazyData)', text, re.S | re.M)
     if not m or not h:
         raise SystemExit(f'{path}: no T table to patch')
     out = (text[:h.start()] + '\n'.join(TRANSPORT_HEAD) + '\n' + text[h.end():m.start()] + new + text[m.end():])
-    if out == text:
+    if out == text0:
         return False
     with open(path, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(out)
@@ -1222,8 +1254,11 @@ def main(argv=None):
         import build_scan_archive
         svs = build_scan_archive.default_svs() if args.sv is None else args.sv
         routes = load_routes()
-        R = update_transports(svs, routes, args.transports)
-        T = transports(KeptAreas(args.out), load_transports()['docks'], routes)
+        docks = load_transports()['docks']
+        import client_tables
+        calc = calculated_rounds(routes, docks, Client(args.wago or client_tables.default_dir()))
+        R = update_transports(svs, routes, args.transports, calc)
+        T = transports(KeptAreas(args.out), docks, routes)
         changed = patch_transports(args.out, T, R)
         log(f'{os.path.relpath(args.out, ROOT)}: docks and departure times {"written" if changed else "unchanged"}')
         return
@@ -1262,7 +1297,7 @@ def main(argv=None):
         F, att_flights = flights(att, hand['flights'])
     routes = load_routes()
     T = transports(client, hand['docks'], routes)
-    R = update_transports(svs, routes, args.transports)
+    R = update_transports(svs, routes, args.transports, calculated_rounds(routes, hand['docks'], client))
     sources = []
     if client.instances:
         sources.append('Client tables Map, UiMapAssignment, AreaTable (Blizzard game data): entrances, area ids. '
@@ -1275,6 +1310,8 @@ def main(argv=None):
                        'where a quest was taken or a mob looted, for what AllTheThings does not place.')
     sources.append('Docks by hand: tools/forever_transports.json.' if nodes else
                    'Docks and the flight masters AllTheThings lacks by hand: tools/forever_transports.json.')
+    if spf_source(R):
+        sources.append(spf_source(R))
     n = write_lua(args.out, P, G, att.get('commit'), time.strftime('%Y-%m-%d'), E, F, T, sources, R)
     log('places per source kind (with / without): '
         + ', '.join(f'{k} {w}/{wo}' for k, (w, wo) in sorted(report['kinds'].items())))

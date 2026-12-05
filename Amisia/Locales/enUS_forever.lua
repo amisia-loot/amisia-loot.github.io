@@ -1104,4 +1104,8 @@ L["Sagt der Gilde, wie viele beim Aufheben gebundene Materialien (Dämonische Ru
 -- the parts Ausrüstung and Dungeons & Raids both (F-265: the dungeon cards and picker)
 L["Tabelle"] = "Table"
 L["Stufe %d bis %d"] = "Level %d to %d"
+-- F-268 Teil A
+L["Community: %d von %d Kills (%d %%)"] = "Community: %d of %d kills (%d %%)"
+L["Community: gesehen %d-mal in %d Kills"] = "Community: seen %d times in %d kills"
+L["Classic: ~%d %%"] = true
 end)

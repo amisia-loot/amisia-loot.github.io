@@ -1,0 +1,5 @@
+{"format": 3,
+ "kills": {"npc:300|quest": {"deaths": 4, "empty": 0, "unknown": 0}},
+ "sources": {"npc:300|quest": {"windows": 4, "items": {"701": {"drops": 1}}}},
+ "rolls": {"encounter:9|threshold:2": {"kills": 30, "unconfirmed": 0, "items": {"501": {"drops": 6}, "502": {"drops": 1}}},
+           "encounter:10|threshold:2": {"kills": 50, "unconfirmed": 0, "items": {"501": {"drops": 6}}}}}

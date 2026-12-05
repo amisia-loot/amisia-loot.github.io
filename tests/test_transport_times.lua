@@ -326,4 +326,68 @@ STUB.messages = {}
 assert(TT.Report() == 4, "RB, OG, OU, UG for the Horde")
 local all = table.concat(STUB.messages, "\n")
 assert(has(all, "Abfahrten auf " .. REALM) and has(all, "RB: Ratschet") and has(all, "Runde selbst gemessen") and has(all, "Runde aus den Daten"), all)
-print("transport times: phase math, measurement, full round, by hand, guild, saved state, report")
+---------------------------------------------------------------------------
+-- a calculated round (R[5] "c", Shortest Path Forever, F-268): "~" and "berechnet" until a measurement replaces it
+---------------------------------------------------------------------------
+NS.MAP.R.UG = { 2400, 1200, 300, 200, "c" }
+store.routes.UG = nil
+local N2 = TT.Now()
+store.realms[REALM].UG = { ph = N2 - 100, t = N2 - 100, how = "r" }
+p = TT.Params("UG")
+assert(p.src == "calc" and p.per == 2400 and p.dB == 1200 and p.wA == 300, "the calculated round fills a route without one")
+st = TT.State("UG", "A", N2)
+assert(st.known and st.calc and st.kind == "arrive" and near(st.secs, 200), "A arrives in 200 s: " .. tostring(st.secs))
+text, c = TT.TimeText(st)
+assert(text == "~3:20" and c[1] == 1 and c[2] == 1 and c[3] == 1, "~ in the time's colour: " .. text)
+st = TT.State("UG", "B", N2)
+assert(st.known and st.calc, "B from the calculated departure at B")
+local brill
+for _, d in ipairs(Map.Places().docks) do if d.to[1].route == "UG" and d.to[1].side == "A" then brill = d end end
+rows, note = Map.DockTimes(brill, N2)
+assert(rows[1][2] == "~3:20" and has(note, "Gemessen vor") and has(note, "~ Runde berechnet"), rows[1][2] .. " | " .. note)
+-- an arrival at B on a calculated round stays a phase at B (no calculated offset baked in)
+TT.Observe("UG", "B", "a", N2, "h")
+assert(store.realms[REALM].UG.sd == "B" and store.realms[REALM].UG.ph == N2 + 200, "phase at B: " .. (store.realms[REALM].UG.ph - N2))
+-- a member's period replaces it at once, even far from the calculated one (the 3 % check is for measured rounds)
+store.realms[REALM].UG = nil
+assert(TT.Heard("Kim", za("UG", N2 - 50, "2600", 5)), "a heard period 8 % off the calculated one is taken")
+assert(store.routes.UG and store.routes.UG.per == 2600 and store.routes.UG.how == "g", "kept as the round")
+p = TT.Params("UG")
+assert(p.src == "guild" and p.per == 2600 and not p.dB, "the calculated parts stay out when the periods differ")
+st = TT.State("UG", "A", N2)
+assert(st.known and not st.calc and TT.TimeText(st):sub(1, 1) ~= "~", "measured: no ~")
+assert(not TT.State("UG", "B", N2).known, "no departure at B measured")
+-- a heard period near the calculated one: the calculated parts fill what it lacks, marked
+store.routes.UG = { per = 2410, t = N2 - 60, how = "g" }
+p = TT.Params("UG")
+assert(p.src == "guild" and p.dB == 1200 and p.filled.dB and p.filled.wA, "filled from the calculated round")
+assert(TT.State("UG", "B", N2).calc, "B rests on the calculated departure at B: ~")
+-- a member's period is not passed on
+store.realms[REALM].UG = { ph = N2 - 100, t = N2 - 100, how = "r" }
+STUB.tick(601)
+assert(TT.Share("UG"), "the own phase goes")
+STUB.tick(1)
+local zas = sent("ZA")
+f = {}
+for x in (zas[#zas] .. "\t"):gmatch("([^\t]*)\t") do f[#f + 1] = x end
+assert(f[2] == "UG" and f[4] == "-", "without the heard period: " .. zas[#zas])
+-- two departures by hand replace a heard or calculated round with the own one
+store.routes.UG = nil
+TT.Manual("UG", "A", "d")
+STUB.tick(240)
+TT.Manual("UG", "A", "d")
+assert(store.routes.UG and store.routes.UG.how == "h" and store.routes.UG.per == 2400, "the own period")
+p = TT.Params("UG")
+assert(p.src == "own" and p.dB == 1200 and p.filled.dB, "the calculated parts fill the own period's gaps")
+-- the saved state keeps a heard period
+root = { transports = { v = 1, realms = {}, routes = { UG = { per = 2600, t = 5, how = "g" } }, obs = {} } }
+NS.TransportsLoaded(root)
+assert(root.transports.routes.UG.how == "g")
+-- the report names the calculated round
+store.routes.UG = nil
+STUB.messages = {}
+TT.Report()
+assert(has(table.concat(STUB.messages, "\n"), "Runde berechnet (~)"), table.concat(STUB.messages, "\n"))
+NS.MAP.R.UG = { 2400, false, false, false }
+
+print("transport times: phase math, measurement, full round, by hand, guild, saved state, report, calculated rounds")

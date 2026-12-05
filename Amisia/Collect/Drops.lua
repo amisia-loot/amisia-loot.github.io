@@ -4,7 +4,9 @@
 -- NPC, the instance, the difficulty, the day, a random client id as its origin and the items of the
 -- window, never a player name. Records are kept 28 days (4000 at most); the guild shares them
 -- (DropSync.lua), the website reads them from the text "Drops für die Website", and the observed
--- drop rates per boss come from them plus the generated base stock (ns.BIS.O).
+-- drop rates per boss come from them plus the generated base stock (ns.BIS.O). Below five such kills the
+-- counts other players recorded in Forever stand in (ns.DROP_CHANCES.OC, F-268), never added to the
+-- guild's; without any count a Classic chance (ns.DROP_CHANCES.OX) is shown grey, never as a Forever rate.
 --
 -- The items of a record stay within fixed caps wherever they come from (own loot window, another
 -- client, the saved table): at most 16 different items (the loot slots of one corpse) and at most
@@ -825,10 +827,41 @@ local function qualityShare(item, base, own)
     return 1 / math.max(1, n)
 end
 
+-- The community's drop chances (tools/open_drops.py, F-268): the lazy table, built on first use.
+local function openDrops()
+    local D = ns.Data and ns.Data("DROP_CHANCES")
+    return type(D) == "table" and D or nil
+end
+
+-- n drops in K kills of item at npc as one community source counted them in Forever, and that
+-- source's mark (f, d, e, r); nil when none counted the item there.
+function ns.DropCommunity(npc, item)
+    npc, item = tonumber(npc), tonumber(item)
+    local D = npc and item and openDrops()
+    local e = D and type(D.OC) == "table" and D.OC[npc]
+    if type(e) ~= "table" or type(e.it) ~= "table" then return nil end
+    local n = tonumber(e.it[item])
+    local K = tonumber(type(e.ik) == "table" and e.ik[item]) or tonumber(e.k)
+    if not n or not K or K <= 0 or n < 0 then return nil end
+    return math.min(n, K), K, type(e.s) == "string" and e.s or nil
+end
+
+-- The Classic chance (0-1) of item at npc, or nil: a fallback only, never a Forever rate.
+function ns.DropClassic(npc, item)
+    npc, item = tonumber(npc), tonumber(item)
+    local D = npc and item and openDrops()
+    local row = D and type(D.OX) == "table" and D.OX[npc]
+    local pct = type(row) == "table" and tonumber(row[item])
+    if not pct or pct <= 0 then return nil end
+    return math.min(pct, 100) / 100
+end
+
 -- The drop rate of item at npc: p = (n + 3 * p0) / (K + 3), with K kills and n kills with the item
 -- (base stock ns.BIS.O plus the records after its day ns.BIS.OT) and p0 the expected chance (given,
--- else one of the boss's known items of the same quality). Returns p, n, K; nil when nothing is
--- known.
+-- else one of the boss's known items of the same quality). Below SHOW_RATE_FROM such kills a
+-- community count of the item (ns.DropCommunity) takes their place, never added to them. Without
+-- either and without p0 the Classic chance (ns.DropClassic). Returns p, n, K, source ("g" the
+-- guild, a community mark, "c" Classic with n and K 0, nil for p0 alone); nil when nothing is known.
 function ns.DropRate(npc, item, p0)
     npc, item = tonumber(npc), tonumber(item)
     if not npc or not item then return nil end
@@ -839,9 +872,18 @@ function ns.DropRate(npc, item, p0)
     local K = (base and tonumber(base.k) or 0) + (own and own.k or 0)
     local n = (base and type(base.it) == "table" and tonumber(base.it[item]) or 0) + (own and own.it[item] or 0)
     p0 = tonumber(p0)
-    if K == 0 and not p0 then return nil end
+    local src = "g"
+    if K < SHOW_RATE_FROM then
+        local cn, cK, cs = ns.DropCommunity(npc, item)
+        if cn then n, K, src = cn, cK, cs or "d" end
+    end
+    if K == 0 and not p0 then
+        local c = ns.DropClassic(npc, item)
+        if c then return c, 0, 0, "c" end
+        return nil
+    end
     p0 = p0 or qualityShare(item, base, own)
-    return (n + SMOOTH * p0) / (K + SMOOTH), n, K
+    return (n + SMOOTH * p0) / (K + SMOOTH), n, K, K > 0 and src or nil
 end
 
 -- n sightings in K kills as text: a share from five kills on, a count below; nil without kills.
@@ -854,12 +896,31 @@ local function countText(n, K)
     return nil
 end
 
--- "9 von 41 Kills der Gilde (22 %)", below five kills "gesehen 2-mal in 3 Kills", else the
--- expected chance or "Chance unbekannt".
+-- n sightings in K kills of a community source: "Community: 9 von 41 Kills (22 %)", below five
+-- kills "Community: gesehen 2-mal in 3 Kills".
+local function communityText(n, K)
+    if K >= SHOW_RATE_FROM then
+        return L["Community: %d von %d Kills (%d %%)"]:format(n, K, math.floor(n / K * 100 + 0.5))
+    end
+    return L["Community: gesehen %d-mal in %d Kills"]:format(n, K)
+end
+
+-- A Classic chance (0-1) as text: "Classic: ~12 %".
+function ns.DropClassicText(p)
+    return L["Classic: ~%d %%"]:format(math.floor(p * 100 + 0.5))
+end
+
+-- "9 von 41 Kills der Gilde (22 %)", below five kills "gesehen 2-mal in 3 Kills" or the
+-- community's "Community: 9 von 41 Kills (22 %)", else the expected chance, the Classic one or
+-- "Chance unbekannt".
 function ns.DropRateText(npc, item, p0)
-    local p, n, K = ns.DropRate(npc, item, p0)
-    if K and K > 0 then
+    local p, n, K, src = ns.DropRate(npc, item, p0)
+    if K and K > 0 and src ~= "g" then
+        return communityText(n, K)
+    elseif K and K > 0 then
         return countText(n, K)
+    elseif src == "c" then
+        return ns.DropClassicText(p)
     elseif p then
         return L["Chance %d %%"]:format(math.floor(p * 100 + 0.5))
     end

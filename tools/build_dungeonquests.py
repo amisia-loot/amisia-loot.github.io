@@ -31,6 +31,9 @@ and render() writes the Lua file from that form only.
   turn-in no source knows (DECISIONS D-65), in own words: the dungeon where a start item lies, the
   turn-in NPC (an id of the data, or a name), the spots in the dungeon where the start item can lie
   (German and English). They fill gaps only: the data's own values stay, own observations go first.
+- --open-sources DIR (default ~/addons/_cache, "" for none; none with --json): EG Link's quest_prerequisites (CC BY
+  4.0, tools/open_world.py, D-201) check the "all of" pre-quests: confirmed or doubtful in the log, never added or
+  removed.
 - --questie DIR (default ~/addons/_cache/questiedb, "" for none; none with --json): QuestieDB's Forever data
   (GPL-3.0, tools/questie_data.py, D-157): its quest level and required level (D-198). The game goes first:
   a quest level the collector or the quest scan saw stays; QuestieDB fills the other quest levels and beats
@@ -57,6 +60,7 @@ import build_gear  # noqa: E402  (dungeon name keys, Lua strings)
 import build_scan  # noqa: E402  (the SavedVariables sandbox, the collector's field checks)
 import modules  # noqa: E402  (where each Data/* file stands, F-228)
 import questie_data  # noqa: E402  (QuestieDB's quest levels, D-157, D-198)
+import open_world  # noqa: E402  (EG Link's quest prerequisites, a check only, D-201)
 
 FACTS = os.path.join(HERE, 'forever_dungeons.json')
 OUT = modules.data_file('DungeonQuestData.lua')
@@ -1062,10 +1066,15 @@ def main(argv=None):
                          'addon\'s file, else none; "" none)')
     ap.add_argument('--questie', default=None, help=f'QuestieDB download for the quest levels (default '
                                                     f'{questie_data.QUESTIE_CACHE}, none with --json; "" none; D-198)')
+    ap.add_argument('--open-sources', default=None,
+                    help=f'the open community sources\' cache to check the pre-quests against EG Link (default '
+                         f'{open_world.CACHE}, none with --json; "" none; a log only, D-201)')
     ap.add_argument('--out', default=OUT)
     args = ap.parse_args(argv)
     if args.questie is None:
         args.questie = '' if args.json else questie_data.QUESTIE_CACHE
+    if args.open_sources is None:
+        args.open_sources = '' if args.json else open_world.CACHE
     if args.wago is None:
         import client_tables
         args.wago = client_tables.default_dir()
@@ -1148,6 +1157,13 @@ def main(argv=None):
                 if ch[k]:
                     log(f'  {k}' + (' (the game\'s level stays; game->QuestieDB)' if k == 'game kept' else '') + f': {ex(k)}')
         log(f'{sum(1 for q in data["quests"].values() if not q.get("level"))} of {len(data["quests"])} quests still without a level')
+    if args.open_sources and not args.empty:
+        # EG Link confirms or doubts the pre-quests ("all of"); it never adds one (D-201)
+        done = complete(copy.deepcopy(data))
+        pre_of = {qid: done['quests'][qid].get('preAll') for qid in kept(done) if done['quests'][qid].get('preAll')}
+        for line in open_world.prerequisite_lines(open_world.check_prerequisites(pre_of, args.open_sources),
+                                                  args.open_sources):
+            log(line)
     text = render(data, time.strftime('%Y-%m-%d'))
     old = None
     if os.path.exists(args.out):

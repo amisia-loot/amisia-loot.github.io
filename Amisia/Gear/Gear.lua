@@ -548,7 +548,7 @@ function Gear.ScanTooltip(tt, id, owner, again)
         local rec = Gear.Source(row[i])
         if rec and n < 3 then
             n = n + 1
-            tt:AddLine(Gear.SourceText(rec), 0.85, 0.85, 0.85, true)
+            tt:AddLine(Gear.SourceText(Gear.Priced(rec, id)), 0.85, 0.85, 0.85, true)
         end
     end
     tt:AddLine(L["Aus Amisias Scan: der Server beschreibt dieses Item nicht (mehr)."], 0.6, 0.6, 0.6, true)
@@ -725,6 +725,20 @@ function Gear.WorldEpicOk(rec, opts, row)
     return sourceOk(rec, opts, row, true)
 end
 
+-- A vendor record with what it asks for item id (GearData.lua VP: price, standing, other costs; D-201, F-268) as
+-- fields 8 to 10 of a copy; any other record, or a vendor without such data, as it is.
+function Gear.Priced(rec, id)
+    if not rec or (rec[1] ~= "V" and rec[1] ~= "P") or type(rec[7]) ~= "number" then return rec end
+    local d = data()
+    local vp = d and type(d.VP) == "table" and d.VP[id]
+    local p = type(vp) == "table" and vp[rec[7]]
+    if type(p) ~= "table" then return rec end
+    local out = {}
+    for i = 1, 7 do out[i] = rec[i] end
+    out[8], out[9], out[10] = p[1], p[2], p[3]
+    return out
+end
+
 -- Whether a class bit mask includes a class.
 function Gear.HasClassBit(mask, class)
     local b = CLASS_BIT[class]
@@ -740,7 +754,7 @@ function Gear.Sources(id, opts)
     if not row then return out end
     for i = Gear.FIRST_SOURCE, #row do
         local rec = Gear.Source(row[i])
-        if not opts or Gear.SourceOk(rec, opts, row) then out[#out + 1] = rec end
+        if not opts or Gear.SourceOk(rec, opts, row) then out[#out + 1] = Gear.Priced(rec, id) end
     end
     -- with the play style "Kaufbar" an item that does not bind on pickup is bought from other players;
     -- with "Jetzt holbar" an item whose reputation is not reached has no source
@@ -1957,6 +1971,57 @@ end
 
 local FACTION_TAG = { A = " |cff4a8fe0[A]|r", H = " |cffd04040[H]|r" }
 
+-- "5g 20s" of a price in copper with the client's coin letters (GOLD_AMOUNT_SYMBOL ...); nil for none.
+function Gear.MoneyText(copper)
+    copper = tonumber(copper)
+    if not copper or copper <= 0 then return nil end
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local out = {}
+    if g > 0 then out[#out + 1] = g .. (_G.GOLD_AMOUNT_SYMBOL or "g") end
+    if s > 0 then out[#out + 1] = s .. (_G.SILVER_AMOUNT_SYMBOL or "s") end
+    if c > 0 then out[#out + 1] = c .. (_G.COPPER_AMOUNT_SYMBOL or "c") end
+    return table.concat(out, " ")
+end
+
+-- The client's name of a currency ("c") or item ("i") a vendor asks for, else "#<id>".
+local function costName(kind, id)
+    local name
+    if kind == "c" then
+        local C = _G.C_CurrencyInfo
+        local ok, info = false, nil
+        if type(C) == "table" and type(C.GetCurrencyInfo) == "function" then ok, info = pcall(C.GetCurrencyInfo, id) end
+        name = ok and type(info) == "table" and ns.Plain(info.name) or nil
+    else
+        local I = _G.C_Item
+        if type(I) == "table" and type(I.GetItemNameByID) == "function" then
+            local ok, n = pcall(I.GetItemNameByID, id)
+            name = ok and ns.Plain(n) or nil
+        end
+    end
+    return type(name) == "string" and name ~= "" and name or ("#" .. id)
+end
+
+-- What a vendor record asks for the item (fields 8 to 10 of Gear.Priced, D-201, F-268): "5g 20s + 12 Tarnished
+-- Undermine Real, Honored" (price, the other costs, the standing it needs, 4 neutral .. 8 exalted); nil for none.
+function Gear.PriceText(rec)
+    if not rec or (rec[1] ~= "V" and rec[1] ~= "P") then return nil end
+    local cost = {}
+    cost[#cost + 1] = Gear.MoneyText(rec[8])
+    if type(rec[10]) == "string" then
+        for kind, id, n in rec[10]:gmatch("([ci])(%d+):(%d+)") do
+            cost[#cost + 1] = n .. " " .. costName(kind, tonumber(id))
+        end
+    end
+    local parts = {}
+    if #cost > 0 then parts[1] = table.concat(cost, " + ") end
+    local st = tonumber(rec[9])
+    if st and st >= 1 and st <= 8 then
+        local label = _G["FACTION_STANDING_LABEL" .. st]
+        parts[#parts + 1] = type(label) == "string" and label or tostring(st)
+    end
+    return #parts > 0 and table.concat(parts, ", ") or nil
+end
+
 -- One line describing a source; short drops the zone.
 function Gear.SourceText(rec, short)
     local k = rec[1]
@@ -1976,7 +2041,9 @@ function Gear.SourceText(rec, short)
     elseif k == "V" or k == "P" then
         local zone = not short and Gear.ZoneName(rec[3]) or nil
         local label = k == "P" and L["PvP-Händler"] or L["Händler"]
-        return ("%s: %s%s%s"):format(label, rec[2], zone and (", " .. zone) or "", FACTION_TAG[rec[4]] or "")
+        local price = Gear.PriceText(rec)
+        return ("%s: %s%s%s%s"):format(label, rec[2], zone and (", " .. zone) or "", FACTION_TAG[rec[4]] or "",
+            price and (" (" .. price .. ")") or "")
     elseif k == "R" then
         local zone = not short and Gear.ZoneName(rec[4]) or nil
         return L["Rar: %s%s%s"]:format(rec[2] or "?", (rec[3] or 0) > 0 and (" (%d)"):format(rec[3]) or "", zone and (", " .. zone) or "")

@@ -898,4 +898,11 @@ L["Fenster an Anlegern"] = "Window at docks"
 L["Ein kleines Fenster am Zeppelinturm oder Anleger zeigt je Ziel, wann das Schiff ankommt oder ablegt. Rechtsklick: Abfahrt von Hand melden oder ausblenden."] = "A small window at the zeppelin tower or dock shows per destination when the ship arrives or leaves. Right-click: report a departure by hand or hide it."
 L["Abfahrtszeiten in der Gilde teilen"] = "Share departure times in the guild"
 L["Eigene Messungen gehen an die Gilde; fehlt dir eine Zeit, fragt Amisia einmal die Gilde. Nur selbst Gemessenes wird gesendet."] = "Your own measurements go to the guild; when you lack a time, Amisia asks the guild once. Only what you measured yourself is sent."
+-- F-268 Teil C
+L["%s; ~ Runde berechnet"] = "%s; ~ round calculated"
+L["Runde aus der Gilde"] = "round from the guild"
+L["Runde berechnet (~)"] = "round calculated (~)"
+-- F-268 Teil A
+L["Von anderen Spielern in Forever gezählt, nicht von der Gilde."] = "Counted by other players in Forever, not by the guild."
+L["Classic-Daten: in Forever kann die Chance anders sein."] = "Classic data: the chance may differ in Forever."
 end)

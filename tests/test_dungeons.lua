@@ -295,3 +295,32 @@ NS.Dispatch("dungeon naechster")
 assert(STUB.messages[#STUB.messages]:find("Keine Dungeon-Daten.", 1, true))
 NS.DUNGEON_FACTS = facts
 assert(#NS.DungeonList() > 0)
+
+---------------------------------------------------------------------------
+-- F-268: the community's counts and Classic chances in the rate of a boss's item
+---------------------------------------------------------------------------
+do
+    local R = NS.Dungeons.Rate
+    local real = NS.DROP_CHANCES
+    NS.DROP_CHANCES = { OC = { [880001] = { k = 41, s = "f", it = { [9601] = 9 } } },
+                        OX = { [880001] = { [9602] = 12 }, [880002] = { [9601] = 30 } } }
+    -- a raid boss without guild kills: the community's count, with its kills and where it is from
+    local p, text, n, K, src = R({ npc = 880001 }, 9601, nil, true, false)
+    assert(n == 9 and K == 41 and src == "f" and p and p > 0.2 and p < 0.3, tostring(p))
+    assert(text == "Community: 9 von 41 Kills (22 %)", text)
+    -- the planner's prior (est): the community's count goes into the value and the text
+    p, text, n, K, src = R({ npc = 880001 }, 9601, 1 / 6, false, true)
+    assert(K == 41 and src == "f" and text == "Community: 9 von 41 Kills (22 %)", text)
+    -- no count: the Classic chance in a raid or for an estimate, grey "Classic: ~12 %", no kills
+    p, text, n, K, src = R({ npc = 880001 }, 9602, 1 / 6, false, true)
+    assert(p == 0.12 and text == "Classic: ~12 %" and n == 0 and K == 0 and src == "c", text)
+    p, text, _, _, src = R({ npc = 880002 }, 9601, nil, true, false)
+    assert(p == 0.3 and text == "Classic: ~30 %" and src == "c", text)
+    -- the source's own chance wins over Classic
+    p, text, _, _, src = R({ npc = 880001 }, 9602, 0.2, false, false)
+    assert(near(p, 0.2) and text == "Chance 20 %" and src ~= "c", text)
+    -- nothing at all: unknown as before
+    p, text = R({ npc = 880003 }, 9601, nil, true, false)
+    assert(p == nil and text == "Chance unbekannt")
+    NS.DROP_CHANCES = real
+end
