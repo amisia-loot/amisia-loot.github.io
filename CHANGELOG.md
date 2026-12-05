@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(guild): guild queue with battleground icons, narrower and tidier (F-227)
+
+    The guild queue window shows each battleground with the icon of its Mark of Honor, marks your own queue
+    with a gold edge and shows the estimate as a time ("0:12 / 5:30"). It is narrower, and the settings sit
+    behind a gear in the title bar instead of a link row at the bottom.
+
 ## [v2.127.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.127.0) (2026-12-05)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.126.0...v2.127.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

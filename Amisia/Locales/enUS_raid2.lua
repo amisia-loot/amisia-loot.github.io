@@ -1784,7 +1784,6 @@ L["Was die Klassen in den Gruppen mitbringen können: weiß mit Zahl da, gelb nu
 -- Raid/GuildQueue.lua
 L["Schlachtfeld %d"] = "Battleground %d"
 L["Aufgegangen"] = "Popped"
-L[" / ~%d min"] = " / ~%d min"
 L["Beigetreten"] = "Joined"
 L["Abgelehnt"] = "Declined"
 L["Niemand aus der Gilde wartet"] = "Nobody of the guild is waiting"

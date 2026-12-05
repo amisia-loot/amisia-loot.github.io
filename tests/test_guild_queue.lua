@@ -55,14 +55,23 @@ assert(qw({ sender = V }) == 0, "not at once")
 BUS.tick(1)
 local r = rows(V)
 assert(r[1].kind == "bar" and r[1].left == "Kriegshymnenschlucht" and r[1].mine, "the own bar")
-assert(r[1].right == "0:01 / ~6 min", tostring(r[1].right))
+assert(r[1].right == "0:01|cff8f86a3 / 5:30|r", tostring(r[1].right))
 assert(r[2].kind == "foot" and r[2].left == "Niemand aus der Gilde wartet", "nobody else yet")
+-- the bar's mark: its Mark of Honor's icon (Warsong Gulch: 20558), another battleground the PvP banner; the own bar's
+-- gold edge; the gear in the title bar instead of a link row (D-166, Nachtrag 2026-12-05)
+assert(C(V, [[STUB.items[20558] = { name = "Ehrenabzeichen der Kriegshymnenschlucht", icon = 133282 }
+    return NS.GuildQueue.Icon(2) == 133282 and NS.GuildQueue.Icon(99) == "Interface\\Icons\\INV_BannerPVP_02"]]),
+    "the marks")
+assert(C(V, [[NS.GuildQueue.Refresh()
+    local r = AmisiaGuildQueue.rows[1]
+    return r.icon:IsShown() and r.mine:IsShown() and AmisiaGuildQueue.settings:IsShown()
+        and select(2, AmisiaGuildQueue.settings:GetPoint(1)) == AmisiaGuildQueue.minBtn]]), "mark, own edge, gear")
 assert(C(V, "NS.GuildQueue.Title()") == "Gilden-Warteschlange (0)")
 BUS.tick(2)
 assert(qw({ sender = V, chan = "GUILD" }) == 1, "2 s after the change")
 assert(lastQW(V):match("^1QW\t1\t2:W:%d+$"), lastQW(V))
 BUS.tick(3)
-assert(rows(V)[1].right == "0:06 / ~6 min", "counts every second: " .. tostring(rows(V)[1].right))
+assert(rows(V)[1].right == "0:06|cff8f86a3 / 5:30|r", "counts every second: " .. tostring(rows(V)[1].right))
 for _, name in ipairs({ K, Li, A }) do
     local m = C(name, "NS.GuildQueue.Get('" .. V .. "')")
     assert(m and m.entries[2] and m.entries[2].s == "W", name .. " has Vulo waiting")

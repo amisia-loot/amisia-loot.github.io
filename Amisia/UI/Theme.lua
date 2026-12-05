@@ -633,13 +633,15 @@ T.RAIDNOTE = { W = 300, H = 220, EDGE_X = 220, MIN_W = 180, MIN_H = 90, MAX_W = 
 -- The window "Gilden-Warteschlange" (F-227, Raid/GuildQueue.lua, AmisiaGuildQueue): W wide, at first EDGE_X left of
 -- the screen's centre; the rows TOP under its top, PAD from the sides, BOTTOM over its lower edge; a battleground's
 -- bar BAR_H high on a ground of BAR_SHADE (white, its alpha), a guild member's row ROW_H high and INDENT in, the
--- footer FOOT_H; the right text RIGHT_W wide; at most ROWS rows. Folded only its title bar, FOLD_H high; the
--- client's "-" MIN square (MIN_OLD on a client without the template's minimize corner). D-166: the link
--- "Einstellungen" at the bottom right, LINK_GAP under the rows. Folded, the title FOLD_TEXT_X from the left, the "-"
--- and the x FOLD_PAD from the right edge, both centred in the bar's height.
-T.BGQUEUE = { W = 250, EDGE_X = -360, TOP = 30, PAD = 10, BOTTOM = 10, BAR_H = 18, BAR_SHADE = 0.08, ROW_H = 16,
-    INDENT = 12, FOOT_H = 18, RIGHT_W = 96, ROWS = 40, FOLD_H = 30, MIN = 24, MIN_OLD = 32, LINK_GAP = 4,
-    FOLD_TEXT_X = 10, FOLD_PAD = 4 }
+-- footer FOOT_H; the right text RIGHT_W wide; at most ROWS rows. A bar starts with the battleground's mark ICON
+-- square (the icon of its Mark of Honor), ICON_X from its left, the name ICON_GAP after it; the own bar's gold edge
+-- MINE_W wide at its left. Folded only its title bar, FOLD_H high; the client's "-" MIN square (MIN_OLD on a client
+-- without the template's minimize corner). D-166 (Nachtrag 2026-12-05): its settings behind the gear GEAR square in
+-- the title bar, GEAR_GAP left of the "-". Folded, the title FOLD_TEXT_X from the left, the "-" and the x FOLD_PAD
+-- from the right edge, both centred in the bar's height.
+T.BGQUEUE = { W = 232, EDGE_X = -360, TOP = 30, PAD = 8, BOTTOM = 8, BAR_H = 20, BAR_SHADE = 0.08, ROW_H = 16,
+    INDENT = 25, FOOT_H = 18, RIGHT_W = 82, ROWS = 40, FOLD_H = 30, MIN = 24, MIN_OLD = 32, ICON = 16, ICON_X = 3,
+    ICON_GAP = 6, MINE_W = 2, GEAR = 16, GEAR_GAP = 2, FOLD_TEXT_X = 10, FOLD_PAD = 4 }
 
 -- The window of an item that starts a quest (F-181, Gear/QuestStart.lua, AmisiaQuestStart): W wide; the
 -- item's name in the title; TOP under the window's top the item's icon ICON square in the middle, in

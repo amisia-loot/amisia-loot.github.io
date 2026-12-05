@@ -15,9 +15,10 @@
 -- The window "Gilden-Warteschlange" (AmisiaGuildQueue, tokens T.BGQUEUE): opens by itself while the own queue runs
 -- (bgqueue.window; bgqueue.onlyOthers: only while someone of the guild is in a queue too), closes when it ends or in
 -- a battleground; "/amisia warteschlange" opens it without an own queue too (view only). A bar per battleground
--- (the own first, then by members waiting, then by name) with the own wait ("4:12 / ~6 min"), under it the members
--- in their class colour (popped first, then the longest waiting, then by name). Folds to its title bar, movable,
--- its place in settings.bgQueueWindow; repainted every second while it shows.
+-- (the own first, then by members waiting, then by name) with the battleground's mark (the icon of its Mark of
+-- Honor) and the own wait ("4:12 / 6:00", the client's estimate grey), under it the members in their class colour
+-- (popped first, then the longest waiting, then by name). Folds to its title bar, movable, its place in
+-- settings.bgQueueWindow, its settings behind the gear in the title bar; repainted every second while it shows.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -118,6 +119,20 @@ function GQ.IdOf(name)
         id = byName[name:lower()]
     end
     return id
+end
+
+-- The battlegrounds' marks: the icon of each one's Mark of Honor (the client's own item), by battlegroundID;
+-- another battleground the client's PvP banner.
+local MARK_ITEM = { [1] = 20560, [2] = 20558, [3] = 20559 }   -- Alterac Valley, Warsong Gulch, Arathi Basin
+local MARK_OTHER = "Interface\\Icons\\INV_BannerPVP_02"
+function GQ.Icon(id)
+    local item = MARK_ITEM[id]
+    local api = rawget(_G, "C_Item")
+    local icon = item and type(api) == "table" and type(api.GetItemIconByID) == "function"
+        and select(2, pcall(api.GetItemIconByID, item)) or nil
+    icon = ns.Plain(icon)
+    if (type(icon) ~= "number" and type(icon) ~= "string") or icon == "" then return MARK_OTHER end
+    return icon
 end
 
 -- A battleground's name in this client's language ("Schlachtfeld 7" for a number it does not know).
@@ -496,7 +511,7 @@ function GQ.Rows()
             right = T.GREEN .. L["Aufgegangen"] .. "|r"
         elseif e then
             right = clock(e.wait)
-            if e.est > 0 then right = right .. L[" / ~%d min"]:format(math.max(1, math.ceil(e.est / 60))) end
+            if e.est > 0 then right = right .. T.GREY .. " / " .. clock(e.est) .. "|r" end
         end
         rows[#rows + 1] = { kind = "bar", id = b.id, left = b.name, right = right, mine = e ~= nil }
         table.sort(b.mates, function(x, y)
@@ -554,6 +569,16 @@ local function buildRow()
     local r = CreateFrame("Frame", nil, F)
     r:SetSize(S.W - 2 * S.PAD, S.ROW_H)
     r.ground = W.Flat(r, 1, 1, 1, S.BAR_SHADE)
+    -- the own bar's gold edge at its left
+    r.mine = r:CreateTexture(nil, "ARTWORK")
+    r.mine:SetColorTexture(W.GOLD[1], W.GOLD[2], W.GOLD[3], 1)
+    r.mine:SetPoint("TOPLEFT")
+    r.mine:SetPoint("BOTTOMLEFT")
+    r.mine:SetWidth(S.MINE_W)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(S.ICON, S.ICON)
+    r.icon:SetPoint("LEFT", r, "LEFT", S.ICON_X, 0)
+    r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     r.left = W.Text(r, T.FONT.text, S.W - 2 * S.PAD - S.RIGHT_W)
     r.right = W.Text(r, T.FONT.text, S.RIGHT_W)
     r.right:SetJustifyH("RIGHT")
@@ -566,11 +591,15 @@ local function fillRow(r, row)
     local bar, foot = row.kind == "bar", row.kind == "foot"
     r:SetHeight(bar and S.BAR_H or foot and S.FOOT_H or S.ROW_H)
     r.ground:SetShown(bar)
+    r.mine:SetShown(bar and row.mine == true)
+    r.icon:SetShown(bar)
+    if bar then r.icon:SetTexture(GQ.Icon(row.id)) end
     r.left:SetFontObject(bar and T.FONT.head or foot and T.FONT.hint or T.FONT.text)
     r.left:ClearAllPoints()
-    local indent = row.kind == "mate" and S.INDENT or 0
-    r.left:SetPoint("LEFT", r, "LEFT", indent + (bar and 4 or 0), 0)
-    r.left:SetWidth(S.W - 2 * S.PAD - S.RIGHT_W - indent - (bar and 4 or 0))
+    -- a bar's name after its mark, a member's under the name (the mark's room), the footer at the edge
+    local indent = bar and (S.ICON_X + S.ICON + S.ICON_GAP) or row.kind == "mate" and S.INDENT or 0
+    r.left:SetPoint("LEFT", r, "LEFT", indent, 0)
+    r.left:SetWidth(S.W - 2 * S.PAD - S.RIGHT_W - indent)
     r.left:SetText(row.left or "")
     r.right:SetFontObject(bar and T.FONT.body or T.FONT.text)
     r.right:SetText(row.right or "")
@@ -621,6 +650,8 @@ local function foldParts(on)
         setPoints(title, keep.title)
         setPoints(text, keep.text)
         if text.SetJustifyH then text:SetJustifyH(keep.justify) end
+        -- the title ends before the gear (the window is narrow; D-166 Nachtrag 2026-12-05)
+        if F.settings then text:SetPoint("RIGHT", F.settings, "LEFT", -S.GEAR_GAP, 0) end
     end
 end
 
@@ -678,7 +709,8 @@ local function refresh()
         r.right:SetText("")
     end
     local bottom = W.Column(F, items, 0, S.PAD, -S.TOP, { right = S.PAD })
-    F:SetHeight(S.TOP - bottom + S.LINK_GAP + T.CHIP_H + S.BOTTOM)
+    -- bottom is the offset under the last row from the window's top (it holds S.TOP already)
+    F:SetHeight(-bottom + S.BOTTOM)
 end
 GQ.Refresh = refresh
 
@@ -722,9 +754,17 @@ local function build()
         onDragStop = function(f) W.SaveWindowPlace(f, state()) end })
     F.rows = {}
     F.minBtn = buildMinButton()
-    -- the way to its switches (D-166): the section "Gilden-Warteschlange", under the rows
-    F.settings = W.SettingsLink(F, "bgqueue")
-    F.settings:SetPoint("BOTTOMRIGHT", -S.PAD, S.BOTTOM)
+    -- the way to its switches (D-166, Nachtrag 2026-12-05): the gear in the title bar left of the "-", the section
+    -- "Gilden-Warteschlange" (no link row under the rows: the window stays small)
+    F.settings = W.IconButton(F, S.GEAR, { atlas = "questlog-icon-setting" }, function()
+        if ns.ShowSettingsSection then ns.ShowSettingsSection("bgqueue") end
+    end, "*")
+    F.settings:SetPoint("RIGHT", F.minBtn, "LEFT", -S.GEAR_GAP, 0)
+    W.Tooltip(F.settings, L["Einstellungen"], function()
+        for _, sec in ipairs(ns.schema or {}) do
+            if sec.key == "bgqueue" then return L["Öffnet den Abschnitt \"%s\" der Einstellungen."]:format(sec.label) end
+        end
+    end)
     F:HookScript("OnHide", function()
         -- closed by the player (the x, Escape): it stays closed while these own queues run
         if not hiding then

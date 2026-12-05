@@ -4984,6 +4984,8 @@ Item-Anzeige, Oberfläche, dann das Sammeln; die Laufzeit-Verknüpfung unter "Al
 `tests/test_group_accept.lua`, `tests/test_search.lua`, `tools/tests/test_contracts.py` (Abschnitte in
 ARCHITECTURE.md).
 
+Nachtrag 2026-12-05 (Nutzer mit Bild: "Symbole adden, Fenster verbessern und etwas kleiner"): Das Fenster "Gilden-Warteschlange" (`AmisiaGuildQueue`) zeigt seinen Weg in die Einstellungen als Zahnrad (`questlog-icon-setting`, wie im Kopf des Hauptfensters, D-67) in der Titelleiste links vom "-", nicht als Zeile "Einstellungen" unter den Zeilen: das spart eine Zeile Höhe. Der Tooltip nennt den Abschnitt wie der Link. Andere schwebende Fenster behalten den Link.
+
 ## D-167 Jede Funktion für Spieler hat einen Klickweg; Befehle sind Abkürzungen
 
 **Datum:** 2026-11-24

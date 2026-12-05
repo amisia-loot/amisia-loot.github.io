@@ -639,6 +639,23 @@ function S.targetWindow(compact)
     return f
 end
 
+-- The window "Gilden-Warteschlange" (F-227): the own Arathi Basin and Warsong Gulch queues with the client's
+-- estimate, two guild members under them (one waiting, one whose queue popped).
+function S.guildQueue()
+    if not NS.GuildQueue then return end
+    STUB.instance = { name = "Orgrimmar", type = "none", id = 0 }
+    STUB.items[20558] = STUB.items[20558] or { name = "Ehrenabzeichen der Kriegshymnenschlucht", icon = 133282 }
+    STUB.items[20559] = STUB.items[20559] or { name = "Ehrenabzeichen des Arathibeckens", icon = 133283 }
+    STUB.queues[1] = { status = "queued", map = "Arathibecken", since = STUB.clock - 637, est = 1793000, expire = 0 }
+    STUB.queues[2] = { status = "queued", map = "Kriegshymnenschlucht", since = STUB.clock - 45, est = 688000, expire = 0 }
+    STUB.fire("UPDATE_BATTLEFIELD_STATUS")
+    STUB.fire("CHAT_MSG_ADDON", "Amisia", "1QW\t1\t3:W:412", "GUILD", "Fraktur")
+    STUB.fire("CHAT_MSG_ADDON", "Amisia", "1QW\t1\t2:P:0", "GUILD", "Chorf")
+    STUB.tick(1)
+    NS.GuildQueue.Refresh()
+    return _G.AmisiaGuildQueue
+end
+
 -- The window "Abfahrten" at Ratchet's dock (F-267): the ship to Booty Bay lies at the dock (green "legt ab"),
 -- measured 2 minutes ago.
 function S.transportWindow()
@@ -1354,6 +1371,12 @@ S.WINDOWS = {
     -- the target window with its compass (F-203), detailed and compact
     { key = "targetwin", view = "raider", open = function() return S.targetWindow() end },
     { key = "targetwin-compact", view = "raider", open = function() return S.targetWindow(true) end },
+    -- the guild queue with its battleground marks (F-227)
+    { key = "guildqueue", view = "raider", open = function()
+        local f = S.guildQueue()
+        STUB.queues[1], STUB.queues[2] = nil, nil
+        return f
+    end },
     -- the window at a dock with its departure times (F-267)
     { key = "transportwin", view = "raider", open = function() return S.transportWindow() end },
     -- the link to copy (F-176): the author's Discord
