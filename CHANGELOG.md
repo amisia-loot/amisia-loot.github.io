@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.127.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.127.2) (2026-12-05)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.127.1...v2.127.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(guild): guild queue gear visible, footer text not cut (F-227)
 
     The settings gear of the guild queue window now shows in its title bar (it lay under the frame's border),

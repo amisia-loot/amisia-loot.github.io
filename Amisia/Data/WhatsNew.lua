@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.127.1",
+version="2.127.2",
 versions={
+{"2.127.2",{
+{"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue gear visible, footer text not cut","all"},
+}},
 {"2.127.1",{
 {"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue with battleground icons, narrower and tidier","all"},
 }},
@@ -25,9 +28,6 @@ versions={
 }},
 {"2.125.0",{
 {"F-259","Raidbilder: eigenes Bild je Raid","Each raid gets its own picture in the raid list","dungeons"},
-}},
-{"2.124.0",{
-{"F-258","Berufs-Abklingzeiten: Dedicated Study und fehlende Materialien","Dedicated Study and missing materials on the profession cooldowns","forever"},
 }},
 },
 }
