@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.128.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.128.0) (2026-12-05)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.127.2...v2.128.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(data): vendor prices, currencies and standings from open community data (F-268)
 
     Gear sources now name what a vendor asks: gold, currencies such as the Tarnished Undermine Real, marks and

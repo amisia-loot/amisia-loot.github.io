@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.127.2",
+version="2.128.0",
 versions={
+{"2.128.0",{
+{"F-268","Offene Datenquellen: Dropchancen, Händlerpreise, Orte und Fahrpläne der Community","Vendor prices, currencies and standings from open community data","forever"},
+}},
 {"2.127.2",{
 {"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue gear visible, footer text not cut","all"},
 }},
@@ -25,9 +28,6 @@ versions={
 {"F-261","Beute-Liste: Loot in Raids, Dungeons oder überall aufzeichnen","New page Loot lists the items looted in raids, dungeons or everywhere","all"},
 {"F-263","Suchfeld auf der Seite Ausrüstung","Search all items from the gear page","gear"},
 {"F-262","Gilde abfragen: Rezepte der Gilde per Knopf, alle 30 Minuten","\"Ask guild\" button asks the guild for its recipes, every 30 minutes","forever"},
-}},
-{"2.125.0",{
-{"F-259","Raidbilder: eigenes Bild je Raid","Each raid gets its own picture in the raid list","dungeons"},
 }},
 },
 }
