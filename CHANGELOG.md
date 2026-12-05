@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.127.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.127.1) (2026-12-05)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.127.0...v2.127.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(guild): guild queue with battleground icons, narrower and tidier (F-227)
 
     The guild queue window shows each battleground with the icon of its Mark of Honor, marks your own queue

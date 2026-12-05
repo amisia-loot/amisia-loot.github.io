@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.127.0",
+version="2.127.1",
 versions={
+{"2.127.1",{
+{"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue with battleground icons, narrower and tidier","all"},
+}},
 {"2.127.0",{
 {"F-266","Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte","Access steps with quest givers, places, waypoint and world map","dungeons"},
 {"F-267","Abfahrtszeiten der Zeppeline und Schiffe","Departure times of the zeppelins and ships","dungeons"},
@@ -25,11 +28,6 @@ versions={
 }},
 {"2.124.0",{
 {"F-258","Berufs-Abklingzeiten: Dedicated Study und fehlende Materialien","Dedicated Study and missing materials on the profession cooldowns","forever"},
-}},
-{"2.123.1",{
-{"F-257","Ausrüstungsplaner für eine andere Klasse","Class crests over the gear planner's list instead of the slot symbols","gear"},
-{"F-252","Ausrüstung übersichtlicher: alle Plätze nach Platz, \"BiS\"","Class crests over the gear planner's list instead of the slot symbols","gear"},
-{"F-200","Einstellungen: Reiter in der Seitenleiste von A bis Z","The settings' tabs stand A to Z by name","all"},
 }},
 },
 }
