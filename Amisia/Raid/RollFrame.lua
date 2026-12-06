@@ -65,8 +65,8 @@ function ns.LootWindowCount(id)
     local slots = GetNumLootItems and tonumber(GetNumLootItems()) or 0
     if slots == 0 and not lootOpen then return id and 0 or nil end
     local threshold = 0
-    if not id and type(GetLootThreshold) == "function" then
-        local ok, v = pcall(GetLootThreshold)
+    if not id and type(_G.GetLootThreshold) == "function" then
+        local ok, v = pcall(_G.GetLootThreshold)
         v = ok and ns.Plain(v) or nil
         if type(v) == "number" then threshold = v end
     end

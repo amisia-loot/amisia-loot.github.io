@@ -481,7 +481,7 @@ function Fb.MetaText(meta)
     if c.inst then
         local d
         if c.diff > 0 then
-            local ok, dn = pcall(function() return _G.GetDifficultyInfo and ns.Plain(GetDifficultyInfo(c.diff)) end)
+            local ok, dn = pcall(function() return _G.GetDifficultyInfo and ns.Plain(_G.GetDifficultyInfo(c.diff)) end)
             d = ok and type(dn) == "string" and dn ~= "" and dn or L["Schwierigkeit %d"]:format(c.diff)
         end
         parts[#parts + 1] = d and ("%s (%s)"):format(c.inst, d) or c.inst

@@ -1978,6 +1978,13 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du in der Ansicht Klassen "Nach Spezialisierung" einschaltest, dann steht jede Klasse je Spezialisierung in einer eigenen Zeile (z. B. "1. Jäger · Treffsicherheit") und unten "… Spezialisierungen bekannt".
 
 ## Addon: Ausrüstung und Welt
+### F-277 Ausrüstung eines Gildenmitglieds im Ausrüstungsplaner ansehen
+- Version: -
+- Status: geplant
+- Braucht: Gilde
+- Prüfung: Wenn du in Gilde > Mitglieder auf einen Online-Spieler mit Amisia klickst und "Ausrüstung ansehen" wählst, dann zeigt der Ausrüstungsplaner sein Modell mit seinen Teilen, Name, Stufe, Spec und "Stand: jetzt".
+- Notiz: Spec `docs/specs/2026-12-06-ausruestung-von-mitgliedern.md`.
+
 
 ### F-263 Suchfeld auf der Seite Ausrüstung
 - Version: 2.126.0
