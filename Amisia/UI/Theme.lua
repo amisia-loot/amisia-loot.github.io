@@ -506,7 +506,8 @@ T.DPICK = {
 -- (T.DTABLE's DAY_*), grey OPT for "OPTIONAL"; "Erledigt" in HAVE, "Nächster Schritt" in NEXT)
 T.DPART = {
     RUN = { W = 124, H = 14, TEXT_W = 40, BAR_W = 80, BAR_H = 6 },
-    MAP = { BAR_H = 22, ARROW = 18, LABEL_W = 260, GAP = 4, ZOOM_MAX = 6, WHEEL = 1.25, PIN = 16, HINT_W = 220 },
+    MAP = { BAR_H = 22, ARROW = 18, LABEL_W = 260, GAP = 4, ZOOM_MAX = 6, WHEEL = 1.25, PIN = 16, HINT_W = 220,
+        SPOT = 18 },   -- SPOT: a boss spot or the entrance on a tile map (F-270)
     ACCESS = { ROW_H = 46, ICON = 32, STEP_ICON = 16, TEXT_X = 40, STEP_X = 26, BTN = 20, BTN_GAP = 4, BADGE_H = 15,
         BADGE_PAD = 5, LINE_Y = { -4, -18, -31 }, HAVE = { 0.31, 0.82, 0.42 }, MISS = { 1, 0.4, 0.4 }, NEXT = { 1, 0.82, 0 },
         MISS_BG = { 0.30, 0.06, 0.06, 0.95 }, MISS_EDGE = { 1, 0.4, 0.4, 0.8 }, OPT_BG = { 0.15, 0.15, 0.15, 0.95 },
@@ -673,6 +674,7 @@ T.DBOSS = {
     PLATE_W = 26, PLATE_H = 14, PLATE_Y = 2, PLATE_BG = { 0.05, 0.04, 0.03, 0.92 }, HEAD_LINE_A = 0.7,
     LOOT_H = 40, ICON = 32, ICON_X = 4, LOOT_TEXT_X = 44, LOOT_NAME_Y = -5, LOOT_SUB_Y = -22,
     RATE_W = 40, GAIN_W = 32, STAR = 16, END = 6,
+    OWN_Y = -8,                -- "Nur für dich" at the head's top right (F-269)
     SIGN = 14, SIGN_X = 8, GROUP_X = 28, GROUP_BG = { 0.16, 0.1, 0.04, 0.85 },
     ZOOM = 0.9,                -- the model's portrait zoom (head and shoulders; only a client without pictures)
     FACE_INSET = 2,            -- the round picture inside the ring (D-193)

@@ -1043,8 +1043,8 @@ def test_the_community_drop_chances_go_lazy_into_the_weights_file(tmp_path, wago
     asked = {}
     cache = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'open_drops')
 
-    def drops(npcs, items):
-        asked['npcs'], asked['items'] = set(npcs), set(items)
+    def drops(npcs, items, whole=None):
+        asked['npcs'], asked['items'], asked['whole'] = set(npcs), set(items), set(whole or ())
         # the fixture's NPCs and items stand in for the facts' (the fixture cache knows other ids)
         return open_drops.load(cache, npcs={100, 200, 400}, items={501, 502, 601, 902})
     out_w = tmp_path / 'GearWeights.lua'
@@ -1054,6 +1054,7 @@ def test_the_community_drop_chances_go_lazy_into_the_weights_file(tmp_path, wago
                        built='2026-10-06', open_drops=drops)
     assert 261306 in asked['npcs'] and 3653 in asked['npcs'], 'the bosses of the facts'
     assert 1001 in asked['items'], "the planner's items"
+    assert 261306 in asked['whole'] and asked['whole'] <= asked['npcs'], "a dungeon's bosses keep their whole loot (F-269)"
     assert report['open_drops']['npcs'] == 2
     text = out_w.read_text(encoding='utf-8')
     head = text.split('local _, ns = ...', 1)[0]

@@ -90,6 +90,25 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 3, DECISIONS D-186. Der Kopf des Modells mit Name, Stufe und der Spezialisierung als Auswahl, die Plätze mit Qualitätsrand und das "+" neben einem Platz ohne Verzauberung gab es schon (F-149, D-80); neu sind die Liste aller Plätze und "BiS". Gemerkt in `settings.bis.slotFilter`.
 - Notiz: Die Reihe mit einem Symbol je Platz über der Liste (2.122.0) ist seit D-190 weg; dort stehen die Klassen-Wappen (F-257), "Alle Plätze" am rechten Ende.
 
+### F-270 Dungeonkarten ohne Besuch: Kacheln des Spiels, Bosse und Eingang
+- Version: 2.129.0
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids die Todesminen öffnest und "Karte" wählst, ohne je drin gewesen zu sein, dann steht dort eine Karte der Instanz statt "Amisia kennt die Karte dieser Instanz noch nicht", ohne verdrehte, gespiegelte oder versetzte Kacheln.
+- Prüfung: Wenn du mit der Maus auf einen Totenkopf der Karte gehst, dann nennt der Tooltip den Boss und "Ort nach Classic-Daten, in Forever kann er abweichen."; der grüne Dungeon-Punkt heißt "Eingang".
+- Prüfung: Wenn du das Scharlachrote Kloster: Bibliothek öffnest und "Karte" wählst, dann öffnet sie auf der Ebene der Bibliothek, und die Pfeile wechseln durch "Ebene n von 7".
+- Prüfung: Wenn du in einem Lauf einen Boss getötet hast, dann ist sein Totenkopf auf der Karte grau.
+- Prüfung: Wenn du Burg Schattenfang oder einen Forever-Dungeon ohne Kacheln öffnest, dann steht dort wie bisher der Hinweis, und Mausrad und Ziehen tun nichts.
+- Notiz: Spec `docs/specs/2026-12-06-dungeonkarten-kacheln.md`, DECISIONS D-202. Kacheln und Orte aus den ForeverDB-Daten (D-201), die Bossorte sind Classic-Daten (CMaNGOS). 19 Instanzen mit Karte; ohne: sfk, rfk, zf, dalaran, excavation, drowned, blackmaw, hyjal, alcaz, shaper, kroldok, barrow.
+
+### F-269 Ganze Beute der Bosse, echte Namen und Porträts
+- Version: 2.129.0
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids einen Boss wählst, dann steht rechts seine ganze Beute (auch Stoff, graue Items, Ausrüstung anderer Klassen) mit Chance, deine Upgrades zuerst.
+- Prüfung: Wenn du rechts oben "Nur für dich" anhakst, dann stehen nur noch deine Upgrades und Wünsche dort, und ohne sie "Von diesem Boss kennt Amisia keine Beute für dich.".
+- Prüfung: Wenn du in Ragefire Chasm die Mobs ansiehst (Übersicht und Quests > Laufplan), dann steht nirgends "NPC 11323", sondern der Name (z. B. Searingblade-Vollstrecker) mit seinem Porträt.
+- Prüfung: Wenn du im Ausrüstungsplaner die Quelle eines Dungeon-Items ansiehst, dann nennt sie den Boss auf Deutsch, wo dein NPC-Scan ihn kennt.
+- Notiz: DECISIONS D-203. Dropchancen der Dungeon-NPCs ganz (352 NPCs, 4019 Items); D-Quellen mit NPC-Nummer; Namen aus QuestieDB und dem NPC-Scan.
+
 ### F-268 Offene Datenquellen: Dropchancen, Händlerpreise, Orte und Fahrpläne der Community
 - Version: 2.128.0
 - Status: gebaut

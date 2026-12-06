@@ -304,6 +304,8 @@ def data_steps(sv=None, wago=WAGO, refresh_att=False):
         # the permanent enchantments of the enchant suggestions (F-128)
         ('enchants', 'build_enchants.py', ['--wago', wago], ENCHANT_TABLES, 'skip'),
         ('dungeon art', 'build_dungeonart.py', ['--wago', wago], ['Map', 'LoadingScreens'], []),
+        # the tile maps of the dungeons without the client's uiMap art (F-270, D-202): ForeverDB's cache, after the facts
+        ('dungeon maps', 'build_dungeonmaps.py', [], None, None),
         # the guild's boss kills (F-187, D-119): the SavedVariables into tools/drop_obs.json and the site's
         # data/drops-forever.js (BUILD_ID raised when it changes); before the BiS build, which reads the archive
         ('site drops', 'build_site_drops.py', sv_args, None, None),

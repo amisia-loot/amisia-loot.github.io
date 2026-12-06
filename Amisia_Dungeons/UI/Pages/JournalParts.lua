@@ -1,7 +1,8 @@
 -- The journal's detail parts (F-146, D-72) for the pages Dungeons and Raids: the tabs under the
 -- image (Übersicht, Karte, Quests, Wunschliste, Zugang, Zeiten, Notiz), the run in the bosses' header line (kills
 -- "n/m" with a bar, "Lauf zurücksetzen"), a boss's kill mark and menu, the instance map (the client's
--- map art of the instance's floors, zoom and drag, the player's arrow inside) and the keys (each key
+-- map art of the instance's floors, zoom and drag, the player's arrow inside; without that art the tile map of
+-- Data/DungeonMaps.lua with the bosses' spots and the entrance, F-270) and the keys (each key
 -- with its state and the steps that lead to it: quest givers and places, Wegpunkt and Weltkarte; F-266). The
 -- run comes from Gear/Runs.lua, the floors and the keys from the facts (DungeonData.lua: maps, keys), the
 -- steps' texts from Gear/AccessText.lua.
@@ -168,8 +169,16 @@ local MTEXT = {
     floor = L["Ebene %d von %d"],
     hint = L["Mausrad: zoomen · Ziehen: verschieben"],
     prev = L["Ebene darüber"], next = L["Ebene darunter"],
+    entrance = L["Eingang"],
+    spot = L["Ort nach Classic-Daten, in Forever kann er abweichen."],
+    killed = L["In diesem Lauf getötet"],
+    boss = L["Boss"],
 }
 local MAP_ARROW = "Interface\\Minimap\\MinimapArrow"
+-- the boss spots: the client's skull, as the run planner's boss track; the entrance: the map legend's dungeon mark
+local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
+local ENTRANCE_ATLAS = "Dungeon"
+local ENTRANCE_FILE = D.ACCESS.MAP
 
 -- The art of a floor (uiMapID): { w, h, tileW, tileH, files }, or nil when the client has none.
 local function floorArt(uiMap)
@@ -184,6 +193,80 @@ local function floorArt(uiMap)
     local tw, th = tonumber(info.tileWidth), tonumber(info.tileHeight)
     if not (w and h and tw and th) or w <= 0 or h <= 0 or tw <= 0 or th <= 0 then return nil end
     return { w = w, h = h, tileW = tw, tileH = th, files = files }
+end
+
+-- The tile map (F-270, D-202). ForeverDB's legend gives each tile q "quarter turns": where the texture's top edge
+-- points on the map, 0 right (as stored), 1 down, 2 left, 3 up, that is q quarter turns clockwise. The corners of the
+-- tile on screen show the texture's point turned back: one turn takes the screen corner (sx, sy) to the texture's
+-- (sy, 1 - sx), so with q = 1 the texture's top-left corner lands top right and its top edge runs down the right side.
+-- Always a turn, never a mirror (tests/test_dungeon_tile_map.lua checks it). As SetTexCoord's eight numbers: ULx,
+-- ULy, LLx, LLy, URx, URy, LRx, LRy, for the part (u0..u1, v0..v1 of the tile on screen) that is drawn.
+local function turnCoords(q, u0, u1, v0, v1)
+    local c = {}
+    for i, s in ipairs({ { u0, v0 }, { u0, v1 }, { u1, v0 }, { u1, v1 } }) do
+        local u, v = s[1], s[2]
+        for _ = 1, q % 4 do u, v = v, 1 - u end
+        c[2 * i - 1], c[2 * i] = u, v
+    end
+    return c
+end
+local TURN = { [0] = turnCoords(0, 0, 1, 0, 1), turnCoords(1, 0, 1, 0, 1), turnCoords(2, 0, 1, 0, 1), turnCoords(3, 0, 1, 0, 1) }
+P.TURN = TURN
+
+-- A tile cut to its floor (fw x fh pixels): { fdid, x, y, w, h, coords } of the part inside, nil when none is. Some
+-- tiles reach far past the floor (the Deadmines' land above); cut here, they never draw outside the map.
+local function cutTile(fd, x, y, w, h, q, fw, fh)
+    local x0, y0 = math.max(x, 0), math.max(y, 0)
+    local x1, y1 = math.min(x + w, fw), math.min(y + h, fh)
+    if x1 <= x0 or y1 <= y0 then return nil end
+    return { fd, x0, y0, x1 - x0, y1 - y0, turnCoords(q, (x0 - x) / w, (x1 - x) / w, (y0 - y) / h, (y1 - y) / h) }
+end
+P.CutTile = cutTile
+
+-- The tile map of a dungeon or raid key from Data/DungeonMaps.lua (lazy, ns.Data): { inst, floors = { { name, w, h,
+-- tiles = { { fdid, x, y, w, h, texture coords } } } } (cut to the floor), spots = { { floor, x, y, key, n } }, ent = { floor, x, y } }, or nil.
+-- One instance may hold several keys (the wings of the Scarlet Monastery): they share it.
+local tileCache = {}
+function P.TileMap(dkey)
+    local f = dkey and ns.Runs.Fact(dkey)
+    local inst = f and tonumber(f.inst)
+    if not inst or not ns.HasData("DUNGEON_MAPS") then return nil end
+    local all = ns.Data("DUNGEON_MAPS")
+    if tileCache.src ~= all then tileCache = { src = all } end
+    local m = tileCache[inst]
+    if m ~= nil then return m or nil end
+    local r = type(all) == "table" and all[inst] or nil
+    if type(r) ~= "table" or type(r.f) ~= "table" or #r.f == 0 then
+        tileCache[inst] = false
+        return nil
+    end
+    m = { inst = inst, floors = {}, spots = {} }
+    for i, fl in ipairs(r.f) do
+        local fw, fh = math.max(1, tonumber(fl[2]) or 1), math.max(1, tonumber(fl[3]) or 1)
+        local tiles = {}
+        for fd, x, y, w, h, q in tostring(fl[4] or ""):gmatch("(%d+):(%-?%d+):(%-?%d+):(%d+):(%d+):(%d)") do
+            w, h = tonumber(w), tonumber(h)
+            if w > 0 and h > 0 then
+                tiles[#tiles + 1] = cutTile(tonumber(fd), tonumber(x), tonumber(y), w, h, tonumber(q), fw, fh)
+            end
+        end
+        m.floors[i] = { name = type(fl[1]) == "string" and fl[1] or "", w = fw, h = fh, tiles = tiles }
+    end
+    for _, b in ipairs(type(r.b) == "table" and r.b or {}) do
+        if m.floors[b[1]] then m.spots[#m.spots + 1] = { floor = b[1], x = b[2], y = b[3], key = b[4], n = b[5] } end
+    end
+    if type(r.e) == "table" and m.floors[r.e[1]] then m.ent = { floor = r.e[1], x = r.e[2], y = r.e[3] } end
+    tileCache[inst] = m
+    return m
+end
+
+-- The floor a key's map opens on: the one of its first boss (a wing of a shared instance), else the first.
+local function startFloor(tm, dkey)
+    local best
+    for _, s in ipairs(tm.spots) do
+        if s.key == dkey and (not best or s.n < best.n) then best = s end
+    end
+    return best and best.floor or 1
 end
 
 -- The room the map has (its clip's size; before the first layout the page's).
@@ -211,19 +294,94 @@ local function layoutMap(v)
     v.canvas:ClearAllPoints()
     v.canvas:SetPoint("TOPLEFT", v.clip, "TOPLEFT", v.ox, -v.oy)
     v.canvas:SetSize(mw, mh)
-    local cols = math.ceil(art.w / art.tileW)
-    for i, t in ipairs(v.tiles) do
-        if i <= #art.files then
-            local c, r = (i - 1) % cols, math.floor((i - 1) / cols)
-            t:ClearAllPoints()
-            t:SetPoint("TOPLEFT", v.canvas, "TOPLEFT", c * art.tileW * s, -r * art.tileH * s)
-            t:SetSize(art.tileW * s, art.tileH * s)
+    if art.list then
+        -- the tile map: each tile at its place and size in floor pixels (cut to the floor)
+        for i, t in ipairs(v.tiles) do
+            local d = art.list[i]
+            if d then
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", v.canvas, "TOPLEFT", d[2] * s, -d[3] * s)
+                t:SetSize(math.max(1, d[4] * s), math.max(1, d[5] * s))
+            end
+        end
+    else
+        local cols = math.ceil(art.w / art.tileW)
+        for i, t in ipairs(v.tiles) do
+            if i <= #art.files then
+                local c, r = (i - 1) % cols, math.floor((i - 1) / cols)
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", v.canvas, "TOPLEFT", c * art.tileW * s, -r * art.tileH * s)
+                t:SetSize(art.tileW * s, art.tileH * s)
+            end
         end
     end
     v.scale = s
     if v.pin.x then
         v.pin:ClearAllPoints()
         v.pin:SetPoint("CENTER", v.canvas, "TOPLEFT", v.pin.x * mw, -v.pin.y * mh)
+    end
+    -- the boss spots and the entrance (percent of the floor)
+    for _, p in ipairs(v.spots) do
+        if p:IsShown() and p.x then
+            p:ClearAllPoints()
+            p:SetPoint("CENTER", v.canvas, "TOPLEFT", p.x / 100 * mw, -p.y / 100 * mh)
+        end
+    end
+end
+
+-- The spot pin i of the map view (a boss or the entrance), made on first use.
+local function spotPin(v, i)
+    local p = v.spots[i]
+    if p then return p end
+    local M = D.MAP
+    p = CreateFrame("Frame", nil, v.canvas)
+    p:SetSize(M.SPOT, M.SPOT)
+    p:SetFrameLevel(v.canvas:GetFrameLevel() + 2)
+    p.icon = p:CreateTexture(nil, "OVERLAY")
+    p.icon:SetAllPoints()
+    p:EnableMouse(true)
+    v.spots[i] = p
+    return p
+end
+
+-- The boss spots of floor fi of the tile map tm and its entrance, for key dkey (the bosses of a sibling wing say
+-- whose they are).
+local function fillSpots(v, tm, fi, dkey)
+    local n = 0
+    for _, s in ipairs(tm and tm.spots or {}) do
+        if s.floor == fi then
+            n = n + 1
+            local p = spotPin(v, n)
+            local fact = s.key and ns.Runs.Fact(s.key)
+            local name = fact and type(fact.order) == "table" and fact.order[s.n] or MTEXT.boss
+            local killed = fact and P.BossKilled(s.key, name, s.n) or false
+            p.icon:SetTexture(SKULL)
+            p.icon:SetDesaturated(killed)
+            p.icon:SetAlpha(killed and T.DBOSS.DIM_ALPHA or 1)
+            p.x, p.y, p.kind, p.title = s.x, s.y, "boss", name
+            local lines = {}
+            if fact and s.key ~= dkey and ns.Dungeons and ns.Dungeons.Name then lines[#lines + 1] = ns.Dungeons.Name(fact) end
+            if killed then lines[#lines + 1] = MTEXT.killed end
+            lines[#lines + 1] = MTEXT.spot
+            p.tip = table.concat(lines, "\n")
+            W.Tooltip(p, p.title, p.tip)
+            p:Show()
+        end
+    end
+    local e = tm and tm.ent
+    if e and e.floor == fi then
+        n = n + 1
+        local p = spotPin(v, n)
+        if W.HasAtlas(ENTRANCE_ATLAS) then p.icon:SetAtlas(ENTRANCE_ATLAS) else p.icon:SetTexture(ENTRANCE_FILE) end
+        p.icon:SetDesaturated(false)
+        p.icon:SetAlpha(1)
+        p.x, p.y, p.kind, p.title, p.tip = e.x, e.y, "entrance", MTEXT.entrance, MTEXT.spot
+        W.Tooltip(p, p.title, p.tip)
+        p:Show()
+    end
+    for i = n + 1, #v.spots do
+        v.spots[i].x = nil
+        v.spots[i]:Hide()
     end
 end
 
@@ -257,6 +415,7 @@ function P.BuildMap(B, top)
     -- the last column and row of tiles reach past the map's edge
     if v.canvas.SetClipsChildren then v.canvas:SetClipsChildren(true) end
     v.tiles = {}
+    v.spots = {}
     v.pin = v.canvas:CreateTexture(nil, "OVERLAY")
     v.pin:SetTexture(MAP_ARROW)
     v.pin:SetSize(M.PIN, M.PIN)
@@ -312,40 +471,66 @@ function P.Floors(dkey)
     return f and ns.Runs.Floors(f.inst) or {}
 end
 
--- Fills the map view with e's floor v.floor (another instance starts on its first floor, zoomed out).
+-- Whether the client has the art of any of these floors (uiMap ids).
+local function anyArt(floors)
+    for _, id in ipairs(floors) do
+        if floorArt(id) then return true end
+    end
+    return false
+end
+
+-- Fills the map view with e's floor v.floor (another instance starts on its first floor, zoomed out; a tile map on
+-- the floor of the key's first boss). The client's own art of the floors wins; without it the tile map of
+-- Data/DungeonMaps.lua (F-270, D-202); without both the texts "no map" or "not known yet".
 function P.FillMap(B, e)
     local v = B.mapView
     local key = e and e.key
-    if v.key ~= key then v.key, v.floor, v.zoom, v.ox, v.oy = key, 1, 1, 0, 0 end
     local floors = P.Floors(key)
-    v.floor = math.max(1, math.min(#floors, v.floor))
-    local uiMap = floors[v.floor]
-    if v.uiMap ~= uiMap then v.zoom, v.ox, v.oy = 1, 0, 0 end
-    v.uiMap = uiMap
-    local art = uiMap and floorArt(uiMap) or nil
-    v.art = art
+    local tm = not anyArt(floors) and P.TileMap(key) or nil
+    if v.key ~= key then v.key, v.floor, v.zoom, v.ox, v.oy = key, tm and startFloor(tm, key) or 1, 1, 0, 0 end
+    local count = tm and #tm.floors or #floors
+    v.floor = math.max(1, math.min(count, v.floor))
+    v.tileMap = tm
+    local uiMap = not tm and floors[v.floor] or nil
+    local place = tm and ("tiles:" .. tm.inst .. ":" .. v.floor) or uiMap
+    if v.place ~= place then v.zoom, v.ox, v.oy = 1, 0, 0 end
+    v.place, v.uiMap = place, uiMap
+    local art
     local name = ""
-    if uiMap and C_Map and C_Map.GetMapInfo then
-        local ok, info = pcall(C_Map.GetMapInfo, uiMap)
-        name = ok and type(info) == "table" and ns.Plain(info.name) or ""
+    if tm then
+        local fl = tm.floors[v.floor]
+        art = #fl.tiles > 0 and { w = fl.w, h = fl.h, list = fl.tiles } or nil
+        name = fl.name
+    else
+        art = uiMap and floorArt(uiMap) or nil
+        if uiMap and C_Map and C_Map.GetMapInfo then
+            local ok, info = pcall(C_Map.GetMapInfo, uiMap)
+            name = ok and type(info) == "table" and ns.Plain(info.name) or ""
+        end
     end
-    v.label:SetText(#floors > 1 and ("%s  " .. GREY .. MTEXT.floor .. "|r"):format(name or "", v.floor, #floors) or (name or ""))
-    v.prev:SetShown(#floors > 1)
-    v.next:SetShown(#floors > 1)
+    v.art = art
+    v.label:SetText(count > 1 and ("%s  " .. GREY .. MTEXT.floor .. "|r"):format(name or "", v.floor, count) or (name or ""))
+    v.prev:SetShown(count > 1)
+    v.next:SetShown(count > 1)
     v.prev:SetEnabled(v.floor > 1)
-    v.next:SetEnabled(v.floor < #floors)
-    v.none:SetText(#floors == 0 and MTEXT.unknown or MTEXT.none)
+    v.next:SetEnabled(v.floor < count)
+    v.none:SetText(count == 0 and MTEXT.unknown or MTEXT.none)
     v.none:SetShown(art == nil)
     v.hint:SetShown(art ~= nil)
-    for i = #v.tiles + 1, art and #art.files or 0 do v.tiles[i] = v.canvas:CreateTexture(nil, "ARTWORK") end
+    local files = art and (art.list or art.files) or {}
+    for i = #v.tiles + 1, #files do v.tiles[i] = v.canvas:CreateTexture(nil, "ARTWORK") end
     for i, t in ipairs(v.tiles) do
-        if art and art.files[i] then
-            t:SetTexture(art.files[i])
+        local f = files[i]
+        if f then
+            local c = art.list and f[6] or TURN[0]
+            t:SetTexture(art.list and f[1] or f)
+            t:SetTexCoord(c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8])
             t:Show()
         else
             t:Hide()
         end
     end
+    fillSpots(v, art and tm or nil, v.floor, key)
     -- the player on this floor (inside the instance; the client may keep the place to itself)
     v.pin.x, v.pin.y = nil, nil
     if art and uiMap and C_Map and C_Map.GetPlayerMapPosition then

@@ -846,6 +846,25 @@ function ns.DropCommunity(npc, item)
     return math.min(n, K), K, type(e.s) == "string" and e.s or nil
 end
 
+-- Every item known to drop from npc (F-269, the boss view's whole loot): the guild's base stock and own
+-- records, the community's counts and the Classic chances; { [item] = true }, empty when none is known.
+function ns.DropItems(npc)
+    npc = tonumber(npc)
+    local out = {}
+    if not npc then return out end
+    local B = ns.BIS
+    local base = type(B) == "table" and type(B.O) == "table" and type(B.O[npc]) == "table" and B.O[npc] or nil
+    if base and type(base.it) == "table" then for id in pairs(base.it) do out[id] = true end end
+    local own = ownSums(type(B) == "table" and tonumber(B.OT) or -1)[npc]
+    if own then for id in pairs(own.it) do out[id] = true end end
+    local D = openDrops()
+    local e = D and type(D.OC) == "table" and D.OC[npc]
+    if type(e) == "table" and type(e.it) == "table" then for id in pairs(e.it) do out[id] = true end end
+    local row = D and type(D.OX) == "table" and D.OX[npc]
+    if type(row) == "table" then for id in pairs(row) do out[id] = true end end
+    return out
+end
+
 -- The Classic chance (0-1) of item at npc, or nil: a fallback only, never a Forever rate.
 function ns.DropClassic(npc, item)
     npc, item = tonumber(npc), tonumber(item)

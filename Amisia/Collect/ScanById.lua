@@ -431,6 +431,13 @@ function ns.ScannedNpcName(npc)
     return type(t) == "string" and t ~= "" and t or nil
 end
 
+-- The name to show for an NPC of our data (F-269): the client's own in the player's language (the NPC
+-- scan), else the data's name; a data name "NPC 123" stands for NPC 123.
+function ns.NpcName(name, npc)
+    if type(npc) ~= "number" and type(name) == "string" then npc = tonumber(name:match("^NPC (%d+)$")) end
+    return npc and ns.ScannedNpcName(npc) or name
+end
+
 -- The rank ("Elite", "Boss"; the client's word) and kind ("Humanoid") of a boss or rare the NPC scan
 -- read (F-250, the boss view's head): the shipped data's (SCAN_NAMES R, "rank/kind"), else the own scan's
 -- line not yet trimmed; each nil where the tooltip had none.

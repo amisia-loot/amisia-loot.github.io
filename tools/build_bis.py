@@ -37,7 +37,7 @@ Runs on the N100; needs no WoW install. Inputs:
   - the open community sources in the cache of `build.py sources` (tools/open_drops.py, F-268 part A, D-201; never
     the network, `--no-open-sources` leaves them out): per boss, rare or other NPC of the dungeon facts and of the base
     stock the drop counts of the one community source with the most kills (OC) and ForeverDB's Classic chances (OX),
-    cut to the planner's items, written as ns.DROP_CHANCES into GearWeights.lua (lazy, before ns.GEAR_WEIGHTS).
+    cut to the planner's items (a dungeon NPC keeps its whole loot, F-269), written as ns.DROP_CHANCES into GearWeights.lua (lazy, before ns.GEAR_WEIGHTS).
 
 Outputs: Amisia/Data/GearWeights.lua (ns.GEAR_WEIGHTS, ns.DROP_CHANCES) and Amisia/Data/BisData.lua (ns.BIS).
 The scoring formula exists twice, here (score) and in Gear.lua (Gear.Score); tools/tests/
@@ -2283,7 +2283,7 @@ def drop_header(drops):
     marks = ', '.join(f'{m} {open_drops.LEGEND[m]}' for m in open_drops.ORDER if m in used)
     out = [
         '-- DROP_CHANCES (F-268): drop counts other players recorded in WoW Forever, for the NPCs of the dungeon facts and',
-        "-- the drop stock, cut to the planner's items (tools/open_drops.py). OC: per NPC the ONE source with the most",
+        "-- the drop stock, cut to the planner's items, a dungeon NPC's whole loot (tools/open_drops.py). OC: per NPC the ONE source with the most",
         "-- kills, never added to another or to the guild's counts: k kills, it drops per item, ik an item's own kills",
         '-- where they differ from k, s the source (' + (marks or 'none') + ').',
     ]
@@ -2632,6 +2632,21 @@ def drop_npcs(dg, facts, en, O):
     return out
 
 
+def dungeon_npcs(dg, facts, gear):
+    """The NPCs of the dungeons (F-269): the facts' bosses, NPCs and rares and every NPC of GearData's D records (its
+    7th field). Their whole loot stays in DROP_CHANCES, not only the planner's items: the boss view lists it all."""
+    out = set()
+    for d in dg or []:
+        out |= {n for n in d.get('bosses') or [] if isinstance(n, int)}
+    for d in facts.get('dungeons') or []:
+        out |= {n for n in d.get('npcs') or [] if isinstance(n, int)}
+        out |= {r[0] for r in d.get('rares') or [] if r and isinstance(r[0], int)}
+    for rec in (gear or {}).get('S') or []:
+        if rec and rec[0] == 'D' and len(rec) > 6 and isinstance(rec[6], int) and rec[6] > 0:
+            out.add(rec[6])
+    return out
+
+
 def drop_items(gear, O):
     """The items whose chance the addon shows: the planner's items (GearData I) and those of the base stock."""
     out = set(gear['I'])
@@ -2882,7 +2897,7 @@ def run(wago=WAGO, gamedata_path=GAMEDATA, measured_path=MEASURED, gear_path=GEA
     """The whole build; returns a report dict. att: the neutral AllTheThings data (or None). sims: the weight
     templates of tools/wowsims_weights.py (load(); None: no SIM in GearWeights.lua), sim_commit their commit.
     sim_base: the WoWSims download whose gear sets become SETS (None: none); set_names: ({item id: English name},
-    {item id: item level}) for its .gear.siml files (gear_set_names). open_drops: f(npcs, items) -> the community
+    {item id: item level}) for its .gear.siml files (gear_set_names). open_drops: f(npcs, items, whole) -> the community
     drop counts (tools/open_drops.py load(); None: no DROP_CHANCES).
     picks_path: tools/bis_picks.json (None: no picks); a pick the checks refuse raises PickError
     before anything but the game data cache is written."""
@@ -2996,7 +3011,8 @@ def run(wago=WAGO, gamedata_path=GAMEDATA, measured_path=MEASURED, gear_path=GEA
     O, OT, OI = base_stock(archive, en)
     drops = None
     if open_drops and not specs:
-        drops = open_drops(drop_npcs(dg, facts, en, O), drop_items(gear, O))
+        whole = dungeon_npcs(dg, facts, gear)
+        drops = open_drops(drop_npcs(dg, facts, en, O) | whole, drop_items(gear, O), whole)
         report['open_drops'] = drops.get('report')
     if not specs:
         write_if_changed(out_weights, render_weights(result, conv, info, raid, sims, gear_sets, drops))
@@ -3071,8 +3087,8 @@ def main(argv=None):
     if not args.no_open_sources:
         import open_drops
 
-        def drops(npcs, items):
-            return open_drops.load(npcs=npcs, items=items)
+        def drops(npcs, items, whole=None):
+            return open_drops.load(npcs=npcs, items=items, whole=whole)
     try:
         report, _ = run(wago=args.wago, measured_path=args.measured, sv_path=args.sv, att=att, picks_path=args.picks,
                         scan_path=args.scan_archive, sims=sims, sim_commit=wowsims_weights.commit_of(sim_base),

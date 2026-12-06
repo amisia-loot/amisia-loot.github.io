@@ -246,18 +246,21 @@ def choose(cands):
     return out
 
 
-def trim(oc, ox, npcs=None, items=None):
-    """OC and OX cut to the NPCs and items the addon shows; OX only where OC has no count of that item; an NPC
-    without items left goes."""
+def trim(oc, ox, npcs=None, items=None, whole=None):
+    """OC and OX cut to the NPCs and items the addon shows; an NPC of whole keeps every item (a dungeon's boss or mob:
+    its whole loot, F-269); OX only where OC has no count of that item; an NPC without items left goes."""
     def keep_npc(n):
         return npcs is None or n in npcs
 
-    def keep_item(i):
-        return items is None or i in items
+    def keeper(npc):
+        if items is None or (whole is not None and npc in whole):
+            return lambda i: True
+        return lambda i: i in items
     c_out = {}
     for npc, e in oc.items():
         if not keep_npc(npc):
             continue
+        keep_item = keeper(npc)
         it = {i: n for i, n in e['it'].items() if keep_item(i)}
         if it:
             ik = {i: k for i, k in (e.get('ik') or {}).items() if i in it}
@@ -267,6 +270,7 @@ def trim(oc, ox, npcs=None, items=None):
         if not keep_npc(npc):
             continue
         have = c_out.get(npc, {}).get('it', {})
+        keep_item = keeper(npc)
         it = {i: p for i, p in row.items() if keep_item(i) and i not in have}
         if it:
             x_out[npc] = it
@@ -281,9 +285,10 @@ def _read(what, fn):
         return None
 
 
-def load(cache=None, npcs=None, items=None):
+def load(cache=None, npcs=None, items=None, whole=None):
     """{'OC', 'OX', 'used' (the marks of the sources the result holds, plus 'c' for Classic), 'credit' (ForeverDB's
-    first line or None), 'report'} from the cache; empty tables where nothing is downloaded."""
+    first line or None), 'report'} from the cache; empty tables where nothing is downloaded. npcs and items cut it
+    (None: all); the NPCs of whole keep every item (trim)."""
     cache = cache or open_sources.CACHE
     cands, classic, credit, report = {}, {}, None, {}
     loot_path = open_sources.path_of('foreverdb', 'Data/Loot.lua', cache)
@@ -324,7 +329,7 @@ def load(cache=None, npcs=None, items=None):
             cands['e'], cands['r'] = res
     for mark in ORDER:
         report[mark] = len(cands.get(mark) or {})
-    oc, ox = trim(choose(cands), classic, npcs, items)
+    oc, ox = trim(choose(cands), classic, npcs, items, whole)
     used = sorted({e['s'] for e in oc.values()} | ({'c'} if ox else set()))
     if not any(m in used for m in ('f', 'c')):
         credit = None

@@ -22,7 +22,7 @@ python3 tools/build.py perf [--sv FILE] [--rows N]
 
 - `data` runs the data builds in dependency order: `build_scan_archive.py update`, `build_dungeons.py --wago`, `build_gear.py`,
   `build_map.py`, `build_dungeonquests.py`, `build_quests.py`, `build_questitems.py`, `build_professions.py`,
-  `build_talents.py`, `build_magescrolls.py`, `build_raidcheck.py`, `build_raidbuffs.py` (F-224, below), `build_enchants.py`, `build_dungeonart.py --wago`, `build_site_drops.py` (F-187, below), `build_bis.py`,
+  `build_talents.py`, `build_magescrolls.py`, `build_raidcheck.py`, `build_raidbuffs.py` (F-224, below), `build_enchants.py`, `build_dungeonart.py --wago`, `build_dungeonmaps.py` (F-270, below), `build_site_drops.py` (F-187, below), `build_bis.py`,
   `build_scan_lists.py` (last: it reads the NPC ids of the files before it). It stops at the first build
   that fails and ends with `git diff --stat` of `Amisia_Gear/Data`, `tools`, `Amisia-Website/data` and `Amisia-Website/index.html`. Without `--wago` it first
   chooses the newest, fullest copy of every client table (`client_tables.py`, below) and prints per table
@@ -853,6 +853,22 @@ python3 tools/open_drops.py      # the counts per source and of the result, from
 
 Tests: `tools/tests/test_open_drops.py` (fixture `tools/tests/fixtures/open_drops`: each reader, the choice, Classic
 apart, a changed legend or a missing source left out, the credits).
+
+### build_dungeonmaps.py: the tile maps of the dungeons (F-270, D-202)
+
+`python3 tools/build_dungeonmaps.py [--cache DIR] [--out FILE]` (a step of `build.py data`, after the dungeon facts;
+never the network). Reads ForeverDB's `Data/DungeonMaps.lua` and `Data/Dungeons.lua` from the cache (the current
+download, else the addon zip's copy `addon/Data/`; `DungeonMaps.lua` is one of `open_sources.FOREVERDB_FILES`) and
+writes the lazy `DUNGEON_MAPS` into `Amisia_Dungeons/Data/DungeonMaps.lua`: per instance map id a fact of
+`DungeonData.lua` names and with at least one floor with tiles, the floors (name without "Part n:", size, the client's
+minimap tiles; a floor without tiles stays with ""), the boss spots (named by the fact key and place in its `order`
+only where ForeverDB's encounter id of that order is one of the instance's facts' `enc`; else unnamed) and the
+entrance. A missing file, another legend or no credit line leaves the written file as it is. The log lists the
+instances without a map and why. First build 2026-12-06: 19 instances, 43 floors, 133 spots, all named; no map for
+sfk, rfk, zf, dalaran, excavation (ForeverDB has no tiles) and drowned, blackmaw, hyjal, alcaz, shaper, kroldok,
+barrow (not in its maps).
+
+Tests: `tools/tests/test_build_dungeonmaps.py` (fixture `tools/tests/fixtures/open_maps`).
 
 ### open_world.py: vendors, costs, standings, places, quest prerequisites (F-268 part B)
 

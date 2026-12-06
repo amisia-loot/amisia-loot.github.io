@@ -40,7 +40,7 @@ DATA_HOME = {
     'BisData.lua': 'core', 'DungeonQuestData.lua': 'core',   # dungeon facts, drop stock, quests: core and modules read them
     'GearNoSource.lua': 'gear', 'EnchantData.lua': 'gear',
     'QuestData.lua': 'quests', 'QuestItemData.lua': 'quests',   # F-253, D-187: the module Quests'
-    'MapData.lua': 'dungeons', 'DungeonArt.lua': 'dungeons',
+    'MapData.lua': 'dungeons', 'DungeonArt.lua': 'dungeons', 'DungeonMaps.lua': 'dungeons',   # F-270, D-202
     'TalentData.lua': 'talents',
     'WhatsNew.lua': 'core',   # the news after an update (F-236, tools/build_whatsnew.py): every client, no camelot mark
 }

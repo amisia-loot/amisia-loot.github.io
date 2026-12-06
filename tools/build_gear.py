@@ -803,6 +803,39 @@ def pick_id(ids, scan_items, new_in_forever=False):
     return old[0] if old else ids[0]
 
 
+def fill_boss_npcs(src, names=None):
+    """The NPC id of a D record (its 7th field, F-269) where another record of the same dungeon and boss
+    names exactly one, else by name in names ({npc id: name} or a list of them: QuestieDB's and ATT's; NPCs
+    of one name give the lowest id; a note like "(East)" or "(Rare)" aside): the portrait and the client's name follow the NPC, not the name. In
+    place; returns how many it filled."""
+    def bare(name):
+        # "Bannok Grimaxe (Rare)", "Zevrim Thornhoof (East)": the name without its note
+        return norm_name(re.sub(r'\s*\([^)]*\)\s*$', '', str(name)))
+
+    by_name = {}
+    for source in (names if isinstance(names, (list, tuple)) else [names or {}]):
+        for nid, name in source.items():
+            if isinstance(nid, int) and nid > 0 and isinstance(name, str):
+                by_name.setdefault(bare(name), set()).add(nid)
+    npcs = {}
+    for rec in src.rows:
+        if rec[0] == 'D' and len(rec) > 6 and isinstance(rec[6], int) and rec[6] > 0:
+            npcs.setdefault((rec[1], bare(rec[2])), set()).add(rec[6])
+    n = 0
+    for i, rec in enumerate(src.rows):
+        if rec[0] != 'D' or (len(rec) > 6 and rec[6]):
+            continue
+        known = npcs.get((rec[1], bare(rec[2])))
+        if not known and rec[2] != 'Trash':
+            known = by_name.get(bare(rec[2]))
+            # NPCs of one name (Forever's copies of a Classic NPC): the lowest id, as the addon's BossNpc
+            known = {min(known)} if known else None
+        if known and len(known) == 1:
+            src.rows[i] = tuple(rec[:6]) + (None,) * (6 - len(rec[:6])) + (next(iter(known)),)
+            n += 1
+    return n
+
+
 def merge_dungeon_sources(nums, rows):
     """One boss is often listed by several sources. A dungeon page with a drop chance wins over the
     others for that dungeon; otherwise the same boss is kept once, and "Trash" goes when a boss of
@@ -952,7 +985,7 @@ def questie_sources(questie, src, places, facts, quests, npcs, zone_ref, npc_zon
         dname, inst, area = places.split(place, boss, nid)
         if f.get('kind') == 'raid':
             return 'raid', src.add('X', dname, boss, inst or 0, area or 0, 1, 0)
-        return 'dungeon', src.add('D', dname, boss, None, inst, area)
+        return 'dungeon', src.add('D', dname, boss, None, inst, area, nid)
 
     def zone_of(n, att_npc):
         ui = place_of(n.get('zone'))[2]
@@ -982,7 +1015,7 @@ def questie_sources(questie, src, places, facts, quests, npcs, zone_ref, npc_zon
                 if dname in RAIDS:
                     continue
                 if an and 'boss' in an.get('kinds', ()):
-                    bosses.append(('dungeon', src.add('D', dname, an.get('name') or n['name'], None, inst, area)))
+                    bosses.append(('dungeon', src.add('D', dname, an.get('name') or n['name'], None, inst, area, nid)))
                 else:
                     others.append(('trash', dname, n))
             elif n.get('rank') in (2, 4) or (an and 'rare' in an.get('kinds', ())):
@@ -1118,7 +1151,7 @@ def web_records(entries_of, src, places, facts, quests, npcs, zone_ref, zone_tex
         dname, inst, area = places.split(place, b, nid)
         if f.get('kind') == 'raid':
             return 'raid', src.add('X', dname, b, inst or 0, area or 0, 1, 0)
-        return 'dungeon', src.add('D', dname, b, None, inst, area)
+        return 'dungeon', src.add('D', dname, b, None, inst, area, nid if isinstance(nid, int) and nid > 0 else None)
 
     def att_npc(name):
         ids = by_name.get(norm_name(name)) or []
@@ -1254,6 +1287,22 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
     items = item_master(scan_items, att.get('items'), prev_items, att.get('item_names'))
     places = Places(att, facts)
     quests, npcs = att.get('quests', {}), att.get('npcs', {})
+    q_names = (questie or {}).get('npc_names') or {}
+
+    npc_name_set = None
+
+    def is_npc_name(name):
+        # whether any NPC of ATT or QuestieDB has this name (a note like "(Rare)" aside)
+        nonlocal npc_name_set
+        if npc_name_set is None:
+            bare = lambda t: norm_name(re.sub(r'\s*\([^)]*\)\s*$', '', str(t)))   # noqa: E731
+            npc_name_set = {bare(t) for t in q_names.values() if t}
+            npc_name_set |= {bare(n.get('name')) for n in npcs.values() if isinstance(n, dict) and n.get('name')}
+        return norm_name(re.sub(r'\s*\([^)]*\)\s*$', '', str(name))) in npc_name_set or name == 'Trash'
+
+    def known_name(nid):
+        # an NPC's name where ATT has none: QuestieDB's (F-269), never "NPC 123" while a source names it
+        return q_names.get(nid) if nid else None
     map_names = {}
     for const, ui in sorted((att.get('maps') or {}).items()):
         map_names.setdefault(ui, zone_name(const))
@@ -1337,7 +1386,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
             dname, inst, area = places.split(places.of_att(iid), name, nid)
             if dname in RAIDS or not dname:
                 continue
-            note(item, src.add('D', dname, name or 'Trash', None, inst, area), 'dungeon')
+            note(item, src.add('D', dname, name or 'Trash', None, inst, area, nid if name else None), 'dungeon')
         elif not name:
             continue
         elif kind == 'rare':
@@ -1363,7 +1412,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
     for item, nid, _old in att.get('sold', []):
         n = npcs.get(nid) or {}
         kind = 'P' if is_pvp_vendor(n.get('title')) else 'V'
-        num = src.add(kind, n.get('name') or f'NPC {nid}', zone_ref(npc_zone(n)), n.get('faction') or None,
+        num = src.add(kind, n.get('name') or known_name(nid) or f'NPC {nid}', zone_ref(npc_zone(n)), n.get('faction') or None,
                       n.get('title'), None, nid)
         note(item, num, 'pvp' if kind == 'P' else 'vendor')
     for item in att.get('world', []):
@@ -1433,9 +1482,11 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
                 if n['itype'] == 'raid':
                     continue
                 npc = npcs.get(n['id']) if n['id'] else None
-                name = (npc and npc.get('name')) or n['name'] or (f"NPC {n['id']}" if n['id'] else None)
+                name = (npc and npc.get('name')) or n['name'] or known_name(n['id']) or (f"NPC {n['id']}" if n['id'] else None)
                 if not name:
                     continue
+                if not n['id'] and n['itype'] == 'party' and not is_npc_name(name):
+                    continue   # no NPC and a name no NPC has: a player's corpse or a chest, not a boss (F-269)
                 if n['itype'] == 'party':
                     dname, inst, area = places.of_instance(n['instance'])
                     if not dname:
@@ -1444,7 +1495,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
                     if dname in RAIDS:
                         continue
                     note(iid, src.add('D', dname or n['place'] or '?', name, None, n['instance'] or inst or None,
-                                      area), 'dungeon')
+                                      area, n['id'] or None), 'dungeon')
                 elif npc and 'rare' in npc.get('kinds', ()):
                     note(iid, src.add('R', name, 0, zone_ref(npc_zone(npc)), n['id']), 'rare')
                 else:
@@ -1496,23 +1547,23 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
         if n:
             title = n.get('title')
             kind = 'P' if is_pvp_vendor(title) else 'V'
-            num = src.add(kind, n.get('name') or v['name'] or f'NPC {nid}', zone_ref(npc_zone(n)), n.get('faction') or None,
+            num = src.add(kind, n.get('name') or v['name'] or known_name(nid) or f'NPC {nid}', zone_ref(npc_zone(n)), n.get('faction') or None,
                           title, None, nid)
         else:
             kind = 'V'
-            num = src.add('V', v['name'] or f'NPC {nid}', zone_ref(v['pos'][0]) if v['pos'] else None, None, None, None, nid)
+            num = src.add('V', v['name'] or known_name(nid) or f'NPC {nid}', zone_ref(v['pos'][0]) if v['pos'] else None, None, None, None, nid)
         for item in sorted(v['items']):
             note(item, num, 'pvp' if kind == 'P' else 'vendor')
     for nid, w in sorted((obs.get('w') or {}).items()):
         n = npcs.get(nid)
-        name = (n and n.get('name')) or w['name'] or f'NPC {nid}'
+        name = (n and n.get('name')) or w['name'] or known_name(nid) or f'NPC {nid}'
         if w['inst']:
             dname, inst, area = places.of_instance(w['inst'])
             if not dname or dname in RAIDS:
                 continue
             if n and 'boss' in n.get('kinds', ()):
                 dname, inst, area = places.split((dname, inst, area), name, nid)
-                num = src.add('D', dname, name, None, inst, area)
+                num = src.add('D', dname, name, None, inst, area, nid)
                 kind = 'dungeon'
             else:
                 num = src.add('W', f'Trash ({dname})', 0, 0)
@@ -1540,10 +1591,10 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
         if n:
             title = n.get('title') or v.get('title')
             kind = 'P' if is_pvp_vendor(title) else 'V'
-            rec = (kind, n.get('name') or v.get('name') or f'NPC {npc}', zone_ref(npc_zone(n, ui)),
+            rec = (kind, n.get('name') or v.get('name') or known_name(npc) or f'NPC {npc}', zone_ref(npc_zone(n, ui)),
                    n.get('faction') or v.get('side'), title, None, npc)
         else:
-            name = v.get('name') or f'NPC {npc}'
+            name = v.get('name') or known_name(npc) or f'NPC {npc}'
             kind = 'P' if is_pvp_vendor(v.get('title'), name) else 'V'
             rec = (kind, name, zone_ref(ui), v.get('side'), v.get('title'), None, npc)
         for iid in sorted(v.get('items') or ()):
@@ -1583,7 +1634,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
             dname, inst, area = places.split(place, e['boss'], e['npc'])
             if f.get('kind') == 'raid':
                 return 'raid', src.add('X', dname, e['boss'], inst or 0, area or 0, 1, 0)
-            return 'dungeon', src.add('D', dname, e['boss'], None, inst, area)
+            return 'dungeon', src.add('D', dname, e['boss'], None, inst, area, e.get('npc') or None)
         if kind == 'Q':
             qid = e['quest']
             aq = quests.get(qid)
@@ -1655,6 +1706,9 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
             for what, val in zip(('price', 'standing', 'costs'), price):
                 if val is not None:
                     stats['vendor ' + what] = stats.get('vendor ' + what, 0) + 1
+
+    att_names = {nid: n.get('name') for nid, n in npcs.items() if isinstance(n, dict) and n.get('name')}
+    stats['boss npc filled'] = fill_boss_npcs(src, [q_names, att_names])
 
     # --- keep what the item table knows and a character can wear
     keep = {}
@@ -1933,7 +1987,7 @@ def write_lua(out, src, keep, zone_rows, info, missing=(), old_stats=None):
         '',
         '-- S: source records. Q quest {name, quest level (0 unknown), minimum level, faction, zone, quest id, class mask,',
         '-- dungeon},',
-        '-- D dungeon {dungeon, boss, drop chance, instance id, area id}, X raid {raid, boss, instance id, area id,',
+        '-- D dungeon {dungeon, boss, drop chance, instance id, area id, npc id}, X raid {raid, boss, instance id, area id,',
         '-- phase, token}, R rare mob {name, level, zone, npc id}, W world drop {mob or nil,',
         '-- min level, max level, zone, npc id}, V vendor {name, zone, faction, title, phase (nil), npc id}, P PvP rank vendor (as V),',
         '-- C crafted {profession, skill}, A seen at the auction house. Zones are uiMapIDs (localised in game), negative keys',

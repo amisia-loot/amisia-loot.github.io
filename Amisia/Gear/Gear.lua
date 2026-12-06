@@ -2022,6 +2022,12 @@ function Gear.PriceText(rec)
     return #parts > 0 and table.concat(parts, ", ") or nil
 end
 
+-- An NPC's name in the player's language where the NPC scan read it (F-269, ns.NpcName), else the data's.
+local function npcName(name, npc)
+    if type(npc) ~= "number" or npc <= 0 then npc = nil end
+    return ns.NpcName and ns.NpcName(name, npc) or name
+end
+
 -- One line describing a source; short drops the zone.
 function Gear.SourceText(rec, short)
     local k = rec[1]
@@ -2035,22 +2041,22 @@ function Gear.SourceText(rec, short)
         local chance = rec[4] and (" " .. rec[4]) or ""
         local name = Gear.PlaceName(rec) or "?"
         if rec[3] == "Trash" then return ("%s: Trash%s"):format(name, chance) end
-        return ("%s: %s%s"):format(name, rec[3] or "?", chance)
+        return ("%s: %s%s"):format(name, npcName(rec[3], rec[7]) or "?", chance)
     elseif k == "C" then
         return ("%s (%d)"):format(Gear.PROFESSIONS[rec[2]] or tostring(rec[2]), rec[3] or 0)
     elseif k == "V" or k == "P" then
         local zone = not short and Gear.ZoneName(rec[3]) or nil
         local label = k == "P" and L["PvP-Händler"] or L["Händler"]
         local price = Gear.PriceText(rec)
-        return ("%s: %s%s%s%s"):format(label, rec[2], zone and (", " .. zone) or "", FACTION_TAG[rec[4]] or "",
+        return ("%s: %s%s%s%s"):format(label, npcName(rec[2], rec[7]), zone and (", " .. zone) or "", FACTION_TAG[rec[4]] or "",
             price and (" (" .. price .. ")") or "")
     elseif k == "R" then
         local zone = not short and Gear.ZoneName(rec[4]) or nil
-        return L["Rar: %s%s%s"]:format(rec[2] or "?", (rec[3] or 0) > 0 and (" (%d)"):format(rec[3]) or "", zone and (", " .. zone) or "")
+        return L["Rar: %s%s%s"]:format(npcName(rec[2], rec[5]) or "?", (rec[3] or 0) > 0 and (" (%d)"):format(rec[3]) or "", zone and (", " .. zone) or "")
     elseif k == "W" then
         if rec[2] then
             local zone = not short and Gear.ZoneName(rec[5]) or nil
-            return ("Drop: %s%s"):format(rec[2], zone and (", " .. zone) or "")
+            return ("Drop: %s%s"):format(npcName(rec[2], rec[6]), zone and (", " .. zone) or "")
         end
         if (rec[3] or 0) > 0 then return L["Weltdrop (Gegner %d-%d)"]:format(rec[3], rec[4] or rec[3]) end
         return L["Weltdrop"]

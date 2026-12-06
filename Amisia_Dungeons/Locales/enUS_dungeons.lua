@@ -225,6 +225,8 @@ L["Für diese Instanz kennt Amisia keine Bosse."] = "Amisia knows no bosses of t
 -- every boss of the game's order (F-170)
 L["Von diesem Boss kennt Amisia keine Beute für dich."] = "Amisia knows no loot of this boss for you."
 L["nichts für dich"] = "nothing for you"
+L["Nur für dich"] = "Only for you"
+L["Aus: alle Beute des Bosses, für jede Klasse und Spezialisierung. An: nur deine Upgrades und Wünsche."] = "Off: all the boss's loot, for every class and spec. On: only your upgrades and wishes."
 L["Klick: seine Beute rechts. Rechtsklick: als getötet markieren oder nicht."] = "Click: its loot on the right. Right-click: mark it killed or not."
 
 -- RunTimes.lua, RunTimer.lua, the part Zeiten (F-166)
@@ -578,6 +580,8 @@ L["Die Karte kommt aus dem Spiel; fehlt sie dort, kann Amisia keine zeigen. Maus
 L["%d. %s"] = "%d. %s"
 L["Ebene darüber"] = "Floor above"
 L["Ebene darunter"] = "Floor below"
+L["Ort nach Classic-Daten, in Forever kann er abweichen."] = "Spot from Classic data; in Forever it may differ."
+L["In diesem Lauf getötet"] = "Killed in this run"
 L["Ebene %d von %d"] = "floor %d of %d"
 L["Einstimmung"] = "attunement"
 L["Für diese Instanz hat das Spiel keine Karte."] = "The game has no map for this instance."

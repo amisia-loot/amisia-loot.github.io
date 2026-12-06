@@ -377,7 +377,9 @@ local function buildIndex(facts)
             local inst = place and tonumber(place:match("^I:(%d+)$"))
             -- the instance decides only where it hosts one dungeon; else the source's own name
             if inst and instKeys[inst] and #instKeys[inst] == 1 then key = instKeys[inst][1] end
-            if key then srcTo[n] = { key = key, boss = addBoss(idx.byKey[key], rec[3], D.BossNpc(key, rec[3])), rec = rec } end
+            -- the record's own NPC (F-269) where the facts name none: a trash mob's or rare's portrait
+            local npc = D.BossNpc(key or "", rec[3]) or (type(rec[7]) == "number" and rec[7] > 0 and rec[7] or nil)
+            if key then srcTo[n] = { key = key, boss = addBoss(idx.byKey[key], rec[3], npc), rec = rec } end
         elseif rec[1] == "Q" then
             local qid = type(rec[7]) == "number" and rec[7] > 0 and rec[7] or nil
             if qid then srcQid[n] = qid end
@@ -1010,6 +1012,85 @@ function ns.DungeonInfo(dkey)
     end
     infoRes[dkey] = found or false
     return found
+end
+
+-- Every item boss name (its NPC npc) of instance dkey is known to drop, for any class and spec (the
+-- Übersicht's whole loot, F-269): the item data's, the ones only the guild saw and every other item the
+-- drop counts know of its NPC (ns.DropItems: also grey items, materials, recipes), each { id, gain,
+-- slotKey, mine, p, rate, n, K, src, owned, wished, upgrade, rec } as a boss's plan items (gain only
+-- where the item is gear for the character); upgrades first, then wishes, then by quality, chance and id.
+-- Kept per boss until the state changes.
+local lootKey, lootRes = nil, {}
+function D.BossLoot(dkey, name, npc)
+    local facts = D.Facts()
+    if not facts or not Gear.Available() or type(name) ~= "string" then return {} end
+    local o = D.Opts() or {}
+    local key = stateKey(o, facts)
+    if key ~= lootKey then lootKey, lootRes = key, {} end
+    local ck = tostring(dkey) .. "\0" .. name
+    if lootRes[ck] then return lootRes[ck] end
+    local idx = getIndex(facts)
+    local x = idx.byKey[dkey]
+    if not x then return {} end
+    local raid = D.IsRaid(dkey)
+    local k, ln = nameKey(name), lower(name)
+    local boss
+    for _, b in ipairs(bossesOf(dkey, x, observations(facts, idx))) do
+        if b.lname == ln or (k and nameKey(b.name) == k) or (npc and b.npc == npc) then boss = b; break end
+    end
+    local out = {}
+    if not boss then lootRes[ck] = out; return out end
+    local all = {}
+    for _, id in ipairs(boss.src.ids) do all[#all + 1] = { id, boss.src.items[id] } end
+    local extra = {}
+    for id in pairs(boss.extra) do extra[#extra + 1] = id end
+    table.sort(extra)
+    for _, id in ipairs(extra) do all[#all + 1] = { id } end
+    -- the items no gear source names: what the guild, the community or Classic saw it drop (grey and white
+    -- items, materials, quest items, recipes; ns.DropItems)
+    local listed = {}
+    for _, a in ipairs(all) do listed[a[1]] = true end
+    local more = {}
+    for id in pairs(ns.DropItems and ns.DropItems(boss.npc or npc) or {}) do
+        if not listed[id] then more[#more + 1] = id end
+    end
+    table.sort(more)
+    for _, id in ipairs(more) do all[#all + 1] = { id } end
+    local byQ = {}
+    for _, a in ipairs(all) do
+        local q = quality(a[1]) or 0
+        byQ[q] = (byQ[q] or 0) + 1
+    end
+    local c = ns.BisChar and ns.BisChar()
+    local ownSet = ns.BisOwnPickSet and ns.BisOwnPickSet(o) or {}
+    local ob = { name = boss.name, npc = boss.npc or npc, kills = boss.kills }
+    for _, a in ipairs(all) do
+        local id, rec = a[1], a[2]
+        local gain, slotKey, mine
+        if o.class then gain, slotKey, mine = D.Gain(id, o) end
+        if type(gain) ~= "number" then gain, mine = nil, nil end
+        local owned = ownedOf(id)
+        local wished = c and c.wish and c.wish[id] ~= nil or false
+        local up = gain ~= nil and (isUp(gain, mine) or ownSet[id] == true) and not owned or false
+        local p0, est = chanceOf(rec), false
+        if not p0 then
+            local q = quality(id) or 0
+            p0 = math.min(PRIOR_MAX, 1 / math.max(byQ[q] or 1, PRIOR_TABLE[q] or PRIOR_DEFAULT))
+            est = true
+        end
+        local p, rate, n, K, src = D.Rate(ob, id, p0, raid, est)
+        out[#out + 1] = { id = id, gain = gain, slotKey = slotKey, mine = mine, p = p, rate = rate, n = n, K = K,
+            src = src, owned = owned, wished = wished, upgrade = up, rec = rec, q = quality(id) or 0 }
+    end
+    table.sort(out, function(p, q)
+        if p.upgrade ~= q.upgrade then return p.upgrade end
+        if p.wished ~= q.wished then return p.wished end
+        if p.q ~= q.q then return p.q > q.q end
+        if (p.p or 0) ~= (q.p or 0) then return (p.p or 0) > (q.p or 0) end
+        return p.id < q.id
+    end)
+    lootRes[ck] = out
+    return out
 end
 
 -- Whether a fact key is a raid.
@@ -2395,7 +2476,7 @@ function D.JournalBosses(dkey, bosses)
     end
     -- after the game's order: the bosses the client has no encounter of (Ruuzlu, Darkreaver), then the
     -- rares (DungeonData's rares and the ones learned in the game, ns.RunTimes.Rares; F-235: a rare
-    -- without loot rows stands there too), then drops of an NPC without a name, the "Trash" last
+    -- without loot rows stands there too), then the other NPCs (a mob, named or "NPC 123"), the "Trash" last
     local rare = {}
     local rares = ns.RunTimes and ns.RunTimes.Rares(dkey) or {}
     for _, r in ipairs(rares) do
@@ -2422,6 +2503,8 @@ function D.JournalBosses(dkey, bosses)
         if x.name == "Trash" then return 4 end
         if (x.npc and rare[x.npc]) or rare[nameKey(x.name) or ""] then return 2 end
         if type(x.name) == "string" and x.name:match("^NPC %d+$") then return 3 end
+        -- a named NPC no boss list of the dungeon names (a mob with its name since F-269): after the rares too
+        if not D.BossNpc(dkey, x.name) then return 3 end
         return 1
     end
     for _, x in ipairs(out) do x.tier = tier(x) end

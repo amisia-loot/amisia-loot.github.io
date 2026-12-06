@@ -16,6 +16,7 @@ Dungeons\Module.lua
 Locales\enUS_dungeons.lua
 Data\MapData.lua
 Data\DungeonArt.lua
+Data\DungeonMaps.lua
 Gear\QuestFacts.lua
 Gear\Dungeons.lua
 Gear\Runs.lua

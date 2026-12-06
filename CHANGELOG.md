@@ -5,6 +5,20 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(dungeons): dungeon maps without a visit, with the bosses and the entrance (F-270)
+
+  The part "Karte" now shows a map for 19 dungeons and raids even if you never entered them: the game's own minimap
+  tiles, floor by floor, with zoom and drag. Skulls mark where the bosses stand (name on hover, grey once killed in
+  your run) and a mark shows the entrance; the spots come from Classic data and may differ in Forever. Where the game
+  has its own map art, that still wins.
+
+- feat(dungeons): a boss's whole loot for every class, real names and portraits for every mob (F-269)
+
+  The boss view lists everything a boss or mob can drop, also cloth, grey items and other classes' gear, with its
+  chance; "Nur für dich" brings back only your upgrades and wishes. Mobs no longer show as "NPC 11323": the data takes
+  the names from QuestieDB, the game shows the names your NPC scan read, and every dungeon source carries its NPC, so
+  portraits stay right. Player names the collector once took for a boss are gone.
+
 ## [v2.128.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.128.1) (2026-12-06)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.128.0...v2.128.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

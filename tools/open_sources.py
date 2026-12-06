@@ -63,7 +63,7 @@ GITHUB_API = 'api.github.com'
 # the ForeverDB data files phase 2 reads (Data/<name> of the addon manifest); --files adds more for one run
 FOREVERDB_FILES = ('DataSources.lua', 'Meta.lua', 'Loot.lua', 'LootCommunity.lua', 'Raids.lua', 'Dungeons.lua',
                    'Rares.lua', 'GearSources.lua', 'Favor.lua', 'NPCs.lua', 'Travel.lua', 'TravelCommunity.lua',
-                   'Quests.lua')
+                   'Quests.lua', 'DungeonMaps.lua')
 # the members of the addon zip kept (unpacked into addon/): the licence, the notice and the data
 ZIP_MEMBER = re.compile(r'^(?:ForeverDB/)?(?:LICENSE\.txt|NOTICE\.txt|COPYING\.txt|README\.md|[A-Za-z0-9_]+\.toc|Data/[A-Za-z0-9_]+\.lua)$')
 EGLINK_DATASETS = ('loot', 'vendors', 'npcs', 'creatures', 'encounters', 'flights', 'turn_ins', 'objectives',

@@ -6098,3 +6098,64 @@ Rufstufe, Kosten, nur Gesehenes, meiste Belege, Legende, Kopfzeile, Orte, Voraus
 `tools/tests/test_build_quests.py::test_eg_link_only_checks_the_pre_quests_and_never_changes_the_file`,
 `tools/tests/test_build_dungeonquests.py::test_eg_link_checks_the_pre_quests_of_the_dungeon_quests_only_in_the_log`,
 `tests/test_gear.lua` (Quellenzeile mit Preis, Kosten, Rufstufe; `Gear.Priced`).
+
+## D-202 Dungeonkarten aus den Minikarten-Kacheln des Clients (ForeverDB), Bossorte aus Classic-Daten
+
+**Datum:** 2026-12-06
+**Entscheidung:** Spec `docs/specs/2026-12-06-dungeonkarten-kacheln.md` (F-270). Der Teil "Karte" zeigt eine Instanz
+weiter zuerst mit der uiMap-Grafik des Clients (`C_Map.GetMapArtLayers`, Ebenen aus `maps` der Fakten oder drinnen
+gelernt). Hat der Client für keine dieser Ebenen Grafik (in Forever fehlen die alten Dungeons in `UiMapAssignment`),
+zeichnet er die Kachelkarte aus `Amisia_Dungeons/Data/DungeonMaps.lua` (lazy `DUNGEON_MAPS`): die Minikarten-Texturen des
+Clients per Datei-ID (`SetTexture(fdid)`, kein Bild wird kopiert), an Ort und Größe in Ebenen-Pixeln, gedreht um q
+Vierteldrehungen im Uhrzeigersinn über `SetTexCoord` (q = wohin die Oberkante der Textur zeigt: 0 rechts, 1 unten, 2
+links, 3 oben; so legt es die Legende der Quelle fest), in derselben Fläche mit Zoom und Ziehen. Darauf die Bossorte
+mit dem Totenkopf des Clients (Name im Tooltip, grau nach einem Kill im Lauf) und der Eingang mit dem Dungeon-Symbol
+der Kartenlegende; der Tooltip sagt "Ort nach Classic-Daten, in Forever kann er abweichen.". Die Karte öffnet auf der
+Ebene des ersten Bosses des Schlüssels (Flügel einer geteilten Instanz). Ohne beides bleiben die alten Texte.
+`tools/build_dungeonmaps.py` (Schritt von `build.py data`, nur der Cache, D-101) schreibt nur Instanzen, auf die ein
+Fakt zeigt und die mindestens eine Ebene mit Kacheln haben; ein Bossort bekommt Schlüssel und Platz in `order` nur,
+wenn die Encounter-ID der ForeverDB-Reihenfolge (`Dungeons.lua`) in `enc` eines Fakts dieser Instanz steht, sonst
+bleibt er ohne Namen. `DungeonMaps.lua` gehört zu `FOREVERDB_FILES`; die Quellenangabe steht im Kopf und in
+`LICENSES/THIRD-PARTY.md`, nie im Spiel. Kein Datenanbieter und kein Schreiben in die Weltkarte (D-64).
+**Grund:** Der Nutzer 2026-12-06: fast jeder Dungeon zeigte "Amisia kennt die Karte dieser Instanz noch nicht"; die
+Karte soll ohne Besuch da sein, wo offene Daten sie erlauben. Die Kacheln sind die Grafik des Spiels selbst; die Orte
+sind Classic-Daten (CMaNGOS classic-db, GPL-3.0) und als solche markiert, bis Forever-Orte bekannt sind (D-201).
+**Folge:** Erster Bau: 19 Instanzen, 43 Ebenen (alle mit Kacheln), 133 Bossorte, alle benannt. Ohne Karte bleiben
+sfk, rfk, zf, dalaran, excavation (ForeverDB hat für sie keine Kacheln) und drowned, blackmaw, hyjal, alcaz, shaper,
+kroldok, barrow (nicht in den ForeverDB-Karten). Ob die Drehung im Spiel stimmt, prüft der Nutzer (F-270); falls nicht,
+ist es eine Zeile (`P.TURN` in `JournalParts.lua`).
+**Durchgesetzt durch:** `tools/tests/test_build_dungeonmaps.py` (Kacheln, Ebenen ohne Kacheln, Namen, Bossorte nur per
+Encounter-ID, Eingang, Legende, fehlender Cache), `tests/test_dungeon_tile_map.lua` (Drehungen ohne Spiegel, Kacheln
+und Ebenen der Todesminen, Ebenenwechsel, Tooltip, Kill grau, uiMap-Grafik gewinnt, ohne beides der alte Text),
+`tests/test_journal_parts.lua`, `tools/tests/test_contracts.py` (Quellenangabe, Leser der offenen Quellen).
+
+## D-203 Ganze Beute eines Bosses, echte Namen und NPC-Nummer in jeder Dungeon-Quelle
+
+**Datum:** 2026-12-06
+**Entscheidung:** (F-269, Nutzer 2026-12-06: "ich will den ganzen loot sehen der ein boss oder mob dropen kann und nicht
+für klasse oder spec"; "will keine nummer bei keinem boss sehen will den richtig namen und das richtige portrait")
+- **Ganze Beute:** Die Übersicht eines Dungeons oder Raids zeigt beim gewählten Boss alles, was er fallen lassen kann
+  (`ns.Dungeons.BossLoot`): die Items der Gear-Daten, die nur die Gilde sah, und jedes Item, das die Gilde, die Community
+  oder Classic bei seinem NPC gezählt haben (`ns.DropItems`, auch graue und weiße Items, Material, Questgegenstände).
+  Upgrades zuerst, dann Wünsche, dann nach Qualität und Chance. Der Schalter "Nur für dich" (nur im Speicher, Seite und
+  Sitzung) zeigt wie bisher nur Upgrades und Wünsche. Rezepte stehen weiter nur in ihrer Gruppe.
+- **Dropchancen ganz:** `DROP_CHANCES` hält bei jedem NPC eines Dungeons (Bosse, NPCs und Rare der Fakten, jeder NPC
+  einer D-Quelle) alle Items der Community-Quelle mit den meisten Kills, nicht nur die des Planers; andere NPCs bleiben
+  auf die Planer-Items geschnitten (`open_drops.load(whole=...)`, `build_bis.dungeon_npcs`). Erster Bau: 352 NPCs,
+  4019 Items.
+- **NPC-Nummer in D-Quellen:** Ein D-Datensatz der Gear-Daten trägt als 7. Feld die NPC-Nummer seines Bosses oder Mobs
+  (`{dungeon, boss, chance, instance, area, npc}`); wo eine Quelle keine nennt, füllt `build_gear.fill_boss_npcs` sie
+  aus einem anderen Datensatz desselben Bosses, sonst über den Namen (QuestieDB, ATT; Zusätze wie "(Rare)" zählen nicht;
+  bei gleichnamigen NPCs die kleinste Nummer, wie `D.BossNpc`). Der Dungeon-Index nimmt sie, wo die Fakten keinen NPC
+  nennen: Porträt und Name folgen dem NPC.
+- **Namen:** Fehlt ATT ein Name, nimmt der Bau QuestieDB (`questie_data` `npc_names`, alle NPCs) statt "NPC 123", auch
+  für Questgeber. Im Spiel zeigt `ns.NpcName(name, npc)` den Namen des NPC-Scans in der Sprache des Clients, sonst den der
+  Daten; "NPC 123" steht für NPC 123. Quellenzeilen (D, R, W, V, P), Boss-Liste und Laufplan nutzen ihn. Ein Drop ohne
+  NPC-Nummer, dessen Name kein NPC trägt (ein Spieler-Name oder eine Truhe aus dem Sammler), wird keine Boss-Quelle.
+  Die NPC-Liste des Scans (Phase A) nimmt jede NPC-Nummer einer D-Quelle auf. Übrig ohne englischen Namen: 21
+  Forever-eigene NPCs, die keine offene Quelle kennt; im Spiel nennt sie der NPC-Scan.
+**Durchgesetzt durch:** `tests/test_boss_view.lua` (ganze Beute mit Stoff der Community, "Nur für dich", Rezepte),
+`tests/test_scan_names.lua` (`ns.NpcName`, Quellenzeilen), `tools/tests/test_build_gear.py` (D-Datensätze mit NPC),
+`tools/tests/test_open_drops.py::test_load_from_the_cache` (`whole`), `tools/tests/test_build_bis.py::
+test_the_community_drop_chances_go_lazy_into_the_weights_file`, `tools/tests/test_scan_ids.py::
+test_phase_a_holds_the_npcs_of_the_data`.

@@ -151,6 +151,9 @@ def data_npcs(data=DATA):
                 add(r[6], 'mob')
             elif kind in ('V', 'P'):
                 add(r[7], 'vendor')
+            elif kind == 'D' and isinstance(r[7], (int, float)) and r[7] > 0:
+                # a dungeon drop's NPC (its 7th field, F-269): the scan learns its name in the client's language
+                add(r[7], 'dungeon drop')
             elif kind == 'D' and isinstance(r[3], str) and re.match(r'^NPC \d+$', r[3]):
                 # a drop of an NPC no data names ("NPC 5650" on the dungeon page): the scan learns its name
                 add(r[3][4:], 'unnamed drop')

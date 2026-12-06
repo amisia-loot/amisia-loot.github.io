@@ -788,6 +788,8 @@ S.STATES = {
         NS.Map._reset()
         NS.ShowDungeon("scholo", "access")
     end },
+    -- the part Karte of the Deadmines without the client's uiMap (F-270): the tile map, the boss spots, the entrance
+    { page = "dungeons", name = "dungeons-map", open = function() NS.ShowDungeon("deadmines", "map") end },
     -- the detail view of a raid (F-143): the link back, the image, the bosses
     { page = "raidjournal", name = "raidjournal-detail", open = function() NS.ShowRaid("onyxia") end },
     -- the part Zeiten (F-166): the best run, the bosses' best splits and segments, the latest runs

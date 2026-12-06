@@ -80,6 +80,9 @@ Data from ForeverDB.net (https://foreverdb.net)
   costs of `GearSources.lua`, `Loot.lua` and `Favor.lua`; `RP` standings of its Forever-client and seen rows where the
   client's ItemSparse has none; F-268 part B).
 - Used in: `Amisia/Data/DungeonData.lua` (places of the keys' steps: NPCs `NPCs.lua` saw in Forever; F-268 part B).
+- Used in: `Amisia_Dungeons/Data/DungeonMaps.lua` (the dungeon maps of `DungeonMaps.lua`: the Forever client's own minimap
+  tiles by file data id with their place, size and turn, and the boss and entrance spots, which are Classic data
+  ForeverDB derived from CMaNGOS classic-db, GPL-3.0, shown as such; the bosses' order from `Dungeons.lua`; F-270).
 
 ### Forever Drop Tables (CC BY-SA 4.0)
 

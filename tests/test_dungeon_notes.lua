@@ -158,12 +158,13 @@ assert(not D.pathView:IsShown() and D.bossView:IsShown(), "a boss asked for leav
 local chosen
 for _, h in ipairs(D.bossView.list.items) do if h.on then chosen = h end end
 assert(chosen and chosen.n == 2 and chosen.rank == 2, "the bar's boss 2 is the second boss: " .. tostring(chosen and chosen.text))
--- after the game's bosses: the ones without an encounter (Ruuzlu), then the rares, then unnamed NPCs
+-- after the game's bosses: the ones without an encounter (Ruuzlu), then the rares, then the other NPCs (NPC 5650,
+-- named from QuestieDB since F-269)
 NS.ShowDungeon("zf", "bosses")
 local at = {}
 for i, h in ipairs(D.bossView.list.items) do at[h.text] = at[h.text] or i end
 assert(at["Ruuzlu"] and at["Chief Ukorz Sandscalp"] < at["Ruuzlu"] and at["Ruuzlu"] < at["Sandarr Dunereaver"]
-    and at["Sandarr Dunereaver"] < at["NPC 5650"], "boss without encounter before the rares, unnamed last")
+    and at["Sandarr Dunereaver"] < at["Sandfury Witch Doctor"], "boss without encounter before the rares, other NPCs last")
 -- a boss without an encounter (D-152): killed once seen dead or looted, by hand too; no count in n/m
 local function headOf(name) for _, h in ipairs(D.bossView.list.items) do if h.text == name then return h end end end
 local R = NS.Runs

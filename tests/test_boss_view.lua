@@ -12,6 +12,9 @@ local T = NS.Theme
 local BV = T.DBOSS
 
 NS.BIS = nil
+-- the community's counts (F-268): only Durgen's linen cloth, no gear (the whole loot lists it, F-269)
+local realChances = NS.DROP_CHANCES
+NS.DROP_CHANCES = { OC = { [261319] = { k = 20, s = "d", it = { [6800] = 10 } } }, OX = {} }
 STUB.class, STUB.level, STUB.faction = "WARRIOR", 16, "Alliance"
 STUB.instance = { name = "Dun Morogh", type = "none", id = 0 }
 NS.GEAR = { built = "test-boss-view", Z = {}, I = {}, S = {
@@ -43,6 +46,7 @@ gear(512, "Fanghelm", "HEAD", 2, 16, { 5 })
 gear(510, "Alter Helm", "HEAD", 10, 10)
 -- Durgen: one helm worse than the worn one, not wished (no loot for the character, F-170)
 gear(513, "Dirgehelm", "HEAD", 1, 16, { 6 })
+STUB.item(6800, "Leinenstoff", 1)
 STUB.worn[1] = STUB.items[510].link
 NS.Gear._reset()
 STUB.fire("PLAYER_EQUIPMENT_CHANGED")
@@ -175,10 +179,21 @@ local mr = bossRow(D, "Magmatus")
 mr:Click()
 assert(chosen(D).text == "Magmatus" and #V.loot.items == 8, "Magmatus' eight helms")
 assert(has(plain(V.head.place:GetText()), "Boss 2 von 4"))
--- Durgen chosen: no loot rows, the text says the loot is not for the character
+-- Durgen chosen: the whole loot (F-269) lists his helm, though it is no upgrade and not wished
 bossRow(D, "Durgen Dirgehammer"):Click()
+assert(#V.loot.items == 2 and V.loot.items[1].id == 513 and V.loot.items[2].id == 6800 and not V.none:IsShown(),
+    "Durgen's helm and the cloth the community saw in the whole loot")
+assert(V.loot.items[1].it.upgrade == false, "listed, no upgrade")
+assert(V.loot.items[2].it.K == 20 and V.loot.items[2].it.src == "d", "the cloth's community count")
+assert(plain(V.head.own:GetText()) == "Nur für dich" and not V.head.own.on, "\"Nur für dich\" off")
+-- "Nur für dich": no loot rows, the text says the loot is not for the character
+V.head.own:Click()
 assert(#V.loot.items == 0 and V.none:IsShown() and plain(V.none:GetText()) == "Von diesem Boss kennt Amisia keine Beute für dich.",
     plain(V.none:GetText()))
+bossRow(D, "Magmatus"):Click()
+assert(#V.loot.items == 8, "Magmatus' wished helms only")
+V.head.own:Click()
+assert(not D.lootOwn, "back to the whole loot")
 bossRow(D, "Magmatus"):Click()
 V.loot:Fit(8)
 local Q = T.QUALITY_RGB
@@ -283,12 +298,18 @@ gr:Click()
 assert(#V.loot.items == 2 and V.loot.rows[2].sign.texture == BV.PLUS, "folded: the plus, no recipe rows")
 V.loot.rows[2]:Click()
 assert(#V.loot.items == 4, "open again")
--- Durgen: no items for the character, one recipe: the empty text over an empty row, then the group
+-- Durgen: his helm, then his recipe; with "Nur für dich" no items for the character: the empty text
+-- over an empty row, then the group
 bossRow(D, "Durgen Dirgehammer"):Click()
+kinds = {}
+for _, e in ipairs(V.loot.items) do kinds[#kinds + 1] = e.kind end
+assert(table.concat(kinds, ",") == "item,item,recipes,recipe" and not V.none:IsShown(), table.concat(kinds, ","))
+V.head.own:Click()
 kinds = {}
 for _, e in ipairs(V.loot.items) do kinds[#kinds + 1] = e.kind end
 assert(table.concat(kinds, ",") == "gap,recipes,recipe" and V.none:IsShown(), table.concat(kinds, ","))
 assert(not V.loot.rows[1].frame:IsShown() and plain(V.loot.rows[1].name:GetText()) == "", "the empty row")
+V.head.own:Click()
 -- a boss the data names no recipe of: no group
 bossRow(D, "Plunder"):Click()
 for _, e in ipairs(V.loot.items) do assert(e.kind == "item", "no recipes for Plunder") end
@@ -381,4 +402,5 @@ P.back:Click()
 assert(not P.bossView:IsShown(), "no boss view on the raids' table")
 
 NS.BIS = nil
+NS.DROP_CHANCES = realChances
 print("boss view: order, all bosses, level, facts, default, portrait, model, loot, place, chance, gain, star, clicks, layout, recipes, per dungeon, parts, empty, raids")

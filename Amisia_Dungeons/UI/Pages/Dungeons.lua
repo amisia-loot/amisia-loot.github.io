@@ -223,7 +223,7 @@ local function detailItems(e)
     for _, jb in ipairs(ns.Dungeons.JournalBosses(e.key, e.bosses)) do
         local b = jb.b
         -- shown: the name in the client's language where the NPC scan found it (D-104); text stays the key
-        local head = { kind = "boss", text = b.name, shown = ns.ScannedNpcName and jb.npc and ns.ScannedNpcName(jb.npc) or nil,
+        local head = { kind = "boss", text = b.name, shown = ns.NpcName and ns.NpcName(b.name, jb.npc) or nil,
                        b = b, npc = jb.npc, rank = jb.rank, items = {} }
         out[#out + 1] = head
         for _, it in ipairs(b.items) do
@@ -329,7 +329,8 @@ local function showBosses(B, e)
     if V.shownBoss ~= (sel and (e.key .. "\0" .. sel.text)) then V.loot.offset = 0 end
     V.shownBoss = sel and (e.key .. "\0" .. sel.text) or nil
     -- its items, then its recipes (F-250)
-    local loot = lootRows(B, sel)
+    local loot
+    loot, V.lootItems = lootRows(B, sel)
     if focus and focus.scroll then
         focus.scroll = nil
         for i, row in ipairs(loot) do
@@ -700,6 +701,8 @@ local BTEXT = {
     none = L["Für diesen Boss kennt Amisia keine Beute."],
     noneForYou = L["Von diesem Boss kennt Amisia keine Beute für dich."],
     nothingForYou = L["nichts für dich"],
+    own = L["Nur für dich"],
+    ownTip = L["Aus: alle Beute des Bosses, für jede Klasse und Spezialisierung. An: nur deine Upgrades und Wünsche."],
     noBosses = L["Für diese Instanz kennt Amisia keine Bosse."],
     bossTip = L["Klick: seine Beute rechts. Rechtsklick: als getötet markieren oder nicht."],
     wishOn = L["Von der Wunschliste nehmen"], wishOff = L["Auf die Wunschliste"],
@@ -784,6 +787,7 @@ fillBossView = function(B, h, n)
     local V = B.bossView
     local head = V.head
     head.boss = h
+    head.own:SetOn(B.lootOwn and true or false)
     if not h then
         setPortrait(head.port, nil)
         head.port:SetAlpha(1)
@@ -814,8 +818,8 @@ fillBossView = function(B, h, n)
         head.sub:SetText(place)
         head.place:SetText("")
     end
-    V.none:SetText((h.b.known or 0) > 0 and BTEXT.noneForYou or BTEXT.none)
-    V.none:SetShown(#(h.items or {}) == 0)
+    V.none:SetText((B.lootOwn and (h.b.known or 0) > 0) and BTEXT.noneForYou or BTEXT.none)
+    V.none:SetShown((V.lootItems or 0) == 0)
 end
 
 local setWishStar = W.WishStar
@@ -884,8 +888,22 @@ end
 -- for the empty text over them.
 lootRows = function(B, h)
     local out = {}
-    for _, row in ipairs(h and h.items or {}) do out[#out + 1] = row end
+    local e = B.bossView.entry
     local recipes = h and bossRecipes(h.b.npc or h.npc)
+    if h and e and not B.lootOwn then
+        -- the whole loot for any class and spec (F-269); "Nur für dich" keeps the plan's own items. A recipe
+        -- stands in its group below, not twice.
+        local inGroup = {}
+        for _, rec in ipairs(recipes or {}) do inGroup[rec.id] = true end
+        for _, it in ipairs(ns.Dungeons.BossLoot(e.key, h.text, h.b.npc or h.npc)) do
+            if not inGroup[it.id] then
+                out[#out + 1] = { kind = "item", id = it.id, it = it, rec = it.rec, wished = it.wished, owned = it.owned }
+            end
+        end
+    else
+        for _, row in ipairs(h and h.items or {}) do out[#out + 1] = row end
+    end
+    local items = #out
     if recipes and #recipes > 0 then
         if #out == 0 then out[1] = { kind = "gap" } end
         local open = B.recipesOpen ~= false
@@ -894,7 +912,7 @@ lootRows = function(B, h)
             for _, rec in ipairs(recipes) do out[#out + 1] = { kind = "recipe", id = rec.id, rec = rec } end
         end
     end
-    return out
+    return out, items
 end
 
 local function fillLootRow(r, e)
@@ -1013,9 +1031,17 @@ local function buildBossView(B, top)
     plate.text:SetJustifyH("CENTER")
     plate:Hide()
     head.plate = plate
+    -- "Nur für dich" (F-269): off, the list shows all the boss's loot; on, only the upgrades and wishes
+    head.own = W.TabCheck(head, BTEXT.own, function()
+        B.lootOwn = not B.lootOwn or nil
+        if V.entry then showBosses(B, V.entry) end
+    end)
+    W.FitChip(head.own)
+    head.own:SetPoint("TOPRIGHT", -BV.END, BV.OWN_Y)
+    W.Tooltip(head.own, BTEXT.own, BTEXT.ownTip)
     head.name = W.Text(head, T.FONT.big)
     head.name:SetPoint("TOPLEFT", BV.HEAD_TEXT_X, BV.HEAD_NAME_Y)
-    head.name:SetPoint("TOPRIGHT", -BV.END, BV.HEAD_NAME_Y)
+    head.name:SetPoint("TOPRIGHT", head.own, "TOPLEFT", -BV.END, BV.HEAD_NAME_Y - BV.OWN_Y)
     head.sub = W.Text(head, T.FONT.text)
     head.sub:SetPoint("TOPLEFT", BV.HEAD_TEXT_X, BV.HEAD_SUB_Y)
     head.sub:SetPoint("TOPRIGHT", -BV.END, BV.HEAD_SUB_Y)
@@ -2074,7 +2100,7 @@ local function fillRun(B, plan)
             nd.link:Hide()
         end
         prev = nd
-        line((busy and GOLD_TEXT or GREY) .. t.name .. "|r", J.NODE_TEXT_X)
+        line((busy and GOLD_TEXT or GREY) .. (ns.NpcName and ns.NpcName(t.name, t.npc) or t.name) .. "|r", J.NODE_TEXT_X)
         if #t.goals > 0 then line(RTEXT.goals:format(table.concat(t.goals, ", ")), J.NODE_TEXT_X) end
         if #t.starts > 0 then line(START_COLOR .. RTEXT.starts:format(table.concat(t.starts, ", ")) .. "|r", J.NODE_TEXT_X) end
         if t.ups > 0 then line(GREEN .. RTEXT.ups:format(t.ups) .. "|r", J.NODE_TEXT_X) end

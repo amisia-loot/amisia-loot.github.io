@@ -206,13 +206,13 @@ def test_collector_drops_become_dungeon_world_and_quest_sources():
     }
     src, keep, zone_rows, *_ = build_gear.build(scan, collected, a, facts=FACTS)
     rec = lambda i: src.rows[keep[i][1][0] - 1]  # noqa: E731
-    assert rec(1) == ('D', 'The Deadmines', 'Edwin VanCleef', None, 36, 1581), 'with instance and area id'
+    assert rec(1) == ('D', 'The Deadmines', 'Edwin VanCleef', None, 36, 1581, 639), 'with instance, area and NPC id'
     w = rec(2)
     assert w[:4] == ('W', 'Wolf', 0, 0) and zone_rows[w[4]] == 'Wald von Elwynn'
     assert rec(3) == ('Q', 'The Quest', 0, 24, 'A', None, 500, 0)
     assert rec(4) == ('Q', 'Neue Quest', 31, 0, None, None, 99999)
     assert 5 not in keep, 'raid drops stay out'
-    assert rec(6) == ('D', 'The Deadmines', 'Cookie', None, 36, 1581)
+    assert rec(6) == ('D', 'The Deadmines', 'Cookie', None, 36, 1581, 645)
 
 
 def test_test_items_and_retired_items_stay_out():
@@ -232,7 +232,7 @@ def test_dungeon_drops_carry_instance_area_and_the_facts_name():
             22: scan_item('Gloves', q=3), 23: scan_item('Trash Boots', q=2)}
     wowsrc = {'dungeons': [{'name': 'Deadmines', 'bosses': [{'name': 'Edwin VanCleef', 'items': [{'n': 'Cruel Barb', 'd': '12%'}]}]}]}
     src, keep, *_ = build_gear.build(scan, {}, a, wowsrc=wowsrc, facts=FACTS)
-    assert src.rows[keep[20][1][0] - 1] == ('D', 'The Deadmines', 'Cookie', None, 36, 1581)
+    assert src.rows[keep[20][1][0] - 1] == ('D', 'The Deadmines', 'Cookie', None, 36, 1581, 645)
     assert src.rows[keep[21][1][0] - 1] == ('D', 'The Deadmines', 'Edwin VanCleef', '12%', 36, 1581), 'found by name'
     assert src.rows[keep[22][1][0] - 1] == ('D', 'The Deadmines', 'Sneed', None, 36, 1581), 'an encounter boss'
     assert src.rows[keep[23][1][0] - 1] == ('W', 'Trash (The Deadmines)', 0, 0)
@@ -402,7 +402,7 @@ def test_every_source_of_an_instance_of_wings_lands_in_its_wing():
                  38: ['Drop: Scorn [14693] @Scharlachrotes Kloster #party:189']}
     src, keep, *_ = build_gear.build(scan, collected, a, wowsrc=wowsrc, facts=WINGS)
     rec = lambda i: src.rows[keep[i][1][0] - 1]  # noqa: E731
-    assert rec(30)[:3] == ('D', 'Scarlet Monastery: Graveyard', 'Interrogator Vishas') and rec(30)[4:] == (189, 796)
+    assert rec(30)[:3] == ('D', 'Scarlet Monastery: Graveyard', 'Interrogator Vishas') and rec(30)[4:6] == (189, 796)
     assert rec(31)[:3] == ('D', 'Scarlet Monastery: Graveyard', 'Ironspine'), 'a rare of the wing'
     assert rec(32)[:3] == ('D', 'Scarlet Monastery: Cathedral', 'High Inquisitor Whitemane')
     assert rec(33)[:3] == ('D', 'Scarlet Monastery: Armory', 'Herod'), 'an encounter boss by its name'
@@ -764,7 +764,7 @@ def test_hand_sources_every_kind_becomes_its_record(tmp_path):
     scan = {i: scan_item(f'I{i}', q=3) for i in hand}
     src, keep, zone_rows, stats, *_ = build_gear.build(scan, {}, att(), facts=HAND_FACTS, hand=hand)
     recs = lambda i: [src.rows[n - 1] for n in keep[i][1]]  # noqa: E731
-    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429)]
+    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)]
     assert recs(2) == [('Q', 'Die Fackel', 30, 26, 'A', None, 4711)]
     assert recs(3) == [('V', 'Griselda', 1429, 'H', None, None, 900)]
     assert recs(4) == [('R', 'Mother Fang', 0, 1429, 901)]
@@ -782,7 +782,7 @@ def test_hand_sources_come_after_the_automatic_ones_and_never_twice(tmp_path):
     hand = build_gear.load_hand_sources(hand_file(tmp_path, items), HAND_FACTS)
     scan = {20: scan_item('Cookie Hat', q=3), 21: scan_item('Quest Hat', q=3)}
     src, keep, _, stats, *_ = build_gear.build(scan, {}, a, facts=HAND_FACTS, hand=hand)
-    assert [src.rows[n - 1] for n in keep[20][1]] == [('D', 'The Deadmines', 'Cookie', None, 36, 1581),
+    assert [src.rows[n - 1] for n in keep[20][1]] == [('D', 'The Deadmines', 'Cookie', None, 36, 1581, 645),
                                                       ('W', 'Wolf', 0, 0, 1429, 299)], 'the boss once, the hand one after'
     assert [src.rows[n - 1][0] for n in keep[21][1]] == ['Q'] and len(keep[21][1]) == 1, "ATT's quest record, once"
     assert stats['hand, known already'] == 2
@@ -837,7 +837,7 @@ def test_the_real_hand_file_gives_18316_its_boss_pusillin():
     scan = {18316: dict(scan_item('Obsidianschmuckstück', loc='INVTYPE_HOLDABLE', q=3, lvl=53), subclassID=0)}
     src, keep, *_ = build_gear.build(scan, {}, att(), facts=facts, hand=hand)
     recs = [src.rows[n - 1] for n in keep[18316][1]]
-    assert recs == [('D', 'Dire Maul', 'Pusillin', None, 429)], 'a boss drop of Dire Maul, instance 429'
+    assert recs == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)], 'a boss drop of Dire Maul, instance 429'
 
 
 # ---------------------------------------------------------------- QuestieDB (D-157)
@@ -862,7 +862,7 @@ def test_questie_gives_sources_only_to_items_no_other_source_names():
     q = questie({20: qitem(npcs=[299]), 21: qitem(npcs=[299])}, npcs={299: qnpc('Young Wolf', 12, 1, 2)})
     scan = {20: scan_item('Cookie Hat', q=3), 21: scan_item('Wolf Hat', q=3)}
     src, keep, _, stats, *_ = build_gear.build(scan, {}, a, facts=FACTS, questie=q)
-    assert [src.rows[n - 1] for n in keep[20][1]] == [('D', 'The Deadmines', 'Cookie', None, 36, 1581)], \
+    assert [src.rows[n - 1] for n in keep[20][1]] == [('D', 'The Deadmines', 'Cookie', None, 36, 1581, 645)], \
         'ATT names 20 already: QuestieDB adds nothing'
     assert [src.rows[n - 1] for n in keep[21][1]] == [('W', 'Young Wolf', 1, 2, 1429, 299)], \
         'the mob with its levels, its zone as a uiMapID'
@@ -876,7 +876,7 @@ def test_a_hand_source_wins_over_questie(tmp_path):
                 npcs={299: qnpc('Young Wolf', 12), 900: qnpc('Griselda', 12, title='Shoe Merchant', friendly='A')})
     src, keep, _, stats, *_ = build_gear.build({30: scan_item('Pusillin Hat', q=3)}, {}, att(), facts=HAND_FACTS,
                                                hand=hand, questie=q)
-    assert [src.rows[n - 1] for n in keep[30][1]] == [('D', 'Dire Maul', 'Pusillin', None, 429)]
+    assert [src.rows[n - 1] for n in keep[30][1]] == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)]
     assert not any(k.startswith('questie') for k in stats)
 
 
@@ -901,7 +901,7 @@ def test_questie_sources_become_records_of_our_kinds():
 
     def recs(i):
         return [src.rows[n - 1] for n in keep[i][1]] if i in keep else None
-    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429)], "a boss of the facts by its NPC, the facts' name"
+    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)], "a boss of the facts by its NPC, the facts' name"
     assert recs(2) == [('W', 'Trash (The Deadmines)', 0, 0)], 'a mob inside a dungeon: its trash'
     assert recs(3) == [('R', 'Mother Fang', 10, 1436, 901)], 'a rare outside'
     assert recs(4) == [('W', None, 10, 16)], 'more than six mobs: one world drop with their levels, two zones: none'
@@ -950,7 +950,7 @@ def test_web_sources_only_fill_what_no_other_source_names_in_their_order(tmp_pat
 
     def recs(i):
         return [src.rows[n - 1] for n in keep[i][1]] if i in keep else None
-    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429)], 'the hand file wins'
+    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)], 'the hand file wins'
     assert recs(2) == [('V', 'Griselda', 1429, 'A', 'Shoe Merchant', None, 900)], 'QuestieDB wins over the sites'
     assert recs(3) == [('W', 'Hogger', 0, 0, 1429)], 'the first site wins over the second'
     assert recs(4) == [('W', 'Mother Fang', 0, 0, 1429)], 'the second site fills what the first does not know'
@@ -996,8 +996,8 @@ def test_web_entries_become_records_of_our_kinds():
 
     def recs(i):
         return [src.rows[n - 1] for n in keep[i][1]] if i in keep else None
-    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429)], "a boss of the facts in the page's dungeon"
-    assert recs(2) == [('D', 'Dire Maul', 'Pusillin', None, 429)], 'a boss of exactly one dungeon, no place given'
+    assert recs(1) == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)], "a boss of the facts in the page's dungeon"
+    assert recs(2) == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)], 'a boss of exactly one dungeon, no place given'
     assert recs(3) == [('W', 'Trash (The Deadmines)', 0, 0)], 'another creature inside a dungeon: its trash'
     assert recs(4) == [('R', 'Mother Fang', 0, 1429)], 'a rare outside, with its zone as uiMapID'
     assert recs(5) == [('V', 'Bryanna Embreeze', 1413, 'H', 'Tailoring Supplies', None, 3000)], \

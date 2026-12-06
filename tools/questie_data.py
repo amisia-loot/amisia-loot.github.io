@@ -213,7 +213,7 @@ def race_faction(mask):
 
 
 def empty_db():
-    return {'commit': None, 'items': {}, 'npcs': {}, 'objects': {}, 'quests': {}}
+    return {'commit': None, 'items': {}, 'npcs': {}, 'objects': {}, 'quests': {}, 'npc_names': {}}
 
 
 def load(base=QUESTIE_CACHE):
@@ -274,6 +274,13 @@ def load(base=QUESTIE_CACHE):
             out['npcs'][nid] = {'name': _str(g('name')), 'min': _int(g('minLevel')), 'max': _int(g('maxLevel')),
                                 'rank': _int(g('rank')), 'zone': _int(g('zoneID')), 'title': _str(g('subName')),
                                 'friendly': _faction(_str(g('friendlyToFaction')))}
+        # every NPC's name (F-269): a boss or mob no other source names keeps its name, not "NPC 123"
+        at = keys.get('name')
+        if at is not None:
+            for nid, rec in data.items():
+                name = _str(rec[at]) if rec is not None else None
+                if name and isinstance(nid, (int, float)) and not isinstance(nid, bool):
+                    out['npc_names'][int(nid)] = name
     if dbs['object'] is not None:
         keys, data = _rows(dbs['object'], 'object')
         for oid in sorted(want_objs):

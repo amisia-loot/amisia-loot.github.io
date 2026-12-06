@@ -102,11 +102,14 @@ AmisiaDB.floors.bad = { 1 }
 R.Migrate(AmisiaDB)
 assert(AmisiaDB.floors[3065] == nil and AmisiaDB.floors.bad == nil, "bad floors dropped on load")
 M.GetBestMapForUnit, M.GetMapGroupID, M.GetMapGroupMembersInfo = keepM[1], keepM[2], keepM[3]
--- nothing learned: the map says how to learn it
+-- nothing learned (and no tile map, F-270): the map says how to learn it
+local keepTiles = NS.Data("DUNGEON_MAPS")
+NS.DUNGEON_MAPS = {}
 NS.ShowDungeon("thanes")
 B.parts.map:Click()
 assert(B.mapView.none:IsShown() and B.mapView.none:GetText():find("Betritt sie einmal", 1, true), B.mapView.none:GetText())
 B.parts.bosses:Click()
+NS.DUNGEON_MAPS = keepTiles
 
 ony.enc, thanes.enc, thanes.keys, thanes.maps = keep.oenc, keep.tenc, keep.tkeys, keep.tmaps
 time = keepTime

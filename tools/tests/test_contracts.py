@@ -510,7 +510,7 @@ def test_no_tool_fetches_from_the_forbidden_sites():
 # it), the three readers of phase 2 and the builders the spec docs/specs/2026-12-05-offene-datenquellen.md names
 OPEN_SOURCE_READERS = {'open_sources.py', 'build.py', 'open_drops.py', 'open_world.py', 'open_travel.py',
                        'build_bis.py', 'build_gear.py', 'build_dungeons.py', 'build_quests.py', 'build_dungeonquests.py',
-                       'build_map.py'}
+                       'build_map.py', 'build_dungeonmaps.py'}
 # what a generated file's header must carry when it names an open source (D-201): the credit its licence asks for
 OPEN_SOURCE_CREDITS = {
     'ForeverDB': ('-- Data: ForeverDB.net (https://foreverdb.net)', 'GPL-3.0'),

@@ -98,6 +98,11 @@ def test_load_from_the_cache():
     cut = open_drops.load(CACHE, npcs={100, 300}, items={501, 505})
     assert cut['OC'] == {100: {'k': 52, 's': 'r', 'it': {501: 9}, 'ik': {}}}
     assert cut['OX'] == {100: {505: 12.5}} and cut['used'] == ['c', 'r']
+    # a dungeon's NPC keeps its whole loot, the others stay cut to the items (F-269)
+    whole = open_drops.load(CACHE, npcs={100, 300}, items={501, 505}, whole={100})
+    assert whole['OC'][100]['it'] == oc[100]['it'], "NPC 100's every item"
+    assert set(whole['OC'].get(300, {}).get('it', {})) <= {501, 505}, 'NPC 300 cut as before'
+
 
 
 def test_a_missing_or_broken_source_is_left_out(tmp_path, capsys):

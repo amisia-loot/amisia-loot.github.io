@@ -261,6 +261,11 @@ def main(argv=None):
                 f'known; required level filled for {len(filled)}, changed for {len(changed)} (D-198)'
                 + (': ' + ', '.join(f'{q} {a}->{b}' for q, a, b in changed[:12]) + (' ...' if len(changed) > 12 else '')
                    if changed else ''))
+        # a quest giver no other source names keeps QuestieDB's name, not "NPC 123" (F-269)
+        names = (questie_data.load(args.questie) or {}).get('npc_names') or {}
+        for nid, n in (data.get('npcs') or {}).items():
+            if (not n.get('name') or re.match(r'^NPC \d+$', n['name'])) and names.get(nid):
+                n['name'] = names[nid]
     if args.open_sources and not args.empty:
         # EG Link confirms or doubts the pre-quests; it never adds one (D-201)
         pre_of = {qid: q.get('pre') for qid, q in data['quests'].items()

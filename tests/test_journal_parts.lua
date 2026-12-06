@@ -73,7 +73,9 @@ for _, it in ipairs(B.detail.items) do
 end
 assert(heads == 0 or items >= heads)
 
--- Karte: without floors "no map"
+-- Karte: without floors (and without a tile map, F-270: tests/test_dungeon_tile_map.lua) "no map"
+local keepTiles = NS.Data("DUNGEON_MAPS")
+NS.DUNGEON_MAPS = {}
 B.parts.map:Click()
 assert(B.mapView:IsShown() and not B.detail:IsShown() and B.mapView.none:IsShown(), "no map without floors")
 -- with two floors whose art the client has: the tiles, the floor row, the arrows
@@ -114,6 +116,7 @@ shownTiles = 0
 for _, t in ipairs(v.tiles) do if t:IsShown() then shownTiles = shownTiles + 1 end end
 assert(shownTiles == 2, "its tiles only")
 M.GetMapArtLayers, M.GetMapArtLayerTextures, M.GetMapInfo, M.GetPlayerMapPosition = keepM[1], keepM[2], keepM[3], keepM[4]
+NS.DUNGEON_MAPS = keepTiles
 
 -- Zugang (F-266): a key shows its tab; the key's head (icon, NÖTIG, what it opens, who needs it, have or not),
 -- the line over its steps, each step with its mark, title, giver and place, its line and two buttons
