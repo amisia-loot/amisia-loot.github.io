@@ -60,7 +60,8 @@ for key, need in pairs({ smgy = false, smlib = false, smarm = true, smcath = tru
     if need then assert(keys[1].item == 7146 and keys[1].need == "required", key) end
 end
 -- a boss's loot in its wing only; Mograine (no encounter) and the rares where their wing is
-assert(Dn.KnownLoot("smarm", "Herod") == 3 and Dn.KnownLoot("smgy", "Herod") == 0 and Dn.KnownLoot("smcath", "Herod") == 0)
+-- Herod: his three Classic items and a Forever one players saw him drop (ForeverDB, F-272)
+assert(Dn.KnownLoot("smarm", "Herod") == 4 and Dn.KnownLoot("smgy", "Herod") == 0 and Dn.KnownLoot("smcath", "Herod") == 0)
 assert(Dn.KnownLoot("smcath", "Scarlet Commander Mograine") == 3 and Dn.KnownLoot("smgy", "Ironspine") == 3)
 assert(Dn.KnownLoot("smlib", "Arcanist Doan") == 6)
 local function bossNames(key)
