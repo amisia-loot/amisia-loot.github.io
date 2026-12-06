@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.130.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.130.0) (2026-12-06)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.129.1...v2.130.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(dungeons): a boss's loot no longer lists grey items (F-271)
 
   Grey vendor trash that every boss drops filled the loot list under Dungeons & Raids; it is left out now, while white

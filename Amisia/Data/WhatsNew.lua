@@ -7,8 +7,15 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.129.1",
+version="2.130.0",
 versions={
+{"2.130.0",{
+{"F-273","Roll-Runde übersteht /reload, Taschen-Warnung beim Vergeben, Rest im Lootfenster","A roll round survives the loot lead's /reload, warns about full bags and shows what is left","all"},
+{"F-274","Roll-Runde für mehrere Kopien eines Items","One round for several copies of an item","all"},
+{"F-275","Fehlerbericht mit Umfeld: Build, Gruppe, Instanz, Fehlerzahl","Bug reports carry the sender's context","all"},
+{"F-276","Lootregeln: Ziel \"Zufall\" und eine Regel für Rezepte","\"Zufall\" target and \"Rezepte\" rule kind","all"},
+{"F-271","Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf","A boss's loot no longer lists grey items","dungeons"},
+}},
 {"2.129.1",{
 {"F-271","Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf","Choose \"Alle\" or a spec in the spec menu to filter a boss's loot, sorted by drop chance","dungeons"},
 {"F-272","Quellenlücken: PvP-Rang, Quests, Dungeon- und Mob-Drops aus ForeverDB","Sources for 434 more items: PvP rank gear, quest rewards, dungeon, rare and mob drops","gear"},
@@ -22,9 +29,6 @@ versions={
 }},
 {"2.127.2",{
 {"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue gear visible, footer text not cut","all"},
-}},
-{"2.127.1",{
-{"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue with battleground icons, narrower and tidier","all"},
 }},
 },
 }
