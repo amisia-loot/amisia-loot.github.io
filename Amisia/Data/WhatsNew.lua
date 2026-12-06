@@ -7,8 +7,12 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.129.0",
+version="2.129.1",
 versions={
+{"2.129.1",{
+{"F-271","Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf","Choose \"Alle\" or a spec in the spec menu to filter a boss's loot, sorted by drop chance","dungeons"},
+{"F-272","Quellenlücken: PvP-Rang, Quests, Dungeon- und Mob-Drops aus ForeverDB","Sources for 434 more items: PvP rank gear, quest rewards, dungeon, rare and mob drops","gear"},
+}},
 {"2.129.0",{
 {"F-270","Dungeonkarten ohne Besuch: Kacheln des Spiels, Bosse und Eingang","Dungeon maps without a visit, with the bosses and the entrance","dungeons"},
 {"F-269","Ganze Beute der Bosse, echte Namen und Porträts","A boss's whole loot for every class, real names and portraits for every mob","dungeons"},
@@ -21,10 +25,6 @@ versions={
 }},
 {"2.127.1",{
 {"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue with battleground icons, narrower and tidier","all"},
-}},
-{"2.127.0",{
-{"F-266","Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte","Access steps with quest givers, places, waypoint and world map","dungeons"},
-{"F-267","Abfahrtszeiten der Zeppeline und Schiffe","Departure times of the zeppelins and ships","dungeons"},
 }},
 },
 }

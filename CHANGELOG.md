@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.129.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.129.1) (2026-12-06)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.129.0...v2.129.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - data(gear): sources for 434 more items: PvP rank gear, quest rewards, dungeon, rare and mob drops (F-272)
 
   The gear planner's list "ohne bekannte Quelle" shrinks from about 1060 to about 630 items. The new sources come from
