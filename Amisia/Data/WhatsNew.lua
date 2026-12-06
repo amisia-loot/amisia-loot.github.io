@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.130.0",
+version="2.131.0",
 versions={
+{"2.131.0",{
+{"F-277","Ausrüstung eines Gildenmitglieds im Ausrüstungsplaner ansehen","View a guild member's gear in the gear planner","all"},
+}},
 {"2.130.0",{
 {"F-273","Roll-Runde übersteht /reload, Taschen-Warnung beim Vergeben, Rest im Lootfenster","A roll round survives the loot lead's /reload, warns about full bags and shows what is left","all"},
 {"F-274","Roll-Runde für mehrere Kopien eines Items","One round for several copies of an item","all"},
@@ -26,9 +29,6 @@ versions={
 }},
 {"2.128.0",{
 {"F-268","Offene Datenquellen: Dropchancen, Händlerpreise, Orte und Fahrpläne der Community","Vendor prices, currencies and standings from open community data","forever"},
-}},
-{"2.127.2",{
-{"F-227","Gilden-Warteschlange für Schlachtfelder","Guild queue gear visible, footer text not cut","all"},
 }},
 },
 }
