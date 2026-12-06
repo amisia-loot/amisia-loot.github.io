@@ -7,7 +7,7 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.128.0",
+version="2.128.1",
 versions={
 {"2.128.0",{
 {"F-268","Offene Datenquellen: Dropchancen, Händlerpreise, Orte und Fahrpläne der Community","Vendor prices, currencies and standings from open community data","forever"},
