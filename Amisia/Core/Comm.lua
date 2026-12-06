@@ -287,16 +287,17 @@ local function needEntry(e)
     return id ~= nil and isNum(id, 1, 9999999) and isNum(min, 0, 99999) and isNum(target, 0, 99999)
 end
 
--- a loot rule "id:kind:value:target" (LootRules.lua): q with 2 or 3 and m with "-" to bank or de, i
--- with item ids joined by "+" (at most 50) to bank or de, p with one item id to a player's name ("_"
--- for the space, no digits)
-local function ruleTarget(v) return v == "bank" or v == "de" end
+-- a loot rule "id:kind:value:target" (LootRules.lua): q with 2 or 3 and m with "-" to bank, de or rnd
+-- (a random candidate), i with item ids joined by "+" (at most 50) to bank, de or rnd, p with one item
+-- id to a player's name ("_" for the space, no digits), r (recipes) with "-" to bank, rnd or a name
+local function ruleTarget(v) return v == "bank" or v == "de" or v == "rnd" end
 local function ruleName(v)
     return type(v) == "string" and v ~= "" and #v <= 48 and not v:find("[%s%c,:|+%d]") and not ruleTarget(v:lower())
 end
 local function ruleEntry(e)
-    local _, k, value, to = e:match("^(%x%x%x%x):([qmip]):([^:]+):([^:]+)$")
+    local _, k, value, to = e:match("^(%x%x%x%x):([qmipr]):([^:]+):([^:]+)$")
     if not k then return false end
+    if k == "r" then return value == "-" and (to == "bank" or to == "rnd" or ruleName(to)) end
     if k == "q" then return (value == "2" or value == "3") and ruleTarget(to) end
     if k == "m" then return value == "-" and ruleTarget(to) end
     if k == "p" then return isNum(value, 1, 9999999) and ruleName(to) end
@@ -528,16 +529,17 @@ local VALID = {
     end,
     MQ = function(f) return #f >= 1 and isNum(f[1], 0, 4294967295) end,
     -- the roll window (RollWindow.lua): WS <round id> <item string> <seconds> <R|B|N> <flags T/S|->
-    -- <reservers|-> [<min bid or price|->] [<price offspec|->] [<tie names|->]; WE <round id> <D|X>
-    -- <winner|-> [<result>]; WA <round id> <P|N|G|B> [<bid>]; WF <round id> (bags full, F-247)
+    -- <reservers|-> [<min bid or price|->] [<price offspec|->] [<tie names|->] [<copies 2-5>]; WE <round id> <D|X>
+    -- <winner|-> [<result>] [<further winners>] (F-274); WA <round id> <P|N|G|B> [<bid>]; WF <round id> (bags full, F-247)
     WS = function(f)
         if #f < 6 or not isHex(f[1], 4) or type(f[2]) ~= "string" or #f[2] > 120 or not f[2]:match("^item:%d+[%-%d:]*$") then return false end
         if not isNum(f[3], 5, 120) or not ROUND_ART[f[4]] or not isFlags(f[5], "TS") then return false end
         if not commaList(f[6], 8, rollName, true) or not optNum(f[7]) or not optNum(f[8]) then return false end
-        return f[9] == nil or commaList(f[9], 10, rollName, true)
+        if f[9] ~= nil and not commaList(f[9], 10, rollName, true) then return false end
+        return f[10] == nil or isNum(f[10], 2, 5)
     end,
     WE = function(f) return #f >= 3 and isHex(f[1], 4) and (f[2] == "D" or f[2] == "X") and (f[3] == "-" or rollName(f[3]))
-                         and (f[4] == nil or rollResult(f[4])) end,
+                         and (f[4] == nil or rollResult(f[4])) and (f[5] == nil or commaList(f[5], 4, rollName)) end,
     WA = function(f) return #f >= 2 and isHex(f[1], 4) and ANSWER[f[2]] == true and (f[2] ~= "B" or isNum(f[3], 1, 9999999)) end,
     WF = function(f) return #f >= 1 and isHex(f[1], 4) end,
     -- the raid sign-up (Raid/Signup.lua): AN <night> <A|V|X> <T|H|M|R|-> <class|-> <epoch> <event id|->
@@ -561,7 +563,8 @@ local VALID = {
     IV = function(f) return #f >= 4 and charName(f[1]) and CLASS_TOKEN[f[2]] == true and isNum(f[3], 1, 99) and commaList(f[4], 6, lockEntry, true) end,
     IQ = function(f) return #f >= 1 and f[1] == "-" end,
     -- feedback (Core/Feedback.lua): FB <id> <part> <parts 2-4>, part 1: <B|W> <version> <f|t|e> <locale>
-    -- <class|-> <level> <page|-> <error|->, the others: <text piece> (escaped); FA <id> ("angekommen")
+    -- <class|-> <level> <page|-> <error|-> [<context|->] (F-275: optional, not checked here, Feedback.lua cleans it),
+    -- the others: <text piece> (escaped); FA <id> ("angekommen")
     FB = function(f)
         if #f < 4 or not feedbackId(f[1]) or not isNum(f[2], 1, 4) or not isNum(f[3], 2, 4) or tonumber(f[2]) > tonumber(f[3]) then return false end
         if f[2] == "1" then

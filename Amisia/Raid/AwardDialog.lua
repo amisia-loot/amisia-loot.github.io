@@ -277,8 +277,9 @@ local function setItem(x)
     -- the round's winner and his kind, when a finished round for this item is recent
     local r = roundFor(id)
     if r then
-        st.winner = r.winner
-        st.kind = ns.RollKind(id, r.winner)
+        -- F-274: a round with copies offers the first winner who has no copy yet
+        st.winner = (ns.RollNextWinner and ns.RollNextWinner(r)) or r.winner
+        st.kind = ns.RollKind(id, st.winner)
         if st.kind == "-" then st.kind = "MS" end
     end
     return true

@@ -8,10 +8,12 @@
 -- Strangers may send, so the receiver caps everything: 3 reports per sender and day, 500 characters,
 -- 4 parts within 60 s, 300 reports in the inbox (the oldest done ones go first), codes and bars
 -- stripped, the sender only from the server's name, blocked senders dropped. Also keeps the last Lua
--- error naming Amisia (the client's error handler, chained) for "Fehler anhängen".
+-- error naming Amisia (the client's error handler, chained) for "Fehler anhängen", and counts them.
+-- A bug also carries its context (F-275): the client build, the group, the instance with its
+-- difficulty and the Amisia errors since the login, as codes in part 1's field 12 (see ctxOf).
 -- Saved: AmisiaDB.feedback { v = 1, seq, out = { { id, kind = B/W, text, meta, at, state, tries, next } },
 -- inbox = { { id, from, kind, text, meta, at, done, new } }, day = { date, n }, recv = { date, n = { [lower
--- name] = n } }, blocked = { [lower name] = true }, err = { m, at } }; meta = { v, g, loc, cls, lvl, page, err }.
+-- name] = n } }, blocked = { [lower name] = true }, err = { m, at } }; meta = { v, g, loc, cls, lvl, page, err, ctx }.
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -168,12 +170,14 @@ end
 -- The last Amisia error (for "Fehler anhängen")
 ---------------------------------------------------------------------------
 local lastErr   -- { m, at } before AmisiaDB is there
+local errCount = 0   -- the Amisia errors noted since the login (F-275)
 
 local function noteError(msg)
     msg = ns.Plain(msg)
     if type(msg) ~= "string" or not msg:find("Amisia", 1, true) then return end
     local m = Fb.Clean(msg:gsub("^.-AddOns[/\\]", ""), 300)
     if m == "" then return end
+    errCount = errCount + 1
     lastErr = { m = m, at = epoch() }
     local fb = fbData()
     if fb then fb.err = lastErr end
@@ -211,7 +215,112 @@ local function plainField(v, max)
     return v
 end
 
--- The details of a report, checked: { v, g, loc, cls, lvl, page, err }.
+---------------------------------------------------------------------------
+-- The context of a bug (F-275): codes joined by ",", the instance last (its name may hold a comma):
+-- b<version>/<build>, r<n> (raid) / p<n> (party) / s (alone), e<Amisia errors since the login>,
+-- i<difficulty id>:<instance name>. Codes, so the author reads it in his own language; at most CTX_MAX.
+---------------------------------------------------------------------------
+local CTX_MAX = 120   -- characters (the sender: bytes) of the context
+local CTX_NAME = 60   -- characters of the instance name
+
+-- s cut to at most bytes bytes at a character.
+local function cutBytes(s, bytes)
+    local cur = ""
+    for ch in s:gmatch(CHAR) do
+        if #cur + #ch > bytes then break end
+        cur = cur .. ch
+    end
+    return cur
+end
+
+-- The context read: { b = version, n = build, grp = "r"/"p"/"s", size, e, diff, inst }; bad or
+-- unknown codes are dropped.
+local function parseCtx(s)
+    local c = {}
+    if type(s) ~= "string" then return c end
+    while s ~= "" do
+        local diff, name = s:match("^i(%d+):(.*)$")
+        if diff then
+            name = (Fb.Clean(name, CTX_NAME):gsub("%s+", " "))
+            if name ~= "" and #diff <= 4 then c.diff, c.inst = tonumber(diff), name end
+            break
+        end
+        local seg, rest = s:match("^([^,]*),?(.*)$")
+        s = rest
+        local v, b = seg:match("^b(%d+%.%d+%.%d+)/(%d+)$")
+        local g, n = seg:match("^([rp])(%d+)$")
+        local e = seg:match("^e(%d+)$")
+        if v and not c.b and #v <= 16 and #b <= 9 then
+            c.b, c.n = v, b
+        elseif g and not c.grp and #n <= 2 and int(tonumber(n), 1, 40) then
+            c.grp, c.size = g, tonumber(n)
+        elseif seg == "s" and not c.grp then
+            c.grp = "s"
+        elseif e and not c.e and #e <= 3 then
+            c.e = tonumber(e)
+        end
+    end
+    return c
+end
+
+-- The codes of a read context in order (the instance last).
+local function ctxSegments(c)
+    local out = {}
+    if c.b then out[#out + 1] = "b" .. c.b .. "/" .. c.n end
+    if c.grp then out[#out + 1] = c.grp == "s" and "s" or c.grp .. c.size end
+    if c.e then out[#out + 1] = "e" .. c.e end
+    if c.inst then out[#out + 1] = "i" .. c.diff .. ":" .. c.inst end
+    return out
+end
+
+-- A context as it may be kept: cleaned (codes and bars away, CTX_MAX characters), only known codes;
+-- nil when nothing is left ("-" too). Strangers send it (D-61).
+local function shapeCtx(s)
+    if type(s) ~= "string" or s == "" or s == "-" then return nil end
+    local segs = ctxSegments(parseCtx(Fb.Clean(s, CTX_MAX)))
+    return #segs > 0 and table.concat(segs, ",") or nil
+end
+
+-- A kept context in at most bytes bytes: the instance name shorter, then codes dropped from the end;
+-- nil when none fits.
+local function fitCtx(ctx, bytes)
+    local segs = ctxSegments(parseCtx(ctx))
+    while #segs > 0 do
+        local s = table.concat(segs, ",")
+        if #s <= bytes then return s end
+        local head, name = segs[#segs]:match("^(i%d+:)(.*)$")
+        local keep = head and #name - (#s - bytes) or 0
+        if keep >= 4 then segs[#segs] = head .. cutBytes(name, keep) else table.remove(segs) end
+    end
+    return nil
+end
+
+-- This client's context now (raw codes, shaped by shapeMeta): the build, the group, the instance with
+-- its difficulty (none outside), the Amisia errors since the login.
+local function ctxNow()
+    local segs = {}
+    local okB, ver, build = pcall(GetBuildInfo)
+    ver, build = okB and ns.Plain(ver), okB and ns.Plain(build)
+    if type(ver) == "string" and (type(build) == "string" or type(build) == "number") then
+        segs[#segs + 1] = "b" .. ver .. "/" .. tostring(build)
+    end
+    local okR, raid = pcall(function() return IsInRaid and ns.Plain(IsInRaid()) end)
+    local okP, party = pcall(function() return IsInGroup and ns.Plain(IsInGroup()) end)
+    local okN, n = pcall(function() return GetNumGroupMembers and tonumber(ns.Plain(GetNumGroupMembers())) end)
+    n = okN and n or 0
+    if okR and raid and n > 0 then segs[#segs + 1] = "r" .. n
+    elseif okP and party and n > 0 then segs[#segs + 1] = "p" .. n
+    else segs[#segs + 1] = "s" end
+    segs[#segs + 1] = "e" .. math.min(errCount, 999)
+    local okI, name, kind, diff = pcall(GetInstanceInfo)
+    name, kind, diff = okI and ns.Plain(name), okI and ns.Plain(kind), okI and tonumber(ns.Plain(diff))
+    if type(name) == "string" and name ~= "" and type(kind) == "string" and kind ~= "none" then
+        segs[#segs + 1] = "i" .. math.floor(math.max(0, math.min(diff or 0, 9999))) .. ":" .. name
+    end
+    return table.concat(segs, ",")
+end
+
+-- The details of a report, checked: { v, g, loc, cls, lvl, page, err, ctx }.
 local function shapeMeta(m)
     m = type(m) == "table" and m or {}
     local v = plainField(m.v, 12)
@@ -223,6 +332,7 @@ local function shapeMeta(m)
         lvl = int(m.lvl, 1, 99) and m.lvl or nil,
         page = type(m.page) == "string" and #m.page <= 24 and m.page:match("^[%w_]+$") and m.page or nil,
         err = type(m.err) == "string" and m.err ~= "" and Fb.Clean(m.err, 300) or nil,
+        ctx = shapeCtx(m.ctx),
     }
 end
 
@@ -339,7 +449,7 @@ function Fb.CanSend(retry)
 end
 
 -- The details that go with a report (shown under the field): Amisia version, game, client language,
--- class, level, the page open before; for a bug the last Amisia error when withErr.
+-- class, level, the page open before; for a bug the last Amisia error when withErr and its context (F-275).
 function Fb.Meta(kind, withErr)
     local _, cls = UnitClass("player")
     local lvl = tonumber(ns.Plain(UnitLevel("player")))
@@ -347,7 +457,7 @@ function Fb.Meta(kind, withErr)
     if page == "feedback" then page = nil end
     return shapeMeta({ v = ns.VERSION, g = GAME_CODE[ns.GAME], loc = GetLocale(), cls = ns.Plain(cls),
                        lvl = lvl and math.floor(lvl) or nil, page = page,
-                       err = kind == "B" and withErr and Fb.LastError() or nil })
+                       err = kind == "B" and withErr and Fb.LastError() or nil, ctx = kind == "B" and ctxNow() or nil })
 end
 
 -- The details as one line of text.
@@ -362,16 +472,39 @@ function Fb.MetaText(meta)
         local p = ns.Panel(meta.page)
         parts[#parts + 1] = L["Seite: %s"]:format(p and p.label or meta.page)
     end
+    -- the context of a bug (F-275), read in this client's language
+    local c = parseCtx(meta.ctx)
+    if c.b then parts[#parts + 1] = L["Build %s (%s)"]:format(c.b, c.n) end
+    if c.grp == "r" then parts[#parts + 1] = L["Raid %d"]:format(c.size)
+    elseif c.grp == "p" then parts[#parts + 1] = L["Gruppe %d"]:format(c.size)
+    elseif c.grp == "s" then parts[#parts + 1] = L["allein"] end
+    if c.inst then
+        local d
+        if c.diff > 0 then
+            local ok, dn = pcall(function() return _G.GetDifficultyInfo and ns.Plain(GetDifficultyInfo(c.diff)) end)
+            d = ok and type(dn) == "string" and dn ~= "" and dn or L["Schwierigkeit %d"]:format(c.diff)
+        end
+        parts[#parts + 1] = d and ("%s (%s)"):format(c.inst, d) or c.inst
+    end
+    if c.e then parts[#parts + 1] = L["%d Fehler seit Login"]:format(c.e) end
     return table.concat(parts, " · ")
 end
 
 -- The FB messages of a report: the details first, then the text in pieces; nil when it is too long.
+-- Field 12 of the details, the context (F-275), takes what the message leaves (it is shortened, never
+-- the error); old clients ignore it.
 local function messages(e)
     local list = pieces(e.text)
     if #list == 0 or #list > TEXT_PARTS then return nil end
     local m, n = e.meta, #list + 1
-    local out = { { e.id, "1", tostring(n), e.kind, m.v or "?", m.g or "f", m.loc or "enUS", m.cls or "-",
-                    tostring(m.lvl or 0), m.page or "-", m.err and cutEscaped(m.err, ERR_BYTES) or "-" } }
+    local first = { e.id, "1", tostring(n), e.kind, m.v or "?", m.g or "f", m.loc or "enUS", m.cls or "-",
+                    tostring(m.lvl or 0), m.page or "-", m.err and cutEscaped(m.err, ERR_BYTES) or "-" }
+    -- the envelope: protocol, kind, a tab before every field (Comm.lua)
+    local used = #tostring(ns.SYNC_PROTO) + 2 + #first
+    for _, f in ipairs(first) do used = used + #f end
+    local room = (ns.COMM_MAX_TEXT or 250) - used - 1
+    if room >= 1 then first[12] = m.ctx and fitCtx(m.ctx, math.min(room, CTX_MAX)) or "-" end
+    local out = { first }
     for i, p in ipairs(list) do out[i + 1] = { e.id, tostring(i + 1), tostring(n), p } end
     return out
 end
@@ -714,7 +847,7 @@ local function finish(fb, from, sender, s)
     if clean == "" or Fb.Chars(clean) > Fb.MAX_CHARS then return end
     local errText = m[11] ~= nil and m[11] ~= "-" and Fb.Clean(unescape(m[11]), 300) or nil
     local meta = shapeMeta({ v = m[5], g = m[6], loc = m[7], cls = m[8], lvl = tonumber(m[9]), page = m[10] ~= "-" and m[10] or nil,
-                             err = errText })
+                             err = errText, ctx = m[12] })
     local _, fresh = storeReport(fb, from, s.id, m[4], clean, meta)
     if fresh then
         fb.recv.n[from:lower()] = received(fb, from) + 1

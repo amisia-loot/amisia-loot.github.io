@@ -1,10 +1,13 @@
 -- Amisia loot rules: the master looter's small loot goes out by fixed rules (spec
 -- docs/specs/2026-10-08-loot-abend.md, part 2; DECISIONS D-37). An officer keeps an ordered list of
 -- rules in the settings ("Lootregeln"); the first rule that matches an item wins:
---   q  quality up to uncommon or rare  -> bank or disenchanter
---   m  the learned raid materials       -> bank or disenchanter
---   i  a list of named items            -> bank or disenchanter
+--   q  quality up to uncommon or rare  -> bank, disenchanter or a random candidate
+--   m  the learned raid materials       -> bank, disenchanter or a random candidate
+--   i  a list of named items            -> bank, disenchanter or a random candidate
 --   p  one named item                   -> one player
+--   r  every recipe below epic          -> bank, a random candidate or one player (F-276)
+-- "Zufall" (target rnd) gives the item to one of the slot's master loot candidates, picked by
+-- math.random on the master looter's client (the master looter may be hit like anyone).
 -- When the master looter (officer rank and officer view, master loot, a running recording) opens a
 -- corpse, the rules hand the items out by GiveMasterLoot one second later ("automatisch", the
 -- default) or on a click on the bar beside the loot window ("Ein Klick"). Every hand-out becomes a
@@ -12,12 +15,14 @@
 -- chat line what the rules gave. Nothing happens without rules (a fresh install has none), while
 -- paused, in combat or the encounter lockdown (the run waits for ADDON_RESTRICTION_STATE_CHANGED),
 -- or for an item that is soft-reserved by someone in the raid, has a loot prio, is on a raider's
--- guild wishlist, got an upgrade or wish answer, has a roll or points round, or is legendary.
+-- guild wishlist, got an upgrade or wish answer, has a roll or points round, or is legendary. In a
+-- points raid (DKP, EPGP) the rules that give to a player (kind p, a player's name or "Zufall") rest.
 -- "Probe" in the settings section (or "/amisia regeln probe") tells what the rules would do and gives
 -- nothing: for the open loot window, else for an item asked in a dialog.
 --
 -- Sharing between officers (Comm.lua checks the fields):
---   MR <rev> <part> <parts> <set by> <id:kind:value:target,...|->  a rule set in at most 4 parts
+--   MR <rev> <part> <parts> <set by> <id:kind:value:target,...|->  a rule set in at most 4 parts;
+--      target bank, de, rnd or a name; kind r has the value "-" (older versions refuse rnd and r)
 --   MQ <rev>   "who has a newer set?" once after the login; an officer whose sent set is newer
 --              answers with MR by whisper
 -- A received set is only an offer: it counts once an officer takes it over ("Übernehmen").
@@ -44,9 +49,11 @@ local NEED_WAIT, NEED_TRIES = 3, 2   -- an open "Wer braucht das?" question hold
 local CORPSE_KEEP = 12 * 3600
 local NOTE_MARK = "Regel: "   -- l10n-ok: the fixed marker of a rule's award note (data, read on the site)
 local MASTER = (Enum and Enum.LootMethod and Enum.LootMethod.Masterlooter) or 2
-local KINDS = { q = true, m = true, i = true, p = true }
+local KINDS = { q = true, m = true, i = true, p = true, r = true }
 local messages                -- the MR messages of a rule list (below, "Sharing between officers")
-local SPECIAL = { bank = true, de = true }
+local SPECIAL = { bank = true, de = true, rnd = true }   -- the targets that are no player
+local RECIPE_TO = { bank = true, rnd = true }               -- kind r: these, or a player's name
+local CLASS_RECIPE = (Enum and Enum.ItemClass and Enum.ItemClass.Recipe) or 9
 
 local DB                      -- AmisiaDB
 local lootOpen, fromItem, serial = false, false, 0
@@ -108,6 +115,7 @@ local function cleanItems(list, max)
 end
 
 -- A rule in shape, or nil: { id = 4 hex, k, q (2 or 3, kind q), items (kinds i and p), to, by }.
+-- to: a player's name (kind p), bank, rnd or a name (kind r), else bank, de or rnd.
 local function cleanRule(r)
     if type(r) ~= "table" or not KINDS[r.k] then return nil end
     local id = type(r.id) == "string" and r.id:match("^%x%x%x%x$") and r.id:lower()
@@ -118,6 +126,10 @@ local function cleanRule(r)
         out.to = playerName(r.to)
         if #out.items ~= 1 or not out.to then return nil end
         return out
+    end
+    if r.k == "r" then
+        out.to = RECIPE_TO[r.to] and r.to or playerName(r.to)
+        return out.to and out or nil
     end
     if not SPECIAL[r.to] then return nil end
     out.to = r.to
@@ -181,6 +193,7 @@ local QUALITY_WORD = { [2] = L["Selten (grün)"], [3] = L["Rar (blau)"] }
 local function targetWord(to)
     if to == "bank" then return L["Bank##Ziel"] end
     if to == "de" then return L["Entzaubern"] end
+    if to == "rnd" then return L["Zufall"] end
     return to
 end
 
@@ -188,6 +201,7 @@ end
 local function whatText(r)
     if r.k == "q" then return L["Qualität bis %s"]:format(QUALITY_WORD[r.q] or "?") end
     if r.k == "m" then return L["Raidmaterialien"] end
+    if r.k == "r" then return L["Rezepte"] end
     if #r.items == 1 then return ns.ItemName(r.items[1]) end
     return L["%d Items"]:format(#r.items)
 end
@@ -197,8 +211,11 @@ function ns.LootRuleLabel(r)
     return ("%s -> %s"):format(whatText(r), targetWord(r.to))
 end
 
--- The name a rule gives to now, or nil and why not (the bank or disenchanter name is missing).
+-- The name a rule gives to now, or nil and why not (the bank or disenchanter name is missing). A
+-- "Zufall" rule gives RANDOM: the run picks the candidate.
+local RANDOM = L["ein zufälliger Kandidat"]
 local function targetName(r)
+    if r.to == "rnd" then return RANDOM end
     if r.to == "bank" or r.to == "de" then
         local name = ns.Get(r.to == "bank" and "awards.bankName" or "awards.deName")
         if type(name) ~= "string" or name == "" then
@@ -265,6 +282,7 @@ function ns.AddLootRule(spec)
         if spec.k == "p" and #items > 1 then return nil, L["Eine Spieler-Regel gilt für genau ein Item."] end
     end
     if spec.k == "p" and not playerName(spec.to) then return nil, L["Name fehlt oder ist ungültig."] end
+    if spec.k == "r" and not RECIPE_TO[spec.to] and not playerName(spec.to) then return nil, L["Name fehlt oder ist ungültig."] end
     local id = newRuleId(lr)
     if not id then return nil, L["Ungültiger Wert."] end
     local r = cleanRule({ id = id, k = spec.k, q = spec.q, items = items, to = spec.to, by = me() })
@@ -349,9 +367,18 @@ end
 ---------------------------------------------------------------------------
 -- What the rules do with an item
 ---------------------------------------------------------------------------
+-- Whether an item is a recipe (pattern, plans, formula ...): its item class, also uncached.
+local function isRecipe(id)
+    local instant = C_Item and C_Item.GetItemInfoInstant
+    if type(instant) ~= "function" then return false end
+    local ok, _, _, _, _, _, class = pcall(instant, id)
+    return ok and ns.Plain(class) == CLASS_RECIPE
+end
+
 local function matches(r, id, q)
     if r.k == "q" then return q ~= nil and q <= r.q end
     if r.k == "m" then return ns.MATS[id] ~= nil end
+    if r.k == "r" then return q ~= nil and q < 4 and isRecipe(id) end
     for _, x in ipairs(r.items) do
         if x == id then return true end
     end
@@ -401,7 +428,8 @@ function ns.LootRuleGuard(id, q)
     return nil
 end
 
--- One item through the rules: { rule, index, name } when a rule gives it, else { why }. A quality
+-- One item through the rules: { rule, index, name, random } when a rule gives it (random: "Zufall",
+-- the run picks the name), else { why }. A quality or recipe
 -- rule passes over an item the loot announcement names (a later item or player rule may take it).
 local function decide(id, q)
     if q and q >= 5 then return { why = L["legendär"] } end
@@ -409,7 +437,7 @@ local function decide(id, q)
     local rule, index, held
     for i, r in ipairs(list) do
         if matches(r, id, q) then
-            if r.k ~= "q" or not announced(id, q) then rule, index = r, i break end
+            if (r.k ~= "q" and r.k ~= "r") or not announced(id, q) then rule, index = r, i break end
             held = held or i
         end
     end
@@ -417,10 +445,10 @@ local function decide(id, q)
     if not rule then return { why = L["keine Regel"] } end
     local guard = ns.LootRuleGuard(id, q)
     if guard then return { why = guard, rule = rule, index = index, blocked = true } end
-    if rule.k == "p" and pointsRaid() then return { why = L["Punkte-Raid: Spieler-Regeln ruhen"], rule = rule, index = index, blocked = true } end
+    if (rule.k == "p" or not (rule.to == "bank" or rule.to == "de")) and pointsRaid() then return { why = L["Punkte-Raid: Spieler-Regeln ruhen"], rule = rule, index = index, blocked = true } end
     local name, missing = targetName(rule)
     if not name then return { why = missing, rule = rule, index = index, blocked = true } end
-    return { rule = rule, index = index, name = name }
+    return { rule = rule, index = index, name = name, random = rule.to == "rnd" or nil }
 end
 
 local function slotQuality(slot, link)
@@ -515,14 +543,30 @@ end
 ---------------------------------------------------------------------------
 -- Handing out
 ---------------------------------------------------------------------------
--- "[Item] an die Bank (Name)", "[Item] zum Entzaubern (Name)", "[Item] an Name"
+-- "[Item] an die Bank (Name)", "[Item] zum Entzaubern (Name)", "[Item] per Zufall an Name", "[Item] an Name"
 local function givenText(e)
+    if e.random then return L["%s per Zufall an %s"]:format(e.link, e.name) end
     if e.rule.to == "bank" then return ("%s %s"):format(e.link, L["an die Bank (%s)"]:format(e.name)) end
     if e.rule.to == "de" then return ("%s %s"):format(e.link, L["zum Entzaubern (%s)"]:format(e.name)) end
     return L["%s an %s##Regel"]:format(e.link, e.name)
 end
 
 local refreshBar
+
+-- "Zufall": one of the slot's master loot candidates, picked at random (a secret name is skipped:
+-- the raid chat line could not name it). Returns the index and the name, or nil.
+local function randomCandidate(slot)
+    local list = {}
+    for i = 1, 40 do
+        local c = GetMasterLootCandidate(slot, i)
+        local name = ns.FullName(ns.Plain(c))
+        -- every index, like ns.LootCandidate: the list may have gaps (a raider out of range)
+        if name then list[#list + 1] = { i = i, name = name } end
+    end
+    if #list == 0 then return nil end
+    local pick = list[math.random(#list)]
+    return pick.i, pick.name
+end
 
 -- The hand-outs of the run are settled: the arrived ones go into one raid chat line, only from the
 -- loot lead (D-27); with timeout the ones whose slot did not clear within 3 s (all of them when the
@@ -583,8 +627,17 @@ local function run(manual)
     local n = 0
     for _, e in ipairs(todo) do
         if not (ns.PendingAward and ns.PendingAward(e.slot)) and ns.ItemID(ns.Plain(GetLootSlotLink(e.slot))) == e.id then
-            local idx, unclear = ns.LootCandidate(e.slot, e.name)
-            if not idx then
+            local idx, unclear, picked
+            if e.random then
+                idx, picked = randomCandidate(e.slot)
+                e.name = picked or RANDOM
+            else
+                idx, unclear = ns.LootCandidate(e.slot, e.name)
+            end
+            if not idx and e.random then
+                failed[e.slot] = L["kein Kandidat"]
+                msg(L["Kein Kandidat für %s. Das Item bleibt liegen."]:format(e.link))
+            elseif not idx then
                 failed[e.slot] = unclear and L["Name nicht eindeutig"] or L["kein Kandidat"]
                 msg((unclear and L["%s ist unter den Kandidaten für %s nicht eindeutig. Das Item bleibt liegen."]
                     or L["%s ist kein Kandidat für %s. Das Item bleibt liegen."]):format(e.name, e.link))
@@ -657,15 +710,17 @@ ns.OnEvent("PLAYER_REGEN_ENABLED", retry)
 local bar
 
 local function countText(todo)
-    local bank, de, players = 0, 0, {}
+    local bank, de, rnd, players = 0, 0, 0, {}
     for _, e in ipairs(todo) do
         if e.rule.to == "bank" then bank = bank + 1
         elseif e.rule.to == "de" then de = de + 1
+        elseif e.random then rnd = rnd + 1
         else players[#players + 1] = e.name end
     end
     local out = {}
     if bank > 0 then out[#out + 1] = L["%d an die Bank"]:format(bank) end
     if de > 0 then out[#out + 1] = L["%d zum Entzaubern"]:format(de) end
+    if rnd > 0 then out[#out + 1] = L["%d per Zufall"]:format(rnd) end
     for _, name in ipairs(players) do out[#out + 1] = L["1 an %s"]:format(name) end
     return table.concat(out, ", ")
 end
@@ -810,6 +865,7 @@ local function probeLine(e)
         return L["%s: Regel %d (%s) gibt es %s."]:format(e.link, e.index, ns.LootRuleLabel(e.rule),
             e.rule.to == "bank" and L["an die Bank (%s)"]:format(e.name)
             or e.rule.to == "de" and L["zum Entzaubern (%s)"]:format(e.name)
+            or e.random and L["an einen zufälligen Kandidaten"]
             or L["an %s##Regel"]:format(e.name))
     end
     if e.rule then
@@ -870,8 +926,8 @@ local function entries(list)
         local to = SPECIAL[r.to] and r.to or ns.ExportName(r.to)
         if r.k == "q" then
             out[#out + 1] = ("%s:q:%d:%s"):format(r.id, r.q, to)
-        elseif r.k == "m" then
-            out[#out + 1] = ("%s:m:-:%s"):format(r.id, to)
+        elseif r.k == "m" or r.k == "r" then
+            out[#out + 1] = ("%s:%s:-:%s"):format(r.id, r.k, to)
         elseif r.k == "p" then
             out[#out + 1] = ("%s:p:%d:%s"):format(r.id, r.items[1], to)
         else
@@ -998,8 +1054,8 @@ local function parseSet(set, from)
         local text = set.parts[i]
         if text ~= "-" then
             for e in (text .. ","):gmatch("([^,]*),") do
-                local id, k, value, to = e:match("^(%x%x%x%x):([qmip]):([^:]+):([^:]+)$")
-                if not id then return nil end
+                local id, k, value, to = e:match("^(%x%x%x%x):([qmipr]):([^:]+):([^:]+)$")
+                if not id or ((k == "m" or k == "r") and value ~= "-") then return nil end
                 id = id:lower()
                 local r = byId[id]
                 if r and (r.k ~= k or k ~= "i") then return nil end
@@ -1009,7 +1065,7 @@ local function parseSet(set, from)
                     order[#order + 1] = r
                 end
                 if k == "q" then r.q = tonumber(value)
-                elseif k ~= "m" then
+                elseif k == "i" or k == "p" then
                     for x in (value .. "+"):gmatch("([^+]*)%+") do r.items[#r.items + 1] = x end
                 end
             end
@@ -1017,7 +1073,7 @@ local function parseSet(set, from)
     end
     local list = {}
     for _, r in ipairs(order) do
-        if r.k == "p" then r.to = (r.to:gsub("_", " ")) end
+        if r.k == "p" or r.k == "r" then r.to = (r.to:gsub("_", " ")) end
         local c = cleanRule(r)
         if not c then return nil end
         list[#list + 1] = c
@@ -1094,9 +1150,13 @@ end)
 -- The editor in the settings (section "Lootregeln")
 ---------------------------------------------------------------------------
 local ED_W, ED_ROW = 560, 22
-local KIND_VALUES = { { "q", L["Qualität"] }, { "m", L["Raidmaterialien"] }, { "i", L["Itemliste"] }, { "p", L["Item an Spieler"] } }
+local KIND_VALUES = { { "q", L["Qualität"] }, { "m", L["Raidmaterialien"] }, { "i", L["Itemliste"] }, { "p", L["Item an Spieler"] },
+                      { "r", L["Rezepte"] } }
 local QUALITY_VALUES = { { 2, L["bis Ungewöhnlich"] }, { 3, L["bis Selten"] } }
-local TARGET_VALUES = { { "bank", L["Bank##Ziel"] }, { "de", L["Entzaubern"] } }
+local TARGET_VALUES = { { "bank", L["Bank##Ziel"] }, { "de", L["Entzaubern"] }, { "rnd", L["Zufall"] } }
+-- kind r: the bank, "Zufall" or a player (the name box shows)
+local RECIPE_TARGET_VALUES = { { "bank", L["Bank##Ziel"] }, { "rnd", L["Zufall"] }, { "name", L["Spieler"] } }
+local OLDER = L["Ältere Amisia-Versionen nehmen einen Regelsatz mit \"Zufall\" oder \"Rezepte\" nicht an: sie verwerfen das Angebot der Offiziere."]
 
 local editor   -- the frame of the custom settings item
 
@@ -1139,7 +1199,7 @@ local function addRule()
     local k = e.kind.current
     local spec = { k = k, q = e.quality.current, to = e.target.current }
     if k == "i" or k == "p" then spec.items = e.items:GetText() end
-    if k == "p" then spec.to = e.name:GetText() end
+    if k == "p" or (k == "r" and spec.to == "name") then spec.to = e.name:GetText() end
     local r, why = ns.AddLootRule(spec)
     if not r then
         msg(why)
@@ -1162,14 +1222,20 @@ local function buildEditor(parent)
     f.kind = W.Choice(f.addRow, 120, function() ns.Refresh() end)
     f.kind:SetValues(KIND_VALUES)
     f.kind:SetValue("q")
+    W.Tooltip(f.kind, L["Regelart"], function()
+        return L["Rezepte: alle Rezepte, Pläne, Muster und Formeln unter Episch."] .. "\n" .. OLDER
+    end)
     f.quality = W.Choice(f.addRow, 130)
     f.quality:SetValues(QUALITY_VALUES)
     f.quality:SetValue(3)
     f.items = W.LineEdit(f.addRow, 150)
     W.Tooltip(f.items, L["Items"], L["Item-Link (Shift-Klick) oder Item-ID; bei einer Liste mehrere."])
-    f.target = W.Choice(f.addRow, 100)
+    f.target = W.Choice(f.addRow, 100, function() ns.Refresh() end)
     f.target:SetValues(TARGET_VALUES)
     f.target:SetValue("de")
+    W.Tooltip(f.target, L["Ziel"], function()
+        return L["Zufall: das Item geht an einen zufälligen Kandidaten des Lootfensters, auch an den Plündermeister."] .. "\n" .. OLDER
+    end)
     f.name = W.LineEdit(f.addRow, 110)
     W.Tooltip(f.name, L["Spieler"], L["Der Name des Spielers, der das Item bekommt."])
     f.add = W.Button(f.addRow, L["Hinzufügen"], nil, addRule, { height = T.ROW_BUTTON_H })
@@ -1203,7 +1269,7 @@ local function fillEditor(f)
         r.id = rule.id
         r.text:SetText(("%d. %s"):format(i, ns.LootRuleLabel(rule)))
         local problem = ns.LootRuleProblem(rule)
-        r.note:SetText(problem and (T.RED .. L["Name fehlt"] .. "|r") or (rule.k ~= "p" and targetName(rule) or ""))
+        r.note:SetText(problem and (T.RED .. L["Name fehlt"] .. "|r") or ((rule.to == "bank" or rule.to == "de") and targetName(rule) or ""))
         r.up:SetEnabled(i > 1)
         r:Show()
         column[#column + 1] = r
@@ -1222,8 +1288,16 @@ local function fillEditor(f)
     f.add:Show()
     f.quality:SetShown(k == "q")
     f.items:SetShown(k == "i" or k == "p")
+    -- kind r has its own targets; a target the kind does not know falls back to its first one
+    local values = k == "r" and RECIPE_TARGET_VALUES or TARGET_VALUES
+    if f.target.choices ~= values then
+        local cur, fits = f.target.current, false
+        for _, x in ipairs(values) do if x[1] == cur then fits = true end end
+        f.target:SetValues(values)
+        if not fits then f.target:SetValue(k == "r" and "bank" or "de") end
+    end
     f.target:SetShown(k ~= "p")
-    f.name:SetShown(k == "p")
+    f.name:SetShown(k == "p" or (k == "r" and f.target.current == "name"))
     W.Row(f.addRow, { f.kind, f.quality, f.items, f.target, f.name, f.add }, T.LAYOUT.ITEM_GAP, 12, 0, { shown = true, point = "LEFT" })
     column[#column + 1] = { f.addRow, gap = T.LAYOUT.GAP + 2 }
     f.sent:SetText(lr.sent and lr.sent == lr.rev and L["Gesendet: %s"]:format(ns.FmtDayTime(lr.sent))

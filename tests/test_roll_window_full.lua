@@ -73,6 +73,26 @@ serverRoll(FRAK, 50, 1, 100)
 C(VULO, "NS.StopRoll()")
 BUS.tick(0.5)
 assert(has(warned(), "Kim Eisherz hatte bei Rundenbeginn volle Taschen"), tostring(warned()))
+-- F-273: the lead's roll frame marks Kim's row "voll" (red), its tooltip says why, and "Vergeben" warns
+C(VULO, "NS.ShowRollFrame()")
+local marks = C(VULO, [[local out = {}
+    for _, k in ipairs(NS.RollFrame.rows) do
+        if k.who and k:IsShown() then out[k.who] = k.hand:GetText() end
+    end
+    return out]])
+assert(has(marks[KIM], "voll") and has(marks[KIM], "|cff"), tostring(marks[KIM]))
+assert(marks[FRAK] == "", "room: no mark " .. tostring(marks[FRAK]))
+local popups = C(VULO, [[local out = {}
+    for _, k in ipairs(NS.RollFrame.rows) do
+        if k.who and k:IsShown() then
+            STUB.popup = nil
+            k.award:Click()
+            out[k.who] = STUB.popup and STUB.popup.which
+        end
+    end
+    return out]])
+assert(popups[KIM] == "AMISIA_GIVE_FULL" and popups[FRAK] == "AMISIA_GIVE", tostring(popups[KIM]) .. " " .. tostring(popups[FRAK]))
+assert(C(VULO, "return StaticPopupDialogs.AMISIA_GIVE_FULL.text:find('Volle Taschen', 1, true) ~= nil"))
 BUS.tick(6)
 
 ---------------------------------------------------------------------------

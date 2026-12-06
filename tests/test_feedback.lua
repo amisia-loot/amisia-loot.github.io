@@ -239,3 +239,76 @@ BUS.tick(21)
 assert(said(VULO, "Amisia:|r 2 neue Meldungen (1 Bug, 1 Wunsch). Seite Feedback."))
 C(VULO, [[NS.Dispatch("feedback")]])
 assert(C(VULO, "NS.CurrentPage()") == "feedback", "/amisia feedback opens the page")
+
+-- 13. the context of a bug (F-275): build, group, instance with difficulty, Amisia errors since the login
+C(KIM, [[pcall(geterrorhandler(), "Interface/AddOns/Amisia/Core/A.lua:1: eins")
+    pcall(geterrorhandler(), "Interface/AddOns/Amisia/Core/B.lua:2: zwei")
+    local r = {}; for i = 1, 20 do r[i] = { name = "R" .. i, class = "MAGE" } end
+    STUB.roster = r; STUB.instance = { name = "Pechschwingenhort", type = "raid", diff = 9, id = 469 }]])
+assert(C(KIM, [[return NS.Feedback.Meta("B").ctx]]) == "b1.60.1/70205,r20,e3,i9:Pechschwingenhort", "built from the client")
+assert(C(KIM, [[return NS.Feedback.Meta("W").ctx]]) == nil, "a wish has no context")
+C(KIM, [[STUB.party = true; local r = {}; for i = 1, 4 do r[i] = { name = "P" .. i } end; STUB.roster = r
+    STUB.instance = { name = "", type = "none" }]])
+assert(C(KIM, [[return NS.Feedback.Meta("B").ctx]]) == "b1.60.1/70205,p4,e3", "a party, no instance outside")
+C(KIM, [[STUB.party = nil; STUB.roster = {}]])
+assert(C(KIM, [[return NS.Feedback.Meta("B").ctx]]) == "b1.60.1/70205,s,e3", "alone")
+-- it travels to the author and is shown there in his language
+C(KIM, [[local r = {}; for i = 1, 20 do r[i] = { name = "R" .. i, class = "MAGE" } end
+    STUB.roster = r; STUB.instance = { name = "Pechschwingenhort", type = "raid", diff = 9, id = 469 }
+    AmisiaDB.feedback.day.n = 0]])
+C(VULO, [[AmisiaDB.feedback.recv.n = {}; GetDifficultyInfo = function(id) if id == 9 then return "40 Spieler" end end]])
+assert(C(KIM, [[return NS.Feedback.Submit("B", "Kontext bitte")]]) == true)
+BUS.tick(3)
+local function inboxMeta(text)
+    return C(VULO, ([[for _, e in ipairs(NS.Feedback.Inbox("all")) do if e.text == %q then return e.meta end end]]):format(text))
+end
+assert(inboxMeta("Kontext bitte").ctx == "b1.60.1/70205,r20,e3,i9:Pechschwingenhort", "kept at the author")
+assert(C(VULO, [[for _, e in ipairs(NS.Feedback.Inbox("all")) do if e.text == "Kontext bitte" then return NS.Feedback.MetaText(e.meta) end end]])
+    :find("Build 1.60.1 (70205) · Raid 20 · Pechschwingenhort (40 Spieler) · 3 Fehler seit Login", 1, true), "the detail line")
+
+-- the byte budget: a long error and a long instance name; the context gives way, never the error
+C(KIM, [[pcall(geterrorhandler(), "Interface/AddOns/Amisia/" .. ("x"):rep(400))
+    STUB.instance = { name = ("Ein sehr langer Instanzname "):rep(4), type = "party", diff = 1 }
+    AmisiaDB.feedback.day.n = 0]])
+C(VULO, [[AmisiaDB.feedback.recv.n = {}]])
+assert(C(KIM, [[return NS.Feedback.Submit("B", "Lang", true)]]) == true)
+BUS.tick(3)
+local first
+for _, m in ipairs(BUS.sent) do
+    if m.kind == "FB" and m.sender == KIM and m.text:find("\tLang$") == nil and m.text:find("\t1\t2\tB\t", 1, true) then first = m.text end
+end
+assert(first and #first <= 250, "part 1 within the message limit")
+local fields = {}
+for fld in (first .. "\t"):gmatch("([^\t]*)\t") do fields[#fields + 1] = fld end
+assert(#fields == 13 and #fields[12] == 150, "the error whole (150 bytes), the context as field 12")
+local got = inboxMeta("Lang")
+assert(got and got.err and got.ctx and got.ctx:find("^b1%.60%.1/70205,r20,e4"), "the codes came along")
+assert(got.ctx:find(",i1:Ein sehr", 1, true) and #got.ctx < #("b1.60.1/70205,r20,e4,i1:" .. ("Ein sehr langer Instanzname "):rep(4)),
+    "the instance name shortened to fit")
+C(KIM, [[STUB.roster = {}; STUB.instance = { name = "Black Temple", type = "raid", id = 564 }]])
+
+-- the receiver cleans and caps a field from a stranger: unknown or bad codes away, 120 characters, a name of 60
+local name = ("Sehr langer Name "):rep(9)
+C(VULO, ([[AmisiaDB.feedback.recv.n = {}; NS.Feedback.Block(%q, false)]]):format(PUG))
+C(PUG, ([[NS.CommSend("FB", { "1765000000-1", "1", "2", "B", "2.129.1", "f", "deDE", "MAGE", "20", "-", "-", %q }, "WHISPER", %q, { anyone = true })
+    NS.CommSend("FB", { "1765000000-1", "2", "2", "Schmutzig" }, "WHISPER", %q, { anyone = true })]])
+    :format("r99,e12345,x7,p4,i9:" .. name, VULO, VULO))
+BUS.tick(3)
+local dirty = inboxMeta("Schmutzig")
+assert(dirty, "a report with a dirty context still arrives")
+assert(dirty.ctx == "p4,i9:" .. name:sub(1, 60):match("^(.-)%s*$"), "only the good codes, the name capped")
+-- an old client's report: no field 12, no context
+C(PUG, ([[NS.CommSend("FB", { "1765000000-2", "1", "2", "B", "2.120.0", "f", "deDE", "MAGE", "20", "-", "-" }, "WHISPER", %q, { anyone = true })
+    NS.CommSend("FB", { "1765000000-2", "2", "2", "Alter Client" }, "WHISPER", %q, { anyone = true })]]):format(VULO, VULO))
+BUS.tick(3)
+local old = inboxMeta("Alter Client")
+assert(old and old.ctx == nil, "an old report has no context")
+assert(not C(VULO, [[for _, e in ipairs(NS.Feedback.Inbox("all")) do if e.text == "Alter Client" then return NS.Feedback.MetaText(e.meta) end end]])
+    :find("Build", 1, true), "and the line names none")
+-- a saved context with codes, bars and a line break: cleaned on load
+C(VULO, [[for _, e in ipairs(AmisiaDB.feedback.inbox) do if e.text == "Alter Client" then
+    e.meta.ctx = "|cffff0000b1.15.8/71309|r,s,e2\n,i0:Scholo|Tmance|t" end end
+    NS.FeedbackLoaded(AmisiaDB)]])
+assert(inboxMeta("Alter Client").ctx == "b1.15.8/71309,s,i0:Scholo", "cleaned on load")
+assert(C(VULO, [[for _, e in ipairs(NS.Feedback.Inbox("all")) do if e.text == "Alter Client" then return NS.Feedback.MetaText(e.meta) end end]])
+    :find("Build 1.15.8 (71309) · allein · Scholo", 1, true), "no difficulty: the name alone")

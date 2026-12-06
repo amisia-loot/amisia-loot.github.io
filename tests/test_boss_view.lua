@@ -14,7 +14,7 @@ local BV = T.DBOSS
 NS.BIS = nil
 -- the community's counts (F-268): only Durgen's linen cloth, no gear (the whole loot lists it, F-269)
 local realChances = NS.DROP_CHANCES
-NS.DROP_CHANCES = { OC = { [261319] = { k = 20, s = "d", it = { [6800] = 10 } } }, OX = {} }
+NS.DROP_CHANCES = { OC = { [261319] = { k = 20, s = "d", it = { [6800] = 10, [6801] = 40 } } }, OX = {} }
 STUB.class, STUB.level, STUB.faction = "WARRIOR", 16, "Alliance"
 STUB.instance = { name = "Dun Morogh", type = "none", id = 0 }
 NS.GEAR = { built = "test-boss-view", Z = {}, I = {}, S = {
@@ -47,6 +47,8 @@ gear(510, "Alter Helm", "HEAD", 10, 10)
 -- Durgen: one helm worse than the worn one, not wished (no loot for the character, F-170)
 gear(513, "Dirgehelm", "HEAD", 1, 16, { 6 })
 STUB.item(6800, "Leinenstoff", 1)
+-- a grey item the boss drops more often than anything: never in the list (vendor trash)
+STUB.item(6801, "Zerbrochener Zahn", 0)
 STUB.worn[1] = STUB.items[510].link
 NS.Gear._reset()
 STUB.fire("PLAYER_EQUIPMENT_CHANGED")
@@ -184,6 +186,7 @@ bossRow(D, "Durgen Dirgehammer"):Click()
 -- by drop chance (F-271): the cloth the community saw in half the kills over the helm
 assert(#V.loot.items == 2 and V.loot.items[1].id == 6800 and V.loot.items[2].id == 513 and not V.none:IsShown(),
     "Durgen's helm and the cloth the community saw in the whole loot, by chance")
+for _, e in ipairs(V.loot.items) do assert(e.id ~= 6801, "no grey item in the loot") end
 assert((V.loot.items[1].it.p or 0) >= (V.loot.items[2].it.p or 0), "the higher chance first")
 assert(V.loot.items[2].it.upgrade == false, "listed, no upgrade")
 assert(V.loot.items[1].it.K == 20 and V.loot.items[1].it.src == "d", "the cloth's community count")

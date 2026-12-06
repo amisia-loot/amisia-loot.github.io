@@ -282,4 +282,16 @@ L["Die Reihenfolge der Offiziere aus der Prioliste, ohne Notiz."] = "The officer
 -- Raid/LootPrio.lua: /amisia prio löschen asks first
 L["Prioliste löschen?"] = "Delete the priority list?"
 L["Amisia löscht die ganze Loot-Prio (%d Items) und die eigenen Änderungen daran. Die Website behält ihre Liste."] = "Amisia deletes the whole loot priority list (%d items) and your own changes to it. The website keeps its list."
+-- Raid/Rolls.lua, RollFrame.lua: the round after a /reload, full bags, the loot window, copies (F-273, F-274)
+L["%s an %s vergeben? Volle Taschen bei Rundenbeginn."] = "Give %s to %s? Bags were full when the round started."
+L["%sGewinner: %s."] = "%sWinners: %s."
+L["Gleichstand um %d Plätze: %s (%s). Bitte nochmal würfeln."] = "Tie for %d places: %s (%s). Please roll again."
+L["Gleichstand um 1 Platz: %s (%s). Bitte nochmal würfeln."] = "Tie for 1 place: %s (%s). Please roll again."
+L["Im Lootfenster: noch %d Items"] = "In the loot window: %d items left"
+L["Im Lootfenster: noch 1 Item"] = "In the loot window: 1 item left"
+L["Runde für %s nach dem Neuladen wiederhergestellt."] = "Round for %s restored after the reload."
+L["Runde für %s nach dem Neuladen wiederhergestellt. Würfe während des Ladens fehlen: von Hand eintragen."] = "Round for %s restored after the reload. Rolls made during the loading screen are missing: enter them by hand."
+L["Stechen um %d Plätze: %s. /roll. %d Sekunden."] = "Tie-break for %d places: %s. /roll. %d seconds."
+L["Taschen voll bei Rundenbeginn"] = "Bags full when the round started"
+L["voll##Taschen"] = "full"
 end)

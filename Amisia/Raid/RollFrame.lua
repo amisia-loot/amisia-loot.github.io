@@ -58,6 +58,33 @@ function ns.InLootWindow(id)
     return false
 end
 
+-- F-273, F-274: the open loot window. With id: how many of its slots hold that item (the copies of a
+-- round, 0 while it is shut). Without: how many items at or above the loot threshold still lie there
+-- (money and currency not counted), nil while it is shut.
+function ns.LootWindowCount(id)
+    local slots = GetNumLootItems and tonumber(GetNumLootItems()) or 0
+    if slots == 0 and not lootOpen then return id and 0 or nil end
+    local threshold = 0
+    if not id and type(GetLootThreshold) == "function" then
+        local ok, v = pcall(GetLootThreshold)
+        v = ok and ns.Plain(v) or nil
+        if type(v) == "number" then threshold = v end
+    end
+    local n = 0
+    for i = 1, slots do
+        local link = ns.Plain(GetLootSlotLink(i))
+        local iid = type(link) == "string" and ns.ItemID(link)
+        if iid and id then
+            if iid == id then n = n + 1 end
+        elseif iid then
+            local q = GetLootSlotInfo and ns.Plain((select(5, GetLootSlotInfo(i))))
+            if type(q) ~= "number" then q = ns.LinkQuality(link) end
+            if (tonumber(q) or 0) >= threshold then n = n + 1 end
+        end
+    end
+    return n
+end
+
 -- Hands an item (by default the current round's) to a name through master loot, when the loot
 -- window still holds it.
 function ns.AwardFromRoll(name, item, link)
@@ -99,7 +126,9 @@ local function confirmGive(name)
         ns.msg(L["Erst vergeben, wenn die Runde beendet ist (Stopp oder Zeit abgelaufen)."])
         return
     end
-    StaticPopup_Show("AMISIA_GIVE", r.link or r.name, name, { name = name, item = r.item, link = r.link })
+    -- F-273: the question warns when the winner said at the start that the bags are full
+    local which = (ns.RollBagsFull and ns.RollBagsFull(r, name)) and "AMISIA_GIVE_FULL" or "AMISIA_GIVE"
+    StaticPopup_Show(which, r.link or r.name, name, { name = name, item = r.item, link = r.link })
 end
 
 StaticPopupDialogs["AMISIA_GIVE"] = {
@@ -109,6 +138,17 @@ StaticPopupDialogs["AMISIA_GIVE"] = {
     OnAccept = function(_, data)
         if data then ns.AwardFromRoll(data.name, data.item, data.link) end
     end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+StaticPopupDialogs["AMISIA_GIVE_FULL"] = {
+    text = L["%s an %s vergeben? Volle Taschen bei Rundenbeginn."],
+    button1 = L["Vergeben"],
+    button2 = L["Abbrechen"],
+    OnAccept = StaticPopupDialogs["AMISIA_GIVE"].OnAccept,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,
@@ -147,6 +187,12 @@ local function showHint(r)
         line = GREY .. ns.PointsRoundHint(r) .. "|r"
     else
         line = GREY .. L["Alt-Klick im Lootfenster startet eine Runde."] .. "|r"
+    end
+    -- F-273: what still lies in the open loot window
+    local left = ns.LootWindowCount()
+    if left and left > 0 then
+        local word = left == 1 and L["Im Lootfenster: noch 1 Item"] or L["Im Lootfenster: noch %d Items"]:format(left)
+        tally = tally and (word .. " · " .. tally) or word
     end
     hint:SetText(tally and (GREY .. tally .. " · |r" .. line) or line)
     hint:Show()
@@ -317,6 +363,9 @@ local function rowTooltip(row)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     local main = ns.AltMain(row.who)
     GameTooltip:AddLine(row.who .. (main and L[" (Twink von %s)"]:format(main) or ""), 1, 0.82, 0)
+    -- F-273: full bags at the start of the round
+    local r = ns.CurrentRoll() or ns.LastRoll()
+    if ns.RollBagsFull and ns.RollBagsFull(r, row.who) then GameTooltip:AddLine(L["Taschen voll bei Rundenbeginn"], 1, 0.3, 0.3) end
     for _, line in ipairs(ns.AwardHistoryLines(row.who)) do GameTooltip:AddLine(line, 0.85, 0.85, 0.85) end
     GameTooltip:Show()
 end
@@ -356,11 +405,12 @@ refresh = function()
         showPrio(nil)
         return
     end
-    header:SetText(r.link or r.name)
+    header:SetText((r.link or r.name) .. (r.copies and (" (%dx)"):format(r.copies) or ""))
     local info = showUpgrades(r)
     local hasPrio = showPrio(r)
     if r.done then
-        timer:SetText(r.winner and L["Gewinner: %s"]:format(r.winner) or (r.tie and L["Gleichstand"] or L["Beendet"]))
+        local won = r.winners and #r.winners > 1 and table.concat(r.winners, ", ") or r.winner
+        timer:SetText(won and L["Gewinner: %s"]:format(won) or (r.tie and L["Gleichstand"] or L["Beendet"]))
     else
         timer:SetText(("%d s"):format(r.leftAt or 0))
     end
@@ -389,15 +439,19 @@ refresh = function()
             row.up:SetText(info and rollerText(info, e.name) or "")
         end
         row.prio:SetText(hasPrio and prioMark(r, e) or "")
-        row.hand:SetText(e.manual and L["Hand##Wurf"] or "")
-        row.why:SetText(r.winner == e.name and ("|cff4fbf7a" .. L["Gewinner"] .. "|r") or "")
+        -- F-273: a roller whose bags were full at the start: "voll" in red (a hand roll keeps "Hand")
+        local full = not e.manual and ns.RollBagsFull and ns.RollBagsFull(r, e.name)
+        row.hand:SetText(e.manual and L["Hand##Wurf"] or (full and (T.RED .. L["voll##Taschen"] .. "|r")) or "")
+        -- F-274: every winner of a round with copies
+        local winner = r.winner == e.name or (ns.RollIsWinner and ns.RollIsWinner(r, e.name))
+        row.why:SetText(winner and ("|cff4fbf7a" .. L["Gewinner"] .. "|r") or "")
         row.reason:SetText("")
         row.award:SetEnabled(r.done and true or false)
         row.award:Show()
         -- the winner's "Vergeben" (and those of a tie) always shows, the others' under the mouse (D-67)
         local tied = false
         for _, n in ipairs(r.tie or {}) do tied = tied or n == e.name end
-        W.PinRowActions(row, r.winner == e.name or tied)
+        W.PinRowActions(row, winner or tied)
         row:Show()
     end
     for _, e in ipairs(r.ignored) do

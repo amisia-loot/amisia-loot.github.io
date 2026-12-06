@@ -1046,8 +1046,8 @@ function D.BossLoot(dkey, name, npc)
     for id in pairs(boss.extra) do extra[#extra + 1] = id end
     table.sort(extra)
     for _, id in ipairs(extra) do all[#all + 1] = { id } end
-    -- the items no gear source names: what the guild, the community or Classic saw it drop (grey and white
-    -- items, materials, quest items, recipes; ns.DropItems)
+    -- the items no gear source names: what the guild, the community or Classic saw it drop (white items,
+    -- materials, quest items, recipes; ns.DropItems)
     local listed = {}
     for _, a in ipairs(all) do listed[a[1]] = true end
     local more = {}
@@ -1056,6 +1056,16 @@ function D.BossLoot(dkey, name, npc)
     end
     table.sort(more)
     for _, id in ipairs(more) do all[#all + 1] = { id } end
+    -- grey items (poor quality) never show: vendor trash every boss drops (user 2026-12-06); an item
+    -- whose quality the client does not know yet stays, and the list is not kept until it does
+    local loading = false
+    local kept = {}
+    for _, a in ipairs(all) do
+        local q = quality(a[1])
+        if q == nil then loading = true end
+        if q ~= 0 then kept[#kept + 1] = a end
+    end
+    all = kept
     local byQ = {}
     for _, a in ipairs(all) do
         local q = quality(a[1]) or 0
@@ -1064,7 +1074,6 @@ function D.BossLoot(dkey, name, npc)
     local c = ns.BisChar and ns.BisChar()
     local ownSet = ns.BisOwnPickSet and ns.BisOwnPickSet(o) or {}
     local ob = { name = boss.name, npc = boss.npc or npc, kills = boss.kills }
-    local loading = false
     for _, a in ipairs(all) do
         local id, rec = a[1], a[2]
         local gain, slotKey, mine, score

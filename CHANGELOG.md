@@ -5,6 +5,43 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(dungeons): a boss's loot no longer lists grey items (F-271)
+
+  Grey vendor trash that every boss drops filled the loot list under Dungeons & Raids; it is left out now, while white
+  items, materials and recipes stay.
+
+- fix(locale): the English client shows a level as "Level n" again, not "Tier n"
+
+  The German "Stufe %d" served both a character's level and a mage scroll's tier, so English players read "Tier 60"
+  in the gear planner, its tooltips and bug reports. The mage scrolls keep "Tier n", everything else says "Level n".
+
+- feat(rolls): a roll round survives the loot lead's /reload, warns about full bags and shows what is left (F-273)
+
+  When the loot lead reloads during a round, the round comes back afterwards with its rolls and its time left and
+  ends as usual, so the raiders still see the winner; rolls made during the loading screen are entered by hand. A
+  raider whose bags were full at the start shows a red "voll" in the roll frame, and "Vergeben" asks with a warning.
+  The roll frame's hint line says how many items still lie in the open loot window.
+
+- feat(rolls): one round for several copies of an item (F-274)
+
+  When the open loot window holds an item two to five times, the round is for all copies: the announcement says
+  "(2x)", the result names a winner per copy, and a tie for the last places rolls again only for those places.
+  Raiders' roll windows show every winner; points rounds stay at one copy.
+
+- feat(feedback): bug reports carry the sender's context (F-275)
+
+  A bug report from the Feedback page now also sends the client version and build, the group (raid or party with its
+  size, or alone), the instance with its difficulty and how many Amisia errors came since the login. The author sees
+  them in the report's detail line in his own language; reports from older versions arrive without them.
+
+- feat(loot): "Zufall" target and "Rezepte" rule kind (F-276)
+
+  A loot rule can now give its items to a random candidate of the loot window ("Zufall"); the raid chat line and the
+  award name the one picked, and the dry run says "to a random candidate" without drawing. The new rule kind
+  "Rezepte" takes every recipe, plan, pattern and formula below epic to the bank, a random candidate or a named
+  player. Reserved, prioritised and wished items stay untouched as before. Officers on older Amisia versions drop a
+  rule set that uses either.
+
 ## [v2.129.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.129.1) (2026-12-06)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.129.0...v2.129.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

@@ -468,7 +468,7 @@ local function fillRow(row, r)
         r.name, r.link, r.quality, r.icon = name, link or r.link, quality, icon or r.icon
     end
     local color = r.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[r.quality]
-    local label = r.name or ("Item " .. tostring(ns.ItemID(r.item) or "?"))
+    local label = (r.name or ("Item " .. tostring(ns.ItemID(r.item) or "?"))) .. (r.copies and (" (%dx)"):format(r.copies) or "")
     row.name:SetText(color and color.hex and (color.hex .. label .. "|r") or label)
     row.icon:SetTexture(r.icon or 134400)
     row.hint:SetText(r.hints and r.hints.text or "")
@@ -575,6 +575,9 @@ local function startRound(f, lead, leadRaw, opts, arrived)
                 own = opts.own, test = opts.test, foreign = opts.foreign, fnote = opts.note }
     if r.art ~= "B" then r.min = nil end
     if flags:find("T", 1, true) then r.tie = splitNames(f[9]) end
+    -- F-274: the copies of the item (field 10, 2-5)
+    local copies = tonumber(f[10])
+    if copies and copies >= 2 and copies <= 5 then r.copies = math.floor(copies) end
     r.startAt = arrived or now()
     r.endsAt = r.startAt + r.secs
     dropRunning()
@@ -612,10 +615,13 @@ end
 
 -- "Gewinner: Anna (95, MS)", "Gewinner: Anna (60 DKP)", "Gewinner: Anna (Bedarf)", "Gleichstand.",
 -- "Niemand hat gewürfelt."
-local function resultText(winner, res, how)
+local function resultText(winner, res, how, more)
     if how == "X" then return L["Runde abgebrochen."] end
     if res == "T" then return L["Gleichstand: es folgt ein Stechen."] end
     if not winner or winner == "-" then return L["Kein Gewinner."] end
+    -- F-274: the further winners of a round with copies (WE field 5)
+    local others = splitNames(more)
+    local tail = #others > 0 and (", " .. table.concat(others, ", ")) or ""
     local value, kind = (res or ""):match("^(%d*):(%u+)$")
     local what
     if kind == "BID" then
@@ -627,19 +633,19 @@ local function resultText(winner, res, how)
     elseif kind and tonumber(value) then
         what = ("%d, %s"):format(tonumber(value), kind)
     end
-    if what then return L["Gewinner: %s (%s)"]:format(winner, what) end
-    return L["Gewinner: %s"]:format(winner)
+    if what then return L["Gewinner: %s (%s)"]:format(winner, what) .. tail end
+    return L["Gewinner: %s"]:format(winner) .. tail
 end
 
 -- The end of round rid from lead (WE), or of the own round (own = true). The sender must be the
 -- round's lead (ns.SameNameIn: "Fraktur Stein" never ends the round of "Fraktur").
-local function endRound(rid, lead, winner, res, own, how)
+local function endRound(rid, lead, winner, res, own, how, more)
     local roster = ns.GroupRoster()
     for _, r in ipairs(rounds) do
         if r.rid == rid and not r.done and not r.test
             and ((own and r.own) or (not own and not r.own and lead and r.lead and ns.SameNameIn(r.lead, lead, roster))) then
             r.done = true
-            r.result = resultText(winner, res, how)
+            r.result = resultText(winner, res, how, more)
             r.closeAt = now() + WINNER_FOR
             refresh()
             return r
@@ -681,6 +687,8 @@ local function wsFields(r)
     local f8 = r.mode == "pr" and amount(r.costOS) or "-"
     local fields = { r.wid, itemString(r.link) or ("item:" .. tostring(r.item)), tostring(r.seconds), art,
                      flags ~= "" and flags or "-", "-", f7, f8, "-" }
+    -- F-274: the copies (old clients read nine fields and leave it)
+    if r.copies and r.copies > 1 then fields[10] = tostring(r.copies) end
     local function room() return MSG_BYTES - #("1WS\t" .. table.concat(fields, "\t")) + 1 end
     if r.onlyList then fields[9] = nameList(r.onlyList, MAX_TIE, room()) end
     fields[6] = nameList(r.reserved, MAX_RESERVERS, room())
@@ -744,6 +752,12 @@ local function fullOne(r, name)
     return nil
 end
 
+-- F-273: whether name (any spelling of the group) said at the start of round r that its bags are full
+-- (the lead's roll frame marks the row and the question before the hand-out warns).
+function ns.RollBagsFull(r, name)
+    return r ~= nil and fullOne(r, name) ~= nil
+end
+
 -- Rolls.lua: a round started. The verified loot lead in its raid (the checks of "Wer braucht das?")
 -- sends it to the raid; the lead's own small window shows it too (rollwin.self).
 function ns.RollWindowStarted(r)
@@ -761,7 +775,7 @@ end
 
 -- The result field of WE for finished round r.
 local function resultField(r)
-    if r.tie then return "T" end
+    if r.tie and not r.winner then return "T" end
     if not r.winner then return "-" end
     local top = ns.RollRanking(r)[1]
     if not top then return "-" end
@@ -815,10 +829,19 @@ function ns.RollWindowEnded(r)
     r.weSent = true
     local winner = okName(r.winner) and r.winner or "-"
     local res = resultField(r)
-    ns.CommSend("WE", { r.wid, "D", winner, res }, "RAID", nil, { ttl = END_TTL, key = "WE:" .. r.wid })
-    endRound(r.wid, nil, winner, res, true, "D")
-    if winner ~= "-" and fullOne(r, winner) then
-        ns.msg(L["%s hatte bei Rundenbeginn volle Taschen: erst Platz schaffen lassen, dann das Item geben."]:format(winner))
+    -- F-274: the further winners of a round with copies as field 5 (old clients read four)
+    local rest = {}
+    for i = 2, #(r.winners or {}) do rest[#rest + 1] = r.winners[i] end
+    local more = #rest > 0 and nameList(rest, 4, MSG_BYTES - #("1WE\t" .. table.concat({ r.wid, "D", winner, res }, "\t")) - 1) or nil
+    if more == "-" then more = nil end
+    local fields = { r.wid, "D", winner, res }
+    if more then fields[5] = more end
+    ns.CommSend("WE", fields, "RAID", nil, { ttl = END_TTL, key = "WE:" .. r.wid })
+    endRound(r.wid, nil, winner, res, true, "D", more)
+    for _, w in ipairs(r.winners or (winner ~= "-" and { winner }) or {}) do
+        if fullOne(r, w) then
+            ns.msg(L["%s hatte bei Rundenbeginn volle Taschen: erst Platz schaffen lassen, dann das Item geben."]:format(w))
+        end
     end
 end
 
@@ -895,7 +918,7 @@ end)
 ns.CommOn("WE", function(sender, f, chan)
     if chan ~= "RAID" then return end
     local name = ns.TrustName(sender)
-    if name then endRound(f[1], name, f[3], f[4], false, f[2]) end
+    if name then endRound(f[1], name, f[3], f[4], false, f[2], f[5]) end
 end)
 
 ns.CommOn("WA", function(sender, f, chan)

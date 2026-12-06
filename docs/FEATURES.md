@@ -38,6 +38,12 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Andere Zeilen innerhalb eines Eintrags sind ein Fehler (der Test nennt die Zeile).
 
 ## Addon: Grundlagen
+### F-275 Fehlerbericht mit Umfeld: Build, Gruppe, Instanz, Fehlerzahl
+- Version: 2.130.0
+- Status: gebaut
+- Prüfung: Wenn du über die Feedback-Seite einen Bug-Bericht schickst, dann steht in der Zeile "Geht mit:" Build, Gruppe (oder "allein"), in einer Instanz ihr Name mit Schwierigkeit und die Zahl der Fehler seit dem Login.
+- Notiz: Spec `docs/specs/2026-12-06-loot-werkzeug.md` Teil E.
+
 ### F-257 Ausrüstungsplaner für eine andere Klasse
 - Version: 2.123.1
 - Status: gebaut
@@ -99,13 +105,15 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: DECISIONS D-205. Nur Zeilen "in Forever gesehen" oder "Forever-Client", nie Classic; PvP-Hinweise, weil der Rang im Namen steht.
 
 ### F-271 Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf
-- Version: 2.129.1
+- Version: 2.130.0
 - Status: gebaut
 - Prüfung: Wenn du unter Dungeons & Raids einen Boss wählst und oben im Spec-Menü "Alle" steht, dann steht rechts seine ganze Beute, die höchste Dropchance oben.
 - Prüfung: Wenn du im Spec-Menü eine Spezialisierung wählst, dann stehen nur noch Items, die sie tragen und brauchen kann (kein Stoff, keine Platte für einen Priester), und deine Wünsche.
 - Prüfung: Wenn du wieder "Alle" wählst, dann ist die ganze Beute zurück, und der Ausrüstungsplaner behält die zuletzt gewählte Spec.
 - Prüfung: Wenn du in der Übersicht einen Boss anklickst, dann zeigt das Porträt oben rechts im Kopf diesen Boss, auch nachdem die Maus über andere Bosse gefahren ist.
+- Prüfung: Wenn du unter Dungeons & Raids einen Boss mit grauer Beute ansiehst (z. B. Kanonenmeister Willey), dann steht kein graues Item mehr in seiner Liste.
 - Notiz: DECISIONS D-204, ändert D-203: der Haken "Nur für dich" entfällt.
+- Notiz: Seit 2026-12-06 ohne graue Items (D-204, Ergänzung).
 
 ### F-270 Dungeonkarten ohne Besuch: Kacheln des Spiels, Bosse und Eingang
 - Version: 2.129.0
@@ -1133,6 +1141,32 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: D-189 (2026-12-02): wieder von A bis Z nach dem Namen; von D-166 bis 2.123.0 in der Reihenfolge des Hauptfensters.
 
 ## Addon: Raid und Loot
+### F-276 Lootregeln: Ziel "Zufall" und eine Regel für Rezepte
+- Version: 2.130.0
+- Status: gebaut
+- Braucht: Raid
+- Prüfung: Wenn du in Einstellungen > Lootregeln "Rezepte" wählst, dann bietet das Ziel Bank, Zufall und Spieler an, und "Spieler" zeigt das Namensfeld.
+- Prüfung: Wenn eine Regel "Rezepte -> Zufall" steht und ein Rezept unter Episch fällt, dann geht es an einen Raider, und die Raidzeile nennt ihn ("per Zufall an").
+- Prüfung: Wenn du "Probe" mit einem Rezept im Lootfenster drückst, dann sagt sie "an einen zufälligen Kandidaten" und gibt nichts.
+- Notiz: Spec `docs/specs/2026-12-06-loot-werkzeug.md` Teil F.
+
+### F-274 Roll-Runde für mehrere Kopien eines Items
+- Version: 2.130.0
+- Status: gebaut
+- Braucht: Raid
+- Prüfung: Wenn zwei gleiche Items im Lootfenster liegen und du per Alt-Klick eine Runde startest, dann sagt die Ansage "(2x)", und das Ergebnis nennt zwei Gewinner mit ihren Würfen.
+- Prüfung: Wenn zwei Raider gleich hoch um den letzten Platz würfeln, dann bleibt der erste Gewinner, und "Stechen" würfelt nur zwischen den beiden um den einen Platz.
+- Prüfung: Wenn du nach der Runde das erste Item vergeben hast, dann schlägt der Vergabe-Dialog für das zweite den zweiten Gewinner vor.
+- Notiz: Spec `docs/specs/2026-12-06-loot-werkzeug.md` Teil D.
+
+### F-273 Roll-Runde übersteht /reload, Taschen-Warnung beim Vergeben, Rest im Lootfenster
+- Version: 2.130.0
+- Status: gebaut
+- Braucht: Gruppe
+- Prüfung: Wenn du als Lootleitung während einer Runde `/reload` machst, dann ist die Runde danach im Roll-Fenster mit den Würfen von vorher, eine Chatzeile sagt "nach dem Neuladen wiederhergestellt", sie läuft zu Ende, und die Raider sehen den Gewinner.
+- Prüfung: Wenn ein Raider mit vollen Taschen in der Runde ist, dann steht in seiner Zeile im Roll-Fenster rot "voll", und "Vergeben" fragt "… Volle Taschen bei Rundenbeginn.".
+- Prüfung: Wenn das Lootfenster offen ist, dann beginnt der Hinweis im Roll-Fenster mit "Im Lootfenster: noch N Items".
+- Notiz: Spec `docs/specs/2026-12-06-loot-werkzeug.md` Teile A bis C.
 
 ### F-264 Anwesenheit als CSV exportieren
 - Version: 2.126.0

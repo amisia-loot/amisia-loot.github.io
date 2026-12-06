@@ -24,6 +24,9 @@ local matcher
 --          roster = { names }   -- the group when the round starts (who a bare first name means)
 --          plus = { [name] = n }   -- plus-one of every roller, frozen when the round starts
 --          done, ended, winner, tie = { names }|nil,
+--          copies = n        -- F-274: 2-5 copies of the item (the open loot window), nil for one
+--          winners = { names }, tiePlaces = n   -- F-274: the sure winners of a round with copies, the
+--                               places the tie (if any) is for; winner = winners[1]
 --          lockdown = true   -- ran wholly or partly in the chat lockdown of a boss fight
 --          hidden = n        -- secret system lines during the round (not all of them rolls)
 --          dirty = true      -- changed by hand after the end, result not announced yet
@@ -141,27 +144,54 @@ local function changed()
     if ns.CurrentPage and ns.CurrentPage() == "rolls" then ns.Refresh() end
 end
 
+-- The standing text of an entry of round r ("95, MS" or "95, MS, +1").
+local function standingOf(r, e)
+    if r.mode and ns.PointsResultText then return ns.PointsResultText(r, e) end
+    local plus = ns.PlusLabel(r, e.name)
+    return plus and ("%d, %s, %s"):format(e.value, e.rank, plus) or ("%d, %s"):format(e.value, e.rank)
+end
+ns.RollStanding = standingOf
+
+-- The places of round r: its copies (F-274), 1 for a points round.
+local function placesOf(r)
+    if r.mode then return 1 end
+    return math.max(1, math.min(5, math.floor(tonumber(r.copies) or 1)))
+end
+
 -- Winner or tie of round r from its ranking, without announcing (finish and hand rolls use it).
 -- Returns the ranking, its top entry and the standing text ("95, MS" or "95, MS, +1").
+-- F-274: a round with copies fills its places from the top, a group of equal standing as a whole; a
+-- group that does not fit the places left is the tie (r.tie, for r.tiePlaces places), the places
+-- filled before it are r.winners (r.winner the first). One copy: a winner or a tie, as always.
 function ns.RollDecide(r)
-    r.winner, r.tie = nil, nil
+    r.winner, r.tie, r.winners, r.tiePlaces = nil, nil, nil, nil
     local list = ns.RollRanking(r)
     local top = list[1]
     if not top then return list end
-    local tie = { top.name }
-    for i = 2, #list do
-        local e = list[i]
-        if sameStanding(r, e, top) then
-            tie[#tie + 1] = e.name
+    local places, winners, i = placesOf(r), {}, 1
+    while i <= #list and #winners < places do
+        local j = i
+        while j < #list and sameStanding(r, list[j + 1], list[i]) do j = j + 1 end
+        if #winners + (j - i + 1) <= places then
+            for k = i, j do winners[#winners + 1] = list[k].name end
+            i = j + 1
         else
+            local tie = {}
+            for k = i, j do tie[#tie + 1] = list[k].name end
+            r.tie, r.tiePlaces = tie, places - #winners
             break
         end
     end
-    if #tie > 1 then r.tie = tie else r.winner = top.name end
-    if r.mode and ns.PointsResultText then return list, top, ns.PointsResultText(r, top) end
-    local plus = ns.PlusLabel(r, top.name)
-    local standing = plus and ("%d, %s, %s"):format(top.value, top.rank, plus) or ("%d, %s"):format(top.value, top.rank)
-    return list, top, standing
+    if #winners > 0 then r.winners, r.winner = winners, winners[1] end
+    return list, top, standingOf(r, top)
+end
+
+-- F-274: whether name is among the sure winners of round r.
+function ns.RollIsWinner(r, name)
+    for _, n in ipairs(r and r.winners or {}) do
+        if n == name then return true end
+    end
+    return false
 end
 
 -- Announces the result of round r (default the newest); prefix starts the line ("Stopp! " when
@@ -177,6 +207,22 @@ function ns.AnnounceRollResult(r, prefix)
     prefix = prefix or L["Ergebnis %s: "]:format(r.link or r.name or "?")
     if #list == 0 then
         ns.Announce(prefix .. L["Niemand hat gewürfelt."])
+    elseif placesOf(r) > 1 and (r.winners or r.tie) then
+        -- F-274: every sure winner with his standing, then the tie for the places left
+        local parts = {}
+        for _, e in ipairs(list) do
+            if ns.RollIsWinner(r, e.name) then parts[#parts + 1] = ("%s (%s)"):format(e.name, standingOf(r, e)) end
+        end
+        local text = #parts > 0 and L["%sGewinner: %s."]:format(prefix, table.concat(parts, ", ")) or prefix
+        if r.tie then
+            local tied = r.rolls[r.tie[1]]
+            local what = r.tiePlaces == 1 and L["Gleichstand um 1 Platz: %s (%s). Bitte nochmal würfeln."]
+                or L["Gleichstand um %d Plätze: %s (%s). Bitte nochmal würfeln."]
+            local line = r.tiePlaces == 1 and what:format(table.concat(r.tie, L[" und "]), tied and standingOf(r, tied) or "")
+                or what:format(r.tiePlaces, table.concat(r.tie, L[" und "]), tied and standingOf(r, tied) or "")
+            text = text .. (#parts > 0 and " " or "") .. line
+        end
+        ns.Announce(text)
     elseif r.tie then
         ns.Announce(L["%sGleichstand: %s (%s). Bitte nochmal würfeln."]:format(prefix, table.concat(r.tie, L[" und "]), standing))
     else
@@ -218,6 +264,24 @@ local function englishLines(link, seconds, reserved)
     return lines
 end
 
+-- The second ticker of the running round: left seconds to go; the countdown at 10, 5 and 3 of a round
+-- longer than that (never for a watched round), the end at 0.
+local function startTicker(left)
+    if ticker then ticker:Cancel() end
+    local r = current
+    local seconds, foreign = r.seconds, r.foreign
+    ticker = C_Timer.NewTicker(1, ns.Perf.Wrap("Ticker Rolls", function()
+        if current ~= r then return end
+        left = left - 1
+        r.leftAt = left
+        if not foreign and ns.Get("rolls.countdown") and ((left == 10 and seconds > 10) or (left == 5 and seconds > 5) or (left == 3 and seconds > 3)) then
+            -- a countdown is worthless after a few seconds (it waits during the chat lockdown)
+            ns.Announce(L["%d Sekunden."]:format(left), 3)
+        end
+        if left <= 0 then finish() else changed() end
+    end))
+end
+
 -- Starts a round for an item link. onlyNames restricts who counts (the tie-break, always a roll);
 -- otherwise a DKP or EPGP guild gets a round of bids or need/greed (PointsRounds.lua). opts.foreign
 -- (the starter's name) watches a round of another loot addon (ns.WatchForeignRoll); an item with a
@@ -243,12 +307,20 @@ function ns.StartRoll(link, seconds, onlyNames, opts)
     end
     seconds = tonumber(seconds) or ns.Get("rolls.seconds") or 20
     seconds = math.max(5, math.min(120, math.floor(seconds)))
+    -- F-274: the copies, from the open loot window (a tie-break gets its places from the round it ends);
+    -- never in a points round or a watched one
+    local mode = not onlyNames and not opts.foreign and ns.PointsRoundMode and ns.PointsRoundMode() or nil
+    local copies = tonumber(opts.copies)
+    if not copies and not onlyNames and not opts.foreign and not mode and ns.LootWindowCount then copies = ns.LootWindowCount(id) end
+    copies = copies and math.max(1, math.min(5, math.floor(copies))) or 1
+    if mode or opts.foreign then copies = 1 end
     local reserved = ns.ReservedBy and ns.ReservedBy(id) or {}
     current = {
         item = id, link = link, name = link:match("|h%[(.-)%]|h") or ("Item " .. id),
         started = time(), seconds = seconds, leftAt = seconds,
         rolls = {}, order = {}, ignored = {}, reserved = reserved, reservedSet = {}, plus = {}, roster = {},
         lockdown = ns.ChatLocked and ns.ChatLocked() or nil, hidden = 0, seq = 0, foreign = opts.foreign,
+        copies = copies > 1 and copies or nil,
     }
     for _, n in ipairs(reserved) do current.reservedSet[n] = true end
     -- the plus-one of everyone in the group as of now; whoever is missing here is counted on the roll
@@ -264,31 +336,25 @@ function ns.StartRoll(link, seconds, onlyNames, opts)
         end
     end
     if not matcher then matcher = ns.BuildMatcher(RANDOM_ROLL_RESULT) end
-    local mode = not onlyNames and not opts.foreign and ns.PointsRoundMode and ns.PointsRoundMode() or nil
+    -- "[Item] (2x)" in the announcements of a round with copies
+    local shown = copies > 1 and ("%s (%dx)"):format(link, copies) or link
     if opts.foreign then
         -- watched only: the starter's addon has announced it
     elseif mode then
         ns.PointsRoundStart(current, mode)
         ns.Announce(ns.PointsRoundAnnounce(current, seconds))
+    elseif onlyNames and copies > 1 then
+        ns.Announce(L["Stechen um %d Plätze: %s. /roll. %d Sekunden."]:format(copies, table.concat(onlyNames, ", "), seconds))
     elseif onlyNames then
         ns.Announce(L["Stechen: %s. /roll. %d Sekunden."]:format(table.concat(onlyNames, ", "), seconds))
     else
-        ns.Announce(L["Roll auf %s: /roll für Mainspec, /roll 99 für Offspec. %d Sekunden."]:format(link, seconds))
+        ns.Announce(L["Roll auf %s: /roll für Mainspec, /roll 99 für Offspec. %d Sekunden."]:format(shown, seconds))
         if #reserved > 0 then ns.Announce(L["Reserviert von %s."]:format(table.concat(reserved, ", "))) end
         if ns.GERMAN and ns.Get("rolls.announceEnglish") then
-            for _, line in ipairs(englishLines(link, seconds, reserved)) do ns.Announce(line) end
+            for _, line in ipairs(englishLines(shown, seconds, reserved)) do ns.Announce(line) end
         end
     end
-    local left = seconds
-    ticker = C_Timer.NewTicker(1, ns.Perf.Wrap("Ticker Rolls", function()
-        left = left - 1
-        if current then current.leftAt = left end
-        if not opts.foreign and ns.Get("rolls.countdown") and ((left == 10 and seconds > 10) or (left == 5 and seconds > 5) or (left == 3 and seconds > 3)) then
-            -- a countdown is worthless after a few seconds (it waits during the chat lockdown)
-            ns.Announce(L["%d Sekunden."]:format(left), 3)
-        end
-        if left <= 0 then finish() else changed() end
-    end))
+    startTicker(seconds)
     -- the raiders with Amisia get the round in their roll window (RollWindow.lua)
     if not opts.foreign and ns.RollWindowStarted then ns.RollWindowStarted(current) end
     changed()
@@ -364,7 +430,8 @@ function ns.RerollTie()
     local r = current or last
     if not r or not r.tie then return nil, L["Kein Gleichstand."] end
     if r.foreign then return nil, FOREIGN end
-    return ns.StartRoll(r.link, 10, r.tie)
+    -- F-274: the tie of a round with copies is for the places it left
+    return ns.StartRoll(r.link, 10, r.tie, { copies = r.tiePlaces })
 end
 
 local function nextSeq(r)
@@ -475,6 +542,24 @@ local function awardedAfter(r)
     return false
 end
 
+-- F-274: the first winner of finished round r who got no copy of its item in the running recording
+-- since the round ended (nil when every winner has one; one copy: its winner until it is given).
+function ns.RollNextWinner(r)
+    if not r or not r.done then return nil end
+    local list = r.winners or (r.winner and { r.winner }) or {}
+    local s = ns.Active and ns.Active()
+    local got = {}
+    for _, a in ipairs(s and type(s.awards) == "table" and s.awards or {}) do
+        if a.item == r.item and (a.t or 0) >= (r.ended or r.started or 0) and a.name then got[#got + 1] = a.name end
+    end
+    for _, n in ipairs(list) do
+        local has = false
+        for _, g in ipairs(got) do has = has or ns.SameName(g, n) end
+        if not has then return n end
+    end
+    return nil
+end
+
 -- Enters a roll by hand into the running round or the last finished one (up to 10 minutes):
 -- kind "MS" (1-100) or "OS" (1-99), replacing a roll of the same name (a points round: the bid, or
 -- need "MS" / greed "OS" with no number). A finished round is decided
@@ -553,6 +638,111 @@ function ns.AddRollText(rest, usage)
     return e
 end
 local function rollCommand(rest) ns.AddRollText(rest) end
+
+---------------------------------------------------------------------------
+-- F-273: the rounds survive a /reload of the loot lead (spec docs/specs/2026-12-06-loot-werkzeug.md,
+-- part A). PLAYER_LOGOUT (it fires on a /reload too) writes the running round and the finished ones of
+-- the last KEEP into AmisiaDB.rollSave; the first PLAYER_ENTERING_WORLD reads them back and always
+-- clears the key. A running round goes on with its time left (the raiders' windows keep its round id,
+-- so its WE ends them), one whose time ran out during the loading ends at once with its announcement.
+-- Rolls typed during the loading screen never reached this client: they are entered by hand.
+---------------------------------------------------------------------------
+local SAVE_FOR = 5 * 60   -- seconds: a reload (or relog) that took longer starts afresh
+local SAVE_ROUNDS = 4     -- the running round and up to three finished ones
+local SAVE_LIST = 40      -- entries of a list kept (a raid has 40 at most)
+
+-- A plain copy of v for the saved variables: strings, numbers, booleans and plain tables (no frames,
+-- no functions), lists cut to SAVE_LIST entries.
+local function plain(v, depth)
+    local t = type(v)
+    if t == "string" or t == "number" or t == "boolean" then return v end
+    if t ~= "table" or depth > 4 or getmetatable(v) ~= nil then return nil end
+    local out = {}
+    for k, x in pairs(v) do
+        local kt = type(k)
+        if (kt == "string" or (kt == "number" and k >= 1 and k <= SAVE_LIST)) then
+            local c = plain(x, depth + 1)
+            if c ~= nil then out[k] = c end
+        end
+    end
+    return out
+end
+
+local function saveRounds()
+    if type(AmisiaDB) ~= "table" then return end
+    AmisiaDB.rollSave = nil
+    local at, list = time(), {}
+    if current and not current.done then list[1] = current end
+    for _, r in ipairs(history) do
+        if #list >= SAVE_ROUNDS then break end
+        if at - (r.ended or r.started or 0) <= KEEP then list[#list + 1] = r end
+    end
+    local rounds = {}
+    for _, r in ipairs(list) do rounds[#rounds + 1] = plain(r, 1) end
+    if #rounds > 0 then AmisiaDB.rollSave = { v = 1, at = at, rounds = rounds } end
+end
+ns.OnEvent("PLAYER_LOGOUT", saveRounds)
+
+local function isList(v) return type(v) == "table" end
+
+-- Whether a saved round has what the code reads without checking (a damaged file is dropped).
+local function validRound(r)
+    return type(r) == "table" and tonumber(r.item) and type(r.link) == "string" and type(r.name) == "string"
+        and tonumber(r.seconds) and tonumber(r.started) and isList(r.rolls) and isList(r.order) and isList(r.ignored)
+        and isList(r.reserved) and isList(r.reservedSet) and isList(r.roster)
+        and (r.only == nil or (isList(r.only) and isList(r.onlyList)))
+end
+
+local function restoreRounds()
+    local s = type(AmisiaDB) == "table" and AmisiaDB.rollSave
+    if type(AmisiaDB) == "table" then AmisiaDB.rollSave = nil end
+    if type(s) ~= "table" or s.v ~= 1 or type(s.rounds) ~= "table" then return end
+    local gone = time() - (tonumber(s.at) or 0)
+    if gone < 0 or gone > SAVE_FOR or not (IsInGroup and IsInGroup()) then return end
+    -- a round started in this session goes first
+    if current or #history > 0 then return end
+    local running
+    for i = math.min(#s.rounds, SAVE_ROUNDS), 1, -1 do
+        local r = s.rounds[i]
+        if validRound(r) then
+            r.plus = isList(r.plus) and r.plus or {}
+            r.hidden = tonumber(r.hidden) or 0
+            r.seq = tonumber(r.seq) or #r.order
+            if r.done then
+                table.insert(history, 1, r)
+                last = r
+            elseif not running then
+                running = r
+            end
+        end
+    end
+    if not running and not last then return end
+    if not matcher then matcher = ns.BuildMatcher(RANDOM_ROLL_RESULT) end
+    local show = last and not last.dirty and last.winner and not awardedAfter(last) and last
+    if running then
+        current = running
+        ns.msg(L["Runde für %s nach dem Neuladen wiederhergestellt. Würfe während des Ladens fehlen: von Hand eintragen."]:format(running.link))
+        local left = math.floor((tonumber(running.leftAt) or tonumber(running.seconds)) - gone)
+        if left > 0 then
+            running.leftAt = left
+            startTicker(left)
+        else
+            finish()
+        end
+        show = running
+    elseif show then
+        ns.msg(L["Runde für %s nach dem Neuladen wiederhergestellt."]:format(show.link))
+    end
+    changed()
+    if show and ns.ShowRollFrame then C_Timer.After(1, function() if ns.ShowRollFrame then ns.ShowRollFrame() end end) end
+end
+local restoreDone
+ns.OnEvent("PLAYER_ENTERING_WORLD", function()
+    if restoreDone then return end
+    restoreDone = true
+    local ok, err = pcall(restoreRounds)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+end)
 
 -- MS, OS or SR for an award: what the recipient reserved, rolled or said in the newest round of
 -- this item that knows the name (ns.RoundsOf), "-" when none does.

@@ -1,6 +1,6 @@
 # Spec: Loot-Werkzeug robuster: Runde übersteht /reload, Taschen, mehrere Kopien, Fehlerbericht, Lootregeln
 
-Stand: 2026-12-06 · Status: Entwurf (wird "freigegeben", sobald der Nutzer "passt" sagt) ·
+Stand: 2026-12-06 · Status: freigegeben ·
 Feature: F-273 (Runde nach /reload, Taschen bei der Vergabe, Rest im Lootfenster), F-274 (mehrere Kopien),
 F-275 (Fehlerbericht mit Umfeld), F-276 (Lootregeln: Zufall und Rezepte)
 
@@ -146,4 +146,9 @@ an einen Raider gehen, Rezepte bekommen eine eigene Regel.
 
 ## Entscheidungen
 
-Nichts.
+- 2026-12-06: Der Nutzer wählte nach dem Abgleich "Alle sechs" und sagte zur Spec "Passt". Damit gelten die vier
+  Vorschläge:
+  1. Die Runde kommt nach einem Neuladen von höchstens 5 Minuten zurück.
+  2. Die Kopienzahl kommt nur aus dem offenen Lootfenster, höchstens 5.
+  3. "Zufall" kann auch die Lootleitung treffen.
+  4. Die Rezepte-Regel nimmt nur Rezepte unter Episch.

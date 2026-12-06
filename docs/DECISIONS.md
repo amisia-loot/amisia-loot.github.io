@@ -634,6 +634,7 @@ Regel eine Hard-Reserve des softres.it-Codes an (D-44).
 **Durchgesetzt durch:** `tests/test_loot_rules.lua`, `tests/test_loot_rules_share.lua`,
 `tests/test_loot_rules_review.lua`, `tests/test_award_candidate.lua`,
 `tools/tests/test_contracts.py::test_every_message_kind_has_its_row_and_no_row_is_left_over`.
+**Ergänzt durch:** D-206 (2026-12-06): das Ziel "Zufall" (`rnd`) und die Regelart "Rezepte" (`r`).
 
 ## D-38 Würfel-Fenster: die Zahl nur vom Server, Runden nur von der geprüften Lootleitung
 
@@ -6178,6 +6179,8 @@ auch nach drop rate sortieren?") Ändert D-203.
   Maus, danach wieder den gewählten. In den anderen Teilen bleibt es das Bild der Instanz (`D.ModelNpc`).
 **Durchgesetzt durch:** `tests/test_boss_view.lua` ("Alle" oben und gewählt, eine Spec ohne Stoff, Reihenfolge nach Chance,
 der gewählte Boss im Bild).
+**Ergänzung 2026-12-06:** Graue Items (Qualität "Schlecht") stehen nie in der Beute eines Bosses (Nutzer: "graue items
+kannst du ausschließen vom loot bei bossen"). Ein Item, dessen Qualität der Client noch nicht kennt, bleibt, bis er sie kennt.
 
 ## D-205 Item-Quellen aus ForeverDB für Items ohne Quelle
 
@@ -6200,3 +6203,35 @@ dessen Daten wegen eines Wowhead-Anteils ohne Herkunftsmarke nicht übernommen w
   Quest-Scan im Spiel.
 **Durchgesetzt durch:** `tools/tests/test_open_world.py::test_foreverdb_items_seen_and_client_rows_never_classic`,
 `tools/tests/test_build_gear.py::test_foreverdb_item_sources_become_records_after_questie`.
+
+## D-206 Loot-Werkzeug: Runde übersteht /reload, Taschen-Warnung, mehrere Kopien, Fehlerbericht mit Umfeld, Zufall und Rezepte
+
+**Datum:** 2026-12-06
+**Entscheidung:** (F-273 bis F-276, Spec `docs/specs/2026-12-06-loot-werkzeug.md`, Nutzer 2026-12-06: "Alle sechs", dann
+"Passt") Ergänzt D-37, D-38, D-61 und F-247.
+- **Runde nach /reload:** Bei `PLAYER_LOGOUT` schreibt die Lootleitung die laufende Runde und bis zu drei beendete der
+  letzten 10 Minuten in `AmisiaDB.rollSave`. Das erste `PLAYER_ENTERING_WORLD` liest sie und löscht den Schlüssel immer.
+  - Zurück kommen sie nur nach höchstens 5 Minuten und in einer Gruppe, nur wenn in dieser Sitzung noch keine Runde lief.
+  - Eine laufende Runde läuft mit der Restzeit weiter und behält ihre Runden-ID, damit ihr WE die Fenster der Raider
+    beendet. War die Zeit beim Laden um, endet sie sofort mit der Ansage.
+  - Würfe aus dem Ladebildschirm hat der Client nie gesehen. Die Chatzeile sagt, dass sie von Hand nachzutragen sind.
+- **Taschen voll:** Meldet ein Raider zu Rundenbeginn volle Taschen (WF, F-247), zeigt seine Zeile rot "voll". "Vergeben"
+  fragt mit Warnung. Das Vergeben bleibt möglich, Amisia hält nichts zurück.
+- **Mehrere Kopien:**
+  - Die Zahl kommt nur aus dem offenen Lootfenster (2-5), nie von Hand. DKP-, EPGP-, Bedarf/Gier-Runden und beobachtete
+    Runden bleiben bei einer Kopie.
+  - Die Plätze füllen sich von oben mit ganzen Gruppen gleichen Stands. Eine Gruppe, die nicht mehr passt, sticht um die
+    übrigen Plätze.
+  - WS Feld 10 und WE Feld 5 sind optional. Ältere Clients lesen sie nicht und zeigen nur den ersten Gewinner.
+- **Fehlerbericht:** Ein Bug-Bericht trägt in FB Feld 12 Build, Gruppe, Instanz mit Schwierigkeit und die Zahl der
+  Amisia-Fehler seit dem Login, als Codes. Der Empfänger rendert sie in seiner Sprache und behält nur bekannte Codes.
+  Der Fehlertext wird dafür nie gekürzt.
+- **Lootregeln:**
+  - Das Ziel "Zufall" (`rnd`) wählt mit `math.random` beim Plündermeister unter den Kandidaten des Slots. Der
+    Plündermeister zählt mit, verborgene Namen nicht. Ohne Kandidat bleibt das Item liegen.
+  - Die Art "Rezepte" (`r`) nimmt Items der Klasse Rezept unter Episch. Ihre Ziele sind Bank, Zufall oder ein Spieler,
+    nie Entzaubern.
+  - Zufall und Rezepte an einen Spieler ruhen im Punkte-Raid wie Spieler-Regeln. Ältere Versionen verwerfen einen
+    Regelsatz mit `r` oder `rnd`, das sagt der Tooltip.
+**Durchgesetzt durch:** `tests/test_roll_reload.lua`, `tests/test_roll_window_full.lua`, `tests/test_roll_copies.lua`,
+`tests/test_feedback.lua` (Abschnitt 13), `tests/test_loot_rules_random.lua`, `tests/test_loot_rules_random_share.lua`.

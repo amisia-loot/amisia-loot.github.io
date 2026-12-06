@@ -13,9 +13,14 @@ local ROWS, ROW_H = 18, 22
 local function roundLine(r)
     local list = ns.RollRanking(r)
     local who
-    if r.winner then
+    if r.winners and #r.winners > 1 then
+        -- F-274: the winners of a round with copies
+        who = "|cff4fbf7a" .. table.concat(r.winners, ", ") .. "|r"
+        if r.tie then who = who .. "  " .. L["|cffe0a344Gleichstand: %s|r"]:format(table.concat(r.tie, ", ")) end
+    elseif r.winner then
         local plus = ns.PlusLabel(r, r.winner)
         who = ("|cff4fbf7a%s|r (%s%s)"):format(r.winner, list[1] and list[1].rank or "?", plus and (", " .. plus) or "")
+        if r.tie then who = who .. "  " .. L["|cffe0a344Gleichstand: %s|r"]:format(table.concat(r.tie, ", ")) end
     elseif r.tie then
         who = L["|cffe0a344Gleichstand: %s|r"]:format(table.concat(r.tie, ", "))
     elseif r.done then
@@ -28,7 +33,7 @@ local function roundLine(r)
     local hand = ns.ManualRollCount and ns.ManualRollCount(r) or 0
     if hand > 0 then extra = extra .. L["  %d von Hand"]:format(hand) end
     if r.dirty then extra = extra .. L["  |cffe0a344Ergebnis nicht angesagt|r"] end
-    return ("%s  %s  %s%s"):format(date("%H:%M", r.started or 0), r.name or "?", who, extra)
+    return ("%s  %s%s  %s%s"):format(date("%H:%M", r.started or 0), r.name or "?", r.copies and (" (%dx)"):format(r.copies) or "", who, extra)
 end
 ns.RoundLine = roundLine
 

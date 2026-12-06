@@ -227,7 +227,7 @@ local function detailOf(e)
         if lib then src = { { point = lib.point, text = lib.name } } end
     elseif e.head then
         local t = e.head
-        title = LABEL .. L["Stufe %d"]:format(t.index) .. "|r"
+        title = LABEL .. L["Stufe %d##Rang"]:format(t.index) .. "|r"
         lines[#lines + 1] = L["Schriftrollen ab Arkanes Verständnis %d."]:format(t.rank)
         if (t.grey or 0) > 0 then
             lines[#lines + 1] = L["Entziffern steigert die Fertigkeit: gelb ab %d, grau ab %d."]:format(t.yellow, t.grey)
