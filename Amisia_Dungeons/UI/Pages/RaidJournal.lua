@@ -121,7 +121,7 @@ local function create(parent)
         ns.Refresh()
     end)
     W.Tooltip(B.back, L["Alle Raids"], L["Zurück zur Liste aller Raids."])
-    B.spec = ns.GearPageKit and ns.GearPageKit.specPicker(B)
+    B.spec = ns.GearPageKit and ns.GearPageKit.specPicker(B, true)
     B.next = W.Text(B, T.FONT.title)
     B.why = B:Line(4)
     placeHead(B, false)
@@ -216,7 +216,7 @@ end
 
 local function refresh(B)
     K.namesFresh()
-    if B.spec and ns.GearPageKit then ns.GearPageKit.fillSpec(B.spec, ns.ItemOpts()) end
+    if B.spec and ns.GearPageKit then ns.GearPageKit.fillSpec(B.spec, ns.ItemOpts(), not B.lootSpec) end
     -- in a raid (its first show there, or entered while open): its detail (D-72)
     local here = J.newHere(B, true)
     if here then

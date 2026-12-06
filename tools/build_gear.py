@@ -1106,6 +1106,125 @@ def questie_sources(questie, src, places, facts, quests, npcs, zone_ref, npc_zon
 
 
 # ---------------------------------------------------------------- fan-site item pages (D-157, step 2)
+def foreverdb_records(items, src, places, facts, quests, npcs, zone_ref, npc_zone, quest_rec, obs, obs_quest,
+                      name_of=None, skip=()):
+    """{item id: [(kind for the counts, source number), ...]} from ForeverDB's item sources (open_world.foreverdb_items,
+    F-272) for the items not in skip. PvP rank gear gives P (the rank quartermaster of its side, as AllTheThings'
+    PvP gear); a mob the dungeon facts name as a boss, or a dungeon boss row, D of that dungeon under the facts'
+    name (X for a raid of the facts; a raid outside them and an instance Amisia does not know are left out); a mob
+    AllTheThings places inside a dungeon D when it calls it a boss, else that dungeon's trash; a rare
+    R, another mob W with its zone and NPC (more than WORLD_DROP_NPCS mobs one world drop); a quest Q
+    (AllTheThings' record, else the collector's, else ForeverDB's title, level, side and map); an object W of its
+    name. name_of(npc) is the name of an NPC ForeverDB gives none for; without one "NPC n" (the game names it from
+    the NPC scan, ns.NpcName)."""
+    if not items:
+        return {}
+    boss_of = {}   # npc id -> (fact, boss name of the facts' order)
+    boss_name = {}  # (fact name, norm boss name) -> (fact, boss name)
+    for f in facts or ():
+        for b, n in zip(f.get('order') or [], f.get('npcs') or []):
+            if n:
+                boss_of.setdefault(n, (f, b))
+        for b in f.get('order') or []:
+            boss_name.setdefault((f['name'], norm_name(b)), (f, b))
+
+    def fact_rec(f, boss, nid=None):
+        place = places.of_name(f['name'])
+        if not place[0]:
+            place = (f['name'], f.get('inst'), f.get('area'))
+        nid = nid or dict(zip(f.get('order') or [], f.get('npcs') or [])).get(boss)
+        dname, inst, area = places.split(place, boss, nid)
+        if f.get('kind') == 'raid':
+            return 'raid', src.add('X', dname, boss, inst or 0, area or 0, 1, 0)
+        return 'dungeon', src.add('D', dname, boss, None, inst, area, nid)
+
+    def npc_name(nid, given):
+        an = npcs.get(nid) or {}
+        return given or an.get('name') or (name_of(nid) if name_of else None)
+
+    out = {}
+    for iid in sorted(items):
+        if iid in skip:
+            continue
+        recs, mobs = [], []
+        for r in items[iid]:
+            k = r['k']
+            if k == 'p':
+                recs.append(('pvp', src.add('P', PVP_SOURCE, None, r.get('side') or None)))
+            elif k in ('m', 'R'):
+                nid = r['npc']
+                if nid in boss_of:
+                    recs.append(fact_rec(*boss_of[nid], nid))
+                    continue
+                an = npcs.get(nid) or {}
+                if an.get('inst') is not None:
+                    # inside an instance (AllTheThings): its boss a D record, any other mob its trash; a raid's and
+                    # an unknown instance's are left out
+                    place = places.of_att(an['inst'])
+                    if not place[0]:
+                        continue
+                    dname, inst, area = places.split(place, an.get('name'), nid)
+                    if dname in RAIDS:
+                        continue
+                    if 'boss' in an.get('kinds', ()):
+                        recs.append(('dungeon', src.add('D', dname, an.get('name') or r.get('name'), None, inst, area,
+                                                        nid)))
+                    else:
+                        recs.append(('world', src.add('W', f'Trash ({dname})', 0, 0)))
+                    continue
+                # a Forever NPC no source names: "NPC n", which the game names from the NPC scan (ns.NpcName)
+                name = npc_name(nid, r.get('name')) or f'NPC {nid}'
+                if k == 'R' or 'rare' in (npcs.get(nid) or {}).get('kinds', ()):
+                    recs.append(('rare', src.add('R', name, 0, zone_ref(npc_zone(npcs.get(nid))), nid)))
+                else:
+                    mobs.append((nid, name))
+            elif k == 'd':
+                place = places.of_instance(r['inst'])
+                if not place[0]:
+                    continue   # an instance Amisia does not know
+                hit = next((boss_name[(f['name'], norm_name(r['boss']))] for f in facts or ()
+                            if (f['name'], norm_name(r['boss'])) in boss_name
+                            and dungeon_key(places.split(place)[0] or '') in
+                            {dungeon_key(x) for x in [f['name']] + list(f.get('aliases') or [])}), None)
+                if hit:
+                    recs.append(fact_rec(*hit))
+                    continue
+                dname, inst, area = places.split(place, r['boss'])
+                if dname in RAIDS:
+                    continue
+                recs.append(('dungeon', src.add('D', dname, r['boss'], None, inst, area, None)))
+            elif k == 'q':
+                qid = r['quest']
+                aq = quests.get(qid)
+                num = quest_rec(qid, aq) if aq else None
+                if aq and num is None:
+                    continue   # a raid quest
+                if num is None and qid in (obs.get('q') or {}):
+                    num = obs_quest(qid, obs['q'][qid])
+                if num is None:
+                    num = src.add('Q', r.get('title') or f'Quest {qid}', r.get('level') or 0, 0, r.get('side'),
+                                  zone_ref(r.get('map')), qid, 0, None)
+                recs.append(('quest', num))
+            elif k == 'o':
+                recs.append(('world', src.add('W', r['name'], 0, 0)))
+        if len(mobs) > WORLD_DROP_NPCS:
+            zs = {zone_ref(npc_zone(npcs.get(nid))) for nid, _ in mobs}
+            recs.append(('world', src.add('W', None, 0, 0, zs.pop() if len(zs) == 1 else None)))
+        else:
+            for nid, name in mobs:
+                an = npcs.get(nid) or {}
+                recs.append(('world', src.add('W', name, an.get('min') or 0, an.get('max') or 0,
+                                              zone_ref(npc_zone(an)), nid)))
+        seen, uniq = set(), []
+        for kind, num in recs:
+            if num not in seen:
+                seen.add(num)
+                uniq.append((kind, num))
+        if uniq:
+            out[iid] = uniq
+    return out
+
+
 def web_records(entries_of, src, places, facts, quests, npcs, zone_ref, zone_text_ref, zone_ids, quest_rec, obs,
                 obs_quest, skip=()):
     """{item id: [(kind for the counts, source number), ...]} from one site's parsed item pages
@@ -1678,6 +1797,13 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
         for kind, num in recs:
             note(iid, num, 'questie ' + kind)
 
+    # --- ForeverDB's item sources (F-272, D-205): after QuestieDB, only for an item none of the sources above names;
+    # what players saw in Forever or the Forever client says, never its Classic rows
+    for iid, recs in foreverdb_records((world or {}).get('items'), src, places, facts, quests, npcs, zone_ref, npc_zone,
+                                       quest_rec, obs, obs_quest, name_of=known_name, skip=set(found)).items():
+        for kind, num in recs:
+            note(iid, num, 'foreverdb ' + kind)
+
     # --- fan-site item pages (D-157, step 2): after QuestieDB, site by site, each only for the items that still
     # have no source; a holiday item of the hand file stays out
     zone_ids = {}
@@ -2221,6 +2347,7 @@ def main(argv=None):
     world, standings = {}, {}
     if not args.no_open_sources:
         world['vendors'] = open_world.vendor_offers(args.open_sources)
+        world['items'] = open_world.foreverdb_items(args.open_sources)
         standings = open_world.item_standings(args.open_sources)
         if not world['vendors']:
             log(f'open sources: no vendors in {args.open_sources} (python3 tools/build.py sources); none from them')
@@ -2235,6 +2362,9 @@ def main(argv=None):
         rev = open_world.revisions(args.open_sources)
         log(f'open sources (EG Link {(rev.get("eglink") or "?")[:10]}, ForeverDB {rev.get("foreverdb") or "?"}): '
             f'{len(world["vendors"])} vendors, {len(standings)} item standings; {took}')
+    took = {k[len('foreverdb '):]: v for k, v in stats.items() if k.startswith('foreverdb ')}
+    if took:
+        log(f'ForeverDB item sources: {sum(took.values())} sources for items no other source names: {took}')
     if questie:
         took = {k[len('questie '):]: v for k, v in stats.items() if k.startswith('questie ')}
         log(f'QuestieDB: {sum(took.values())} sources for items no other source names: {took}')
@@ -2262,12 +2392,15 @@ def main(argv=None):
         if took:
             sources.append(web_sources.credit(site))
     credits = []
-    used = {k for k in stats if k.startswith('open ') or k.startswith('vendor ')}
+    used = {k for k in stats if k.startswith('open ') or k.startswith('vendor ') or k.startswith('foreverdb ')}
     # an item standing only ForeverDB gives (not the client's ItemSparse) is its data too
     if used or any(i in keep and i not in client_rep for i in standings):
         fdb = open_world.foreverdb_credit(args.open_sources)
         if fdb:
             credits.append(fdb)
+        if any(k.startswith('foreverdb ') for k in stats):
+            sources.append('item sources players saw in Forever or the Forever client names (PvP rank gear, drops, '
+                           'quests): ForeverDB addon data (GPL-3.0 with its credit above)')
         sources.append('vendors, prices, costs and standings players saw in Forever: ForeverDB addon data (GPL-3.0 '
                        'with its credit above) and EG Link output: ' + open_world.EGLINK_CREDIT + ', changed (one '
                        'price per vendor and item, VP; see LICENSES/THIRD-PARTY.md)')

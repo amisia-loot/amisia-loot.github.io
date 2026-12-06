@@ -20,7 +20,10 @@ Sources (each only what players saw in Forever or the Forever client says; Class
     NPCs.lua       npcs[npc] = {name, title, uiMap, x, y, side, seen}: only seen (1) counts (its sold lists say
                    nothing of where a row comes from, Classic or Forever, and are not read)
     GearSources.lua  "V^npc^price^side^label" (label s: seen in Forever), "r^faction^standing^name^label" (standing
-                   0 hated .. 7 exalted; label f: the Forever client, s: seen; k Classic stays out)
+                   0 hated .. 7 exalted; label f: the Forever client, s: seen; k Classic stays out); the item sources
+                   "p^rank^side^label" (PvP rank gear; c a clue, its rank in its name), "m^npc^name^chance^label",
+                   "R^npc^name^chance^label", "d^instance^boss^chance^?^label", "q^quest^title^level^side^label^map^x^y^
+                   label", "o^name^chance^label" (foreverdb_items, F-272: s and f only)
     Loot.lua       lootDB.vend: per vendor group (npc, faction, fv seen in Forever) "item:standing:copper[:h]" with the
                    standing 4 neutral .. 8 exalted or r<PvP rank>
     Favor.lua      favor.offers[npc] = {item, Merchant's Favor, ...} (currency favor.cur), favor.vendors[npc] = {name,
@@ -296,6 +299,45 @@ def vendor_offers(cache=CACHE):
                     it['at'] = other.get('at')
             rec['items'][item] = it
         out[npc] = rec
+    return out
+
+
+# the labels of GearSources.lua a source of an item may carry: s seen in Forever, f the Forever client; c a clue (only
+# for PvP rank gear, whose rank its name says) ; k Classic data never
+ITEM_SOURCE_LABELS = {'p': ('s', 'f', 'c')}
+
+
+def foreverdb_items(cache=CACHE):
+    """{item: [source, ...]} of ForeverDB's GearSources.lua besides vendors and standings (F-272), each a dict by kind:
+    {'k': 'p', 'rank', 'side'} PvP rank gear; {'k': 'm', 'npc', 'name'} a mob; {'k': 'R', 'npc', 'name'} a rare;
+    {'k': 'd', 'inst', 'boss'} a dungeon boss (instance map id, boss name); {'k': 'q', 'quest', 'title', 'level',
+    'side', 'map'} a quest reward; {'k': 'o', 'name'} an object. Only what was seen in Forever (s) or the Forever
+    client says (f); PvP rank gear also as a clue (c: its rank is in its name). Classic rows (k) stay out."""
+    out = {}
+    gs = _foreverdb('GearSources.lua', GEAR_SOURCES_LEGEND, cache) or {}
+    for line in str(gs.get('gfItemText') or '').split('\n'):
+        f = line.split('|')
+        if len(f) < 8 or not re.match(r'^[0-9a-z]+$', f[0]):
+            continue
+        item = _b36(f[0])
+        for s in f[7].split('~'):
+            p = s.split('^')
+            kind = p[0]
+            rec = None
+            if kind == 'p' and len(p) == 4 and p[3] in ITEM_SOURCE_LABELS['p'] and _int(p[1]):
+                rec = {'k': 'p', 'rank': int(p[1]), 'side': SIDE.get((p[2] or '').upper())}
+            elif kind in ('m', 'R') and len(p) in (4, 5) and p[-1] in ('s', 'f') and _int(p[1]):
+                rec = {'k': kind, 'npc': int(p[1]), 'name': p[2] if latin(p[2]) and not p[2].startswith('NPC ') else None}
+            elif kind == 'd' and len(p) == 6 and p[5] in ('s', 'f') and _int(p[1]) and p[2]:
+                rec = {'k': 'd', 'inst': int(p[1]), 'boss': p[2]}
+            elif kind == 'q' and len(p) >= 6 and p[5] in ('s', 'f') and _int(p[1]):
+                title = p[2] if p[2] and not re.match(r'^Quest \d+$', p[2]) else None
+                rec = {'k': 'q', 'quest': int(p[1]), 'title': title, 'level': _int(p[3]) or 0,
+                       'side': SIDE.get((p[4] or '').upper()), 'map': _int(p[6]) if len(p) > 6 else None}
+            elif kind == 'o' and len(p) == 4 and p[3] in ('s', 'f') and p[1]:
+                rec = {'k': 'o', 'name': p[1]}
+            if rec and rec not in out.get(item, ()):
+                out.setdefault(item, []).append(rec)
     return out
 
 

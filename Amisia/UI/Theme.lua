@@ -674,7 +674,6 @@ T.DBOSS = {
     PLATE_W = 26, PLATE_H = 14, PLATE_Y = 2, PLATE_BG = { 0.05, 0.04, 0.03, 0.92 }, HEAD_LINE_A = 0.7,
     LOOT_H = 40, ICON = 32, ICON_X = 4, LOOT_TEXT_X = 44, LOOT_NAME_Y = -5, LOOT_SUB_Y = -22,
     RATE_W = 40, GAIN_W = 32, STAR = 16, END = 6,
-    OWN_Y = -8,                -- "Nur für dich" at the head's top right (F-269)
     SIGN = 14, SIGN_X = 8, GROUP_X = 28, GROUP_BG = { 0.16, 0.1, 0.04, 0.85 },
     ZOOM = 0.9,                -- the model's portrait zoom (head and shoulders; only a client without pictures)
     FACE_INSET = 2,            -- the round picture inside the ring (D-193)

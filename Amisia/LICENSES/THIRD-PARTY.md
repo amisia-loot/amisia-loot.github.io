@@ -78,7 +78,8 @@ Data from ForeverDB.net (https://foreverdb.net)
   kills, and the Classic chances of `Loot.lua` and `Rares.lua`, marked Classic; F-268 part A).
 - Used in: `Amisia/Data/GearData.lua` (vendors seen in Forever as sources, `VP` prices, Merchant's Favor and other
   costs of `GearSources.lua`, `Loot.lua` and `Favor.lua`; `RP` standings of its Forever-client and seen rows where the
-  client's ItemSparse has none; F-268 part B).
+  client's ItemSparse has none; F-268 part B); item sources of `GearSources.lua` seen in Forever or of the Forever
+  client for items no other source names: PvP rank gear, mob, rare and dungeon drops, quest rewards, objects (F-272).
 - Used in: `Amisia/Data/DungeonData.lua` (places of the keys' steps: NPCs `NPCs.lua` saw in Forever; F-268 part B).
 - Used in: `Amisia_Dungeons/Data/DungeonMaps.lua` (the dungeon maps of `DungeonMaps.lua`: the Forever client's own minimap
   tiles by file data id with their place, size and turn, and the boss and entrance spots, which are Classic data

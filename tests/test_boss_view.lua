@@ -181,19 +181,28 @@ assert(chosen(D).text == "Magmatus" and #V.loot.items == 8, "Magmatus' eight hel
 assert(has(plain(V.head.place:GetText()), "Boss 2 von 4"))
 -- Durgen chosen: the whole loot (F-269) lists his helm, though it is no upgrade and not wished
 bossRow(D, "Durgen Dirgehammer"):Click()
-assert(#V.loot.items == 2 and V.loot.items[1].id == 513 and V.loot.items[2].id == 6800 and not V.none:IsShown(),
-    "Durgen's helm and the cloth the community saw in the whole loot")
-assert(V.loot.items[1].it.upgrade == false, "listed, no upgrade")
-assert(V.loot.items[2].it.K == 20 and V.loot.items[2].it.src == "d", "the cloth's community count")
-assert(plain(V.head.own:GetText()) == "Nur für dich" and not V.head.own.on, "\"Nur für dich\" off")
--- "Nur für dich": no loot rows, the text says the loot is not for the character
-V.head.own:Click()
-assert(#V.loot.items == 0 and V.none:IsShown() and plain(V.none:GetText()) == "Von diesem Boss kennt Amisia keine Beute für dich.",
-    plain(V.none:GetText()))
+-- by drop chance (F-271): the cloth the community saw in half the kills over the helm
+assert(#V.loot.items == 2 and V.loot.items[1].id == 6800 and V.loot.items[2].id == 513 and not V.none:IsShown(),
+    "Durgen's helm and the cloth the community saw in the whole loot, by chance")
+assert((V.loot.items[1].it.p or 0) >= (V.loot.items[2].it.p or 0), "the higher chance first")
+assert(V.loot.items[2].it.upgrade == false, "listed, no upgrade")
+assert(V.loot.items[1].it.K == 20 and V.loot.items[1].it.src == "d", "the cloth's community count")
+-- the head's spec picker (F-271): "Alle" on top and chosen, the whole loot
+local function specValues()
+    local out = {}
+    for _, v in ipairs(D.spec.values or {}) do out[#out + 1] = v.value end
+    return table.concat(out, ",")
+end
+assert(specValues():sub(1, 2) == "*," and plain(D.spec.label:GetText()) == "Alle" and not D.lootSpec, specValues())
+-- a spec: only what it can use; the cloth is no gear
+D.spec.onPick(D.spec.values[2].value)
+assert(D.lootSpec and plain(D.spec.label:GetText()) ~= "Alle", "a spec chosen")
+for _, e in ipairs(V.loot.items) do assert(e.id ~= 6800, "no cloth for a spec") end
+assert(V.none:IsShown() == (#V.loot.items == 0), "the empty text only without rows")
 bossRow(D, "Magmatus"):Click()
-assert(#V.loot.items == 8, "Magmatus' wished helms only")
-V.head.own:Click()
-assert(not D.lootOwn, "back to the whole loot")
+assert(#V.loot.items == 8, "Magmatus' wished helms stay")
+D.spec.onPick("*")
+assert(not D.lootSpec and plain(D.spec.label:GetText()) == "Alle", "back to the whole loot")
 bossRow(D, "Magmatus"):Click()
 V.loot:Fit(8)
 local Q = T.QUALITY_RGB
@@ -253,7 +262,14 @@ local setNpc, shownNpc = D.art.SetModelNpc, nil
 D.art.SetModelNpc = function(_, npc) shownNpc = npc or "default" end
 pr.scripts.OnEnter(pr)
 assert(shownNpc ~= nil, "the hovered boss in the image")
+-- leaving it, the image goes back to the chosen boss, not the instance's (F-271)
+local mh = chosen(D)
 pr.scripts.OnLeave(pr)
+assert(shownNpc == (mh.b.npc or mh.npc) and shownNpc ~= "default", "the chosen boss in the image: " .. tostring(shownNpc))
+-- a click on another boss puts it in the image
+bossRow(D, "Durgen Dirgehammer"):Click()
+assert(shownNpc == 261319, "Durgen in the image: " .. tostring(shownNpc))
+bossRow(D, "Magmatus"):Click()
 D.art.SetModelNpc = setNpc
 
 ---------------------------------------------------------------------------
@@ -298,18 +314,17 @@ gr:Click()
 assert(#V.loot.items == 2 and V.loot.rows[2].sign.texture == BV.PLUS, "folded: the plus, no recipe rows")
 V.loot.rows[2]:Click()
 assert(#V.loot.items == 4, "open again")
--- Durgen: his helm, then his recipe; with "Nur für dich" no items for the character: the empty text
--- over an empty row, then the group
+-- Durgen: his loot, then his recipe; with a spec only the helm it can wear, then the group
 bossRow(D, "Durgen Dirgehammer"):Click()
 kinds = {}
 for _, e in ipairs(V.loot.items) do kinds[#kinds + 1] = e.kind end
 assert(table.concat(kinds, ",") == "item,item,recipes,recipe" and not V.none:IsShown(), table.concat(kinds, ","))
-V.head.own:Click()
+D.spec.onPick(D.spec.values[2].value)
 kinds = {}
 for _, e in ipairs(V.loot.items) do kinds[#kinds + 1] = e.kind end
-assert(table.concat(kinds, ",") == "gap,recipes,recipe" and V.none:IsShown(), table.concat(kinds, ","))
-assert(not V.loot.rows[1].frame:IsShown() and plain(V.loot.rows[1].name:GetText()) == "", "the empty row")
-V.head.own:Click()
+assert(table.concat(kinds, ",") == "item,recipes,recipe" and V.loot.items[1].id == 513 and not V.none:IsShown(),
+    table.concat(kinds, ","))
+D.spec.onPick("*")
 -- a boss the data names no recipe of: no group
 bossRow(D, "Plunder"):Click()
 for _, e in ipairs(V.loot.items) do assert(e.kind == "item", "no recipes for Plunder") end

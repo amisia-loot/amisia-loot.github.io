@@ -311,6 +311,15 @@ end
 
 -- The bosses of e on page B (the part Übersicht; ns.Refresh and a click on a boss); nil clears the view.
 local fillBossView, lootRows
+
+-- The boss the image at the head's right shows (F-271): the one chosen in the Übersicht while its view
+-- shows, else nil (the instance's own, ns.Dungeons.ModelNpc).
+local function artBoss(B)
+    local V = B.bossView
+    local h = V and V.head and V.head.boss
+    if not h or not V:IsShown() then return nil end
+    return { npc = h.b.npc or h.npc }
+end
 local function showBosses(B, e)
     local V = B.bossView
     V.entry = e
@@ -682,7 +691,7 @@ local function buildDetail(B, rows, top)
         r:SetScript("OnLeave", function(self)
             hideTip()
             local e = self.item
-            if e and e.kind == "boss" then B.art:SetModelNpc(ns.Dungeons.ModelNpc(B.entry)) end
+            if e and e.kind == "boss" then B.art:SetModelNpc(ns.Dungeons.ModelNpc(B.entry, artBoss(B))) end
         end)
     end, fillDetailRow)
     if top then W.FillTo(list, B, top, rows, ROW_H) end
@@ -701,8 +710,6 @@ local BTEXT = {
     none = L["Für diesen Boss kennt Amisia keine Beute."],
     noneForYou = L["Von diesem Boss kennt Amisia keine Beute für dich."],
     nothingForYou = L["nichts für dich"],
-    own = L["Nur für dich"],
-    ownTip = L["Aus: alle Beute des Bosses, für jede Klasse und Spezialisierung. An: nur deine Upgrades und Wünsche."],
     noBosses = L["Für diese Instanz kennt Amisia keine Bosse."],
     bossTip = L["Klick: seine Beute rechts. Rechtsklick: als getötet markieren oder nicht."],
     wishOn = L["Von der Wunschliste nehmen"], wishOff = L["Auf die Wunschliste"],
@@ -787,7 +794,10 @@ fillBossView = function(B, h, n)
     local V = B.bossView
     local head = V.head
     head.boss = h
-    head.own:SetOn(B.lootOwn and true or false)
+    -- the image at the head's right: the chosen boss, else the instance's own (F-271)
+    if B.art and B.art.SetModelNpc then
+        B.art:SetModelNpc(ns.Dungeons.ModelNpc(V.entry or B.entry, h and { npc = h.b.npc or h.npc }))
+    end
     if not h then
         setPortrait(head.port, nil)
         head.port:SetAlpha(1)
@@ -818,7 +828,7 @@ fillBossView = function(B, h, n)
         head.sub:SetText(place)
         head.place:SetText("")
     end
-    V.none:SetText((B.lootOwn and (h.b.known or 0) > 0) and BTEXT.noneForYou or BTEXT.none)
+    V.none:SetText((B.lootSpec and (h.b.known or 0) > 0) and BTEXT.noneForYou or BTEXT.none)
     V.none:SetShown((V.lootItems or 0) == 0)
 end
 
@@ -890,18 +900,16 @@ lootRows = function(B, h)
     local out = {}
     local e = B.bossView.entry
     local recipes = h and bossRecipes(h.b.npc or h.npc)
-    if h and e and not B.lootOwn then
-        -- the whole loot for any class and spec (F-269); "Nur für dich" keeps the plan's own items. A recipe
-        -- stands in its group below, not twice.
+    if h and e then
+        -- the whole loot for any class and spec (F-269), with a spec in the head's picker only what that
+        -- spec can use and the wishes (F-271). A recipe stands in its group below, not twice.
         local inGroup = {}
         for _, rec in ipairs(recipes or {}) do inGroup[rec.id] = true end
         for _, it in ipairs(ns.Dungeons.BossLoot(e.key, h.text, h.b.npc or h.npc)) do
-            if not inGroup[it.id] then
+            if not inGroup[it.id] and (not B.lootSpec or it.fit ~= false or it.wished) then
                 out[#out + 1] = { kind = "item", id = it.id, it = it, rec = it.rec, wished = it.wished, owned = it.owned }
             end
         end
-    else
-        for _, row in ipairs(h and h.items or {}) do out[#out + 1] = row end
     end
     local items = #out
     if recipes and #recipes > 0 then
@@ -1004,7 +1012,7 @@ local function buildBossView(B, top)
         end)
         r:SetScript("OnLeave", function()
             hideTip()
-            B.art:SetModelNpc(ns.Dungeons.ModelNpc(B.entry))
+            B.art:SetModelNpc(ns.Dungeons.ModelNpc(B.entry, artBoss(B)))
         end)
     end, fillBossRow)
     V.list:SetPoint("TOPLEFT", 0, 0)
@@ -1031,17 +1039,9 @@ local function buildBossView(B, top)
     plate.text:SetJustifyH("CENTER")
     plate:Hide()
     head.plate = plate
-    -- "Nur für dich" (F-269): off, the list shows all the boss's loot; on, only the upgrades and wishes
-    head.own = W.TabCheck(head, BTEXT.own, function()
-        B.lootOwn = not B.lootOwn or nil
-        if V.entry then showBosses(B, V.entry) end
-    end)
-    W.FitChip(head.own)
-    head.own:SetPoint("TOPRIGHT", -BV.END, BV.OWN_Y)
-    W.Tooltip(head.own, BTEXT.own, BTEXT.ownTip)
     head.name = W.Text(head, T.FONT.big)
     head.name:SetPoint("TOPLEFT", BV.HEAD_TEXT_X, BV.HEAD_NAME_Y)
-    head.name:SetPoint("TOPRIGHT", head.own, "TOPLEFT", -BV.END, BV.HEAD_NAME_Y - BV.OWN_Y)
+    head.name:SetPoint("TOPRIGHT", -BV.END, BV.HEAD_NAME_Y)
     head.sub = W.Text(head, T.FONT.text)
     head.sub:SetPoint("TOPLEFT", BV.HEAD_TEXT_X, BV.HEAD_SUB_Y)
     head.sub:SetPoint("TOPRIGHT", -BV.END, BV.HEAD_SUB_Y)
@@ -3395,7 +3395,7 @@ local function create(parent)
     W.Tooltip(B.barLink, L["Dungeon-Leiste"], L["Holt die geschlossene Leiste mit Bossen, Quests, Zeit und Route dieses Dungeons zurück."])
     W.FitChip(B.barLink)
     B.barLink:Hide()
-    B.spec = ns.GearPageKit and ns.GearPageKit.specPicker(B)
+    B.spec = ns.GearPageKit and ns.GearPageKit.specPicker(B, true)
     B.next = W.Text(B, T.FONT.title)
     B.why = B:Line(4)
     -- the order of the list: by level, by value (the ranking), the chain
@@ -3604,13 +3604,13 @@ local function fillArt(B, e)
     local Dn = ns.Dungeons
     local range = Dn.RangeText(e)
     a.info:SetText(range ~= "" and DTEXT.level:format(range, Dn.FitText(e)) or Dn.FitText(e))
-    a:SetModelNpc(Dn.ModelNpc(e))
+    a:SetModelNpc(Dn.ModelNpc(e, artBoss(B)))
     if B.mark then B.mark:SetText(ns.DungeonMarked() == e.key and DTEXT.unmark or DTEXT.mark) end
 end
 
 local function refresh(B)
     K.namesFresh()
-    if B.spec and ns.GearPageKit then ns.GearPageKit.fillSpec(B.spec, ns.ItemOpts()) end
+    if B.spec and ns.GearPageKit then ns.GearPageKit.fillSpec(B.spec, ns.ItemOpts(), not B.lootSpec) end
     -- in a dungeon (its first show there, or entered while open): its detail (D-72)
     local here = newHere(B, false)
     if here then

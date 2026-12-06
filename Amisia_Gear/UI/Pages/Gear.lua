@@ -365,17 +365,26 @@ local function profClick()
 end
 
 -- The spec picker of the head row (here and on the dungeons page): a change is ns.BisSetSpec, so
--- both pages show the same spec.
-local function specPicker(parent)
-    return W.Picker(parent, 180, function(v) ns.BisSetSpec(v ~= "" and v or nil) end)
+-- both pages show the same spec. With all (the journals' pickers, F-271) it has "Alle" on top: the
+-- boss loot of every class and spec, kept on the page as parent.lootSpec = nil (the default); a spec
+-- sets parent.lootSpec, the loot then only what that spec can use.
+local function specPicker(parent, all)
+    return W.Picker(parent, 180, function(v)
+        if all then parent.lootSpec = v ~= "*" or nil end
+        if v ~= "*" then ns.BisSetSpec(v ~= "" and v or nil) end
+        if all then ns.Refresh() end
+    end)
 end
 
--- The spec: chosen, or guessed from the talents.
-local function fillSpec(picker, o)
+-- The spec: chosen, or guessed from the talents; with all (true: "Alle" chosen, false: a spec) the
+-- "Alle" entry on top.
+local function fillSpec(picker, o, all)
     local values = {}
+    if all ~= nil then values[1] = { value = "*", text = L["Alle"] } end
     for _, sp in ipairs(Gear.Specs(o.class)) do values[#values + 1] = { value = sp.key, text = L[sp.name] } end
     values[#values + 1] = { value = "", text = L["aus den Talenten"] }
     picker:SetValues(values)
+    if all then picker:SetValue("*") return end
     picker:SetValue(o.spec)
     if o.guessed then picker.label:SetText(picker.label:GetText() .. " " .. GREY .. L["(geraten)"] .. "|r") end
 end

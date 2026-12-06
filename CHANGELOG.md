@@ -5,6 +5,18 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(gear): sources for 434 more items: PvP rank gear, quest rewards, dungeon, rare and mob drops (F-272)
+
+  The gear planner's list "ohne bekannte Quelle" shrinks from about 1060 to about 630 items. The new sources come from
+  ForeverDB's item data, only what players saw in Forever or the Forever client names, never Classic data: the Premier
+  PvP gear with its rank quartermaster, the new Forever quests, and drops of dungeon bosses, rares and mobs.
+
+- feat(dungeons): choose "Alle" or a spec in the spec menu to filter a boss's loot, sorted by drop chance (F-271)
+
+  The spec menu over a boss's loot now starts with "Alle": everything the boss can drop, for every class. A spec there
+  shows only what that spec can wear and use, plus your wishes. The "Nur für dich" box is gone. The loot is sorted by
+  drop chance, the highest first, unknown chances last. The portrait at the top right shows the boss you chose.
+
 ## [v2.129.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.129.0) (2026-12-06)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.128.1...v2.129.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

@@ -913,6 +913,39 @@ def test_questie_sources_become_records_of_our_kinds():
     assert recs(10) == [('W', 'Trash (The Deadmines)', 0, 0)], 'an object inside a dungeon: its trash'
 
 
+def test_foreverdb_item_sources_become_records_after_questie():
+    # F-272, D-205: ForeverDB's item sources for items no other source names, QuestieDB first
+    a = att(instances=DEADMINES, npcs={645: npc('Cookie', {'boss'}, zone=291, inst=63),
+                                       657: npc('Defias Pirate', {'mob'}, inst=63)})
+    items = {1: [{'k': 'p', 'rank': 7, 'side': 'A'}], 2: [{'k': 'm', 'npc': 645, 'name': 'Cookie'}],
+             11: [{'k': 'm', 'npc': 657, 'name': 'Defias Pirate'}], 12: [{'k': 'R', 'npc': 14354, 'name': 'Pusillin'}],
+             3: [{'k': 'd', 'inst': 36, 'boss': 'Cookie'}], 4: [{'k': 'd', 'inst': 36, 'boss': 'Defias Cutthroat'}],
+             5: [{'k': 'R', 'npc': 10080, 'name': 'Sandarr Dunereaver'}], 6: [{'k': 'm', 'npc': 260202, 'name': None}],
+             7: [{'k': 'q', 'quest': 86777, 'title': None, 'level': 48, 'side': None, 'map': 1447}],
+             8: [{'k': 'o', 'name': 'Arena Chest'}], 9: [{'k': 'd', 'inst': 999, 'boss': 'Nobody'}],
+             10: [{'k': 'o', 'name': 'Chest'}]}
+    q = questie({10: qitem(npcs=[299])}, npcs={299: qnpc('Young Wolf', 12, 1, 2)})
+    scan = {i: scan_item(f'Item {i}', q=3) for i in items}
+    src, keep, _, stats, *_ = build_gear.build(scan, {}, a, facts=HAND_FACTS, questie=q, world={'items': items})
+
+    def recs(i):
+        return [src.rows[n - 1] for n in keep[i][1]] if i in keep else None
+    assert recs(1) == [('P', 'Rank Quartermaster', None, 'A')], 'PvP rank gear: the quartermaster of its side'
+    assert recs(2)[0][:3] == ('D', 'The Deadmines', 'Cookie') and recs(2)[0][-1] == 645, \
+        'a mob AllTheThings calls a boss inside a dungeon'
+    assert recs(11) == [('W', 'Trash (The Deadmines)', 0, 0)], 'another mob inside: its trash'
+    assert recs(12) == [('D', 'Dire Maul', 'Pusillin', None, 429, None, 14354)], "a boss of the facts by its NPC"
+    assert recs(3)[0][:3] == ('D', 'The Deadmines', 'Cookie'), "a boss row under the boss's name"
+    assert recs(4)[0][:3] == ('D', 'The Deadmines', 'Defias Cutthroat'), 'another boss row under its own name'
+    assert recs(5)[0][:2] == ('R', 'Sandarr Dunereaver') and recs(5)[0][-1] == 10080
+    assert recs(6) == [('W', 'NPC 260202', 0, 0, None, 260202)], 'a nameless Forever NPC: the game names it'
+    assert recs(7) == [('Q', 'Quest 86777', 48, 0, None, 1447, 86777, 0)]
+    assert recs(8) == [('W', 'Arena Chest', 0, 0)]
+    assert recs(9) is None, 'an instance Amisia does not know'
+    assert recs(10) == [('W', 'Young Wolf', 1, 2, 1429, 299)], 'QuestieDB comes first'
+    assert stats['foreverdb pvp'] == 1 and stats['foreverdb quest'] == 1
+
+
 def test_supply_officers_are_pvp_and_holiday_items_stay_out(tmp_path):
     # user 2026-11-20: battleground supply officers count as PvP vendors; holiday items leave the gear data
     assert build_gear.is_pvp_vendor('Silverwing Supply Officer') and build_gear.is_pvp_vendor('Frostwolf Supply Officer')

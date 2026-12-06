@@ -60,6 +60,22 @@ def test_item_standings_from_the_client_and_seen_rows_never_classic():
     assert 43 not in st, 'a PvP rank is no standing'
 
 
+def test_foreverdb_items_seen_and_client_rows_never_classic():
+    # F-272: ForeverDB's item sources besides vendors and standings
+    it = open_world.foreverdb_items(CACHE)
+    assert it[70] == [{'k': 'p', 'rank': 7, 'side': 'A'}], 'PvP rank gear of the Forever client (f)'
+    assert it[71] == [{'k': 'p', 'rank': 13, 'side': 'H'}], 'a PvP clue (c): the rank is in the name'
+    assert it[72] == [{'k': 'm', 'npc': 476, 'name': 'Kobold Geomancer'}], 'the Classic (k) mob stays out'
+    assert it[73] == [{'k': 'd', 'inst': 209, 'boss': 'Nekrum Gutchewer'}]
+    assert it[74] == [{'k': 'q', 'quest': 86777, 'title': None, 'level': 48, 'side': None, 'map': 1447}], \
+        'a "Quest n" title is no title; the Classic quest stays out'
+    assert it[75] == [{'k': 'R', 'npc': 10080, 'name': 'Sandarr Dunereaver'}]
+    assert it[76] == [{'k': 'm', 'npc': 260202, 'name': None}], '"NPC n" is no name'
+    assert it[77] == [{'k': 'o', 'name': 'Arena Chest'}], 'a Classic object and a clue that is no PvP stay out'
+    for i in (34, 35, 36, 37):
+        assert i not in it, 'vendor and standing rows are read elsewhere'
+
+
 def test_npc_places_eglink_then_foreverdb_seen():
     p = open_world.npc_places(CACHE)
     assert p[('npc', 8888)] == (1428, 28.9, 28.8, 'e'), 'the median where players stood'

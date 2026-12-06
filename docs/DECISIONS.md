@@ -6159,3 +6159,44 @@ für klasse oder spec"; "will keine nummer bei keinem boss sehen will den richti
 `tools/tests/test_open_drops.py::test_load_from_the_cache` (`whole`), `tools/tests/test_build_bis.py::
 test_the_community_drop_chances_go_lazy_into_the_weights_file`, `tools/tests/test_scan_ids.py::
 test_phase_a_holds_the_npcs_of_the_data`.
+
+## D-204 Beute nach Spec über das Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Bild
+
+**Datum:** 2026-12-06
+**Entscheidung:** (F-271, Nutzer 2026-12-06: "können wir hier in dem dropdown menü alle auswählen dann zeigt er allles
+was der boss dropen kann und wenn wir spec oder klasse auswählen zeigt er nur was für die dropen klann"; "können wir hier
+auch nach drop rate sortieren?") Ändert D-203.
+- **Spec-Menü statt Schalter:** Das Spec-Menü im Kopf der Dungeon- und Raid-Seite hat oben "Alle" (Standard): die ganze
+  Beute des Bosses für jede Klasse und Spezialisierung. Eine Spec dort zeigt nur, was sie brauchen kann (`fit` der
+  `BossLoot`-Zeile: Ausrüstung, die sie tragen kann und deren Werte sie gewichtet, oder eine Waffe für die andere Hand),
+  dazu die Wünsche; sie wird wie bisher die Spec des Planers (`ns.BisSetSpec`). "Alle" lässt die Spec des Planers
+  stehen. Die Wahl liegt nur im Speicher der Seite (`B.lootSpec`). Der Haken "Nur für dich" entfällt.
+- **Sortierung:** Die Beute steht nach Dropchance, die höchste oben, unbekannte Chancen am Ende; bei gleicher Chance
+  Upgrades, Wünsche, Qualität.
+- **Bild im Kopf:** Das Porträt rechts im Kopf der Instanz zeigt in der Übersicht den gewählten Boss (Nutzer: "können
+  wir oben rechts auch den richtigen boss anzeigen denn wir ausgewählt haben"); beim Darüberfahren den Boss unter der
+  Maus, danach wieder den gewählten. In den anderen Teilen bleibt es das Bild der Instanz (`D.ModelNpc`).
+**Durchgesetzt durch:** `tests/test_boss_view.lua` ("Alle" oben und gewählt, eine Spec ohne Stoff, Reihenfolge nach Chance,
+der gewählte Boss im Bild).
+
+## D-205 Item-Quellen aus ForeverDB für Items ohne Quelle
+
+**Datum:** 2026-12-06
+**Entscheidung:** (F-272, Nutzer 2026-12-06: "Quellenlücken schließen", nach dem Vergleich mit einem anderen Forever-Addon,
+dessen Daten wegen eines Wowhead-Anteils ohne Herkunftsmarke nicht übernommen werden) Ändert D-201 im Umfang.
+- **Was:** Aus ForeverDBs `GearSources.lua` nimmt der Bau neben Händlern und Ruf jetzt auch PvP-Rang-Ausrüstung (`p`),
+  Mob-Drops (`m`), Rare (`R`), Dungeon-Bosse (`d`), Questbelohnungen (`q`) und Objekte (`o`)
+  (`open_world.foreverdb_items`, `build_gear.foreverdb_records`).
+- **Nur gesehen oder aus dem Client:** Zeilen mit der Marke `s` (in Forever gesehen) oder `f` (Forever-Client).
+  Classic (`k`) bleibt draußen. Einen Hinweis (`c`, unbestätigt) nimmt der Bau nur bei PvP-Rang-Ausrüstung: Dort steht
+  der Rang im Itemnamen ("Premier Warlord's ..." Rang 13).
+- **Rang:** nach QuestieDB, vor den Fan-Seiten, nur für Items, die keine andere Quelle nennt. Die Arten folgen denen der
+  anderen Quellen: `P` als Rang-Quartiermeister der Seite; `D` (`X` im Raid der Fakten) für einen Boss der Fakten oder
+  einen Mob, den AllTheThings im Dungeon Boss nennt; der Trash des Dungeons für andere Mobs dort; `R`, `W` mit NPC,
+  `Q`, `W` für Objekte. Ein Forever-NPC ohne Namen in jeder Quelle steht als "NPC n", das Spiel nennt ihn über den
+  NPC-Scan (`ns.NpcName`, D-203).
+- **Erster Bau:** 1062 Items ohne Quelle werden 628; 606 Quellen (394 PvP, 102 Quest, 67 Dungeon, 25 Welt, 18 Rare).
+  Was übrig bleibt, nennt keine offene Quelle (z. B. die neuen Azshara-Quests): das füllt der eigene Item- und
+  Quest-Scan im Spiel.
+**Durchgesetzt durch:** `tools/tests/test_open_world.py::test_foreverdb_items_seen_and_client_rows_never_classic`,
+`tools/tests/test_build_gear.py::test_foreverdb_item_sources_become_records_after_questie`.

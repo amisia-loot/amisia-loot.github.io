@@ -882,6 +882,9 @@ No command of its own: the builders call it, reading the cache only (never the n
   counts one, a tie goes to EG Link), never added.
 - `item_standings()`: `{item: (faction, standing 0..7)}` of ForeverDB's `GearSources.lua` `r` rows of the Forever
   client or seen, then `Loot.lua`'s `fv` faction groups; never Classic (`k`).
+- `foreverdb_items()` (F-272, D-205): `{item: [source]}` of `GearSources.lua`'s other rows, seen in Forever (`s`) or of
+  the Forever client (`f`): PvP rank gear `p` (also a clue `c`: the rank is in the name), mobs `m`, rares `R`, dungeon
+  bosses `d`, quests `q`, objects `o`; never Classic (`k`).
 - `npc_places()`: `{('npc'|'object', id): (uiMap, x, y, 'e'|'f')}`: EG Link's `npcs.json` positions (the median on the
   zone map with the most; a continent map alone is too coarse), else ForeverDB's `NPCs.lua` seen.
 - `quest_prerequisites()`, `check_prerequisites()`, `prerequisite_lines()`: EG Link's `before` intersected over the
@@ -951,6 +954,11 @@ python tools/build_gear.py [--att DIR] [--refresh-att] [--wago DIR] [--sv FILE..
   { [npc] = { copper, standing 4..8, "c<currency>:<n>,i<item>:<n>" } }`), not into the record: one record per vendor.
   `RP` takes the client's `ItemSparse`, else ForeverDB's client or seen standings (`item_standings`), else
   AllTheThings. The header then carries ForeverDB's credit line word for word and EG Link's credit.
+- ForeverDB's item sources (F-272, D-205, `foreverdb_records`): after QuestieDB and before the fan-site pages, only for
+  an item no source above names: PvP rank gear `P` (the rank quartermaster of its side), a boss of the facts or a mob
+  AllTheThings calls a boss inside a dungeon `D` (a raid of the facts `X`), another mob inside a dungeon its trash, a
+  rare `R`, another mob `W` with its NPC ("NPC n" where no source names it: the game names it from the NPC scan), a
+  quest `Q`, an object `W`. The header names them with ForeverDB's credit.
 - QuestieDB (D-157, `questie_data.py` below): last of all and only for an item that none of the sources above
   (hand file included) names, its NPC drops, objects, vendors and quest rewards (`questie_sources`): a boss of
   `tools/forever_dungeons.json` by NPC id -> `D` (a raid there -> `X`) under the facts' boss name; another NPC in

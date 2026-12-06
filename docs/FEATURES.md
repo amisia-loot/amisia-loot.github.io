@@ -90,6 +90,23 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 3, DECISIONS D-186. Der Kopf des Modells mit Name, Stufe und der Spezialisierung als Auswahl, die Plätze mit Qualitätsrand und das "+" neben einem Platz ohne Verzauberung gab es schon (F-149, D-80); neu sind die Liste aller Plätze und "BiS". Gemerkt in `settings.bis.slotFilter`.
 - Notiz: Die Reihe mit einem Symbol je Platz über der Liste (2.122.0) ist seit D-190 weg; dort stehen die Klassen-Wappen (F-257), "Alle Plätze" am rechten Ende.
 
+### F-272 Quellenlücken: PvP-Rang, Quests, Dungeon- und Mob-Drops aus ForeverDB
+- Version: 2.129.1
+- Status: gebaut
+- Prüfung: Wenn du im Ausrüstungsplaner "ohne bekannte Quelle" ansiehst, dann stehen dort deutlich weniger Items als vorher (rund 630 statt rund 1060 für alle Klassen).
+- Prüfung: Wenn du mit der Maus auf ein Premier-PvP-Teil (z. B. Premier Warlord's Magus Cowl) gehst, dann nennt die Quelle "Rang-Quartiermeister" mit der Seite.
+- Prüfung: Wenn du die Quelle der Gutcutter-Axt (Gutcutter Hatchet) ansiehst, dann nennt sie Zul'Farrak mit Nekrum Gutchewer und Shadowpriest Sezz'ziz.
+- Notiz: DECISIONS D-205. Nur Zeilen "in Forever gesehen" oder "Forever-Client", nie Classic; PvP-Hinweise, weil der Rang im Namen steht.
+
+### F-271 Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf
+- Version: 2.129.1
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids einen Boss wählst und oben im Spec-Menü "Alle" steht, dann steht rechts seine ganze Beute, die höchste Dropchance oben.
+- Prüfung: Wenn du im Spec-Menü eine Spezialisierung wählst, dann stehen nur noch Items, die sie tragen und brauchen kann (kein Stoff, keine Platte für einen Priester), und deine Wünsche.
+- Prüfung: Wenn du wieder "Alle" wählst, dann ist die ganze Beute zurück, und der Ausrüstungsplaner behält die zuletzt gewählte Spec.
+- Prüfung: Wenn du in der Übersicht einen Boss anklickst, dann zeigt das Porträt oben rechts im Kopf diesen Boss, auch nachdem die Maus über andere Bosse gefahren ist.
+- Notiz: DECISIONS D-204, ändert D-203: der Haken "Nur für dich" entfällt.
+
 ### F-270 Dungeonkarten ohne Besuch: Kacheln des Spiels, Bosse und Eingang
 - Version: 2.129.0
 - Status: gebaut
@@ -104,7 +121,6 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Version: 2.129.0
 - Status: gebaut
 - Prüfung: Wenn du unter Dungeons & Raids einen Boss wählst, dann steht rechts seine ganze Beute (auch Stoff, graue Items, Ausrüstung anderer Klassen) mit Chance, deine Upgrades zuerst.
-- Prüfung: Wenn du rechts oben "Nur für dich" anhakst, dann stehen nur noch deine Upgrades und Wünsche dort, und ohne sie "Von diesem Boss kennt Amisia keine Beute für dich.".
 - Prüfung: Wenn du in Ragefire Chasm die Mobs ansiehst (Übersicht und Quests > Laufplan), dann steht nirgends "NPC 11323", sondern der Name (z. B. Searingblade-Vollstrecker) mit seinem Porträt.
 - Prüfung: Wenn du im Ausrüstungsplaner die Quelle eines Dungeon-Items ansiehst, dann nennt sie den Boss auf Deutsch, wo dein NPC-Scan ihn kennt.
 - Notiz: DECISIONS D-203. Dropchancen der Dungeon-NPCs ganz (352 NPCs, 4019 Items); D-Quellen mit NPC-Nummer; Namen aus QuestieDB und dem NPC-Scan.

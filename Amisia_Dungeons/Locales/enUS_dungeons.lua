@@ -225,8 +225,6 @@ L["Für diese Instanz kennt Amisia keine Bosse."] = "Amisia knows no bosses of t
 -- every boss of the game's order (F-170)
 L["Von diesem Boss kennt Amisia keine Beute für dich."] = "Amisia knows no loot of this boss for you."
 L["nichts für dich"] = "nothing for you"
-L["Nur für dich"] = "Only for you"
-L["Aus: alle Beute des Bosses, für jede Klasse und Spezialisierung. An: nur deine Upgrades und Wünsche."] = "Off: all the boss's loot, for every class and spec. On: only your upgrades and wishes."
 L["Klick: seine Beute rechts. Rechtsklick: als getötet markieren oder nicht."] = "Click: its loot on the right. Right-click: mark it killed or not."
 
 -- RunTimes.lua, RunTimer.lua, the part Zeiten (F-166)

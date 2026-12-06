@@ -1017,9 +1017,9 @@ end
 -- Every item boss name (its NPC npc) of instance dkey is known to drop, for any class and spec (the
 -- Übersicht's whole loot, F-269): the item data's, the ones only the guild saw and every other item the
 -- drop counts know of its NPC (ns.DropItems: also grey items, materials, recipes), each { id, gain,
--- slotKey, mine, p, rate, n, K, src, owned, wished, upgrade, rec } as a boss's plan items (gain only
--- where the item is gear for the character); upgrades first, then wishes, then by quality, chance and id.
--- Kept per boss until the state changes.
+-- slotKey, mine, p, rate, n, K, src, owned, wished, upgrade, fit, rec } as a boss's plan items (gain only
+-- where the item is gear for the character; fit where the chosen spec can use it, F-271); by drop chance,
+-- then upgrades, wishes, quality and id. Kept per boss until the state changes.
 local lootKey, lootRes = nil, {}
 function D.BossLoot(dkey, name, npc)
     local facts = D.Facts()
@@ -1064,11 +1064,16 @@ function D.BossLoot(dkey, name, npc)
     local c = ns.BisChar and ns.BisChar()
     local ownSet = ns.BisOwnPickSet and ns.BisOwnPickSet(o) or {}
     local ob = { name = boss.name, npc = boss.npc or npc, kills = boss.kills }
+    local loading = false
     for _, a in ipairs(all) do
         local id, rec = a[1], a[2]
-        local gain, slotKey, mine
-        if o.class then gain, slotKey, mine = D.Gain(id, o) end
-        if type(gain) ~= "number" then gain, mine = nil, nil end
+        local gain, slotKey, mine, score
+        if o.class then gain, slotKey, mine, score = D.Gain(id, o) end
+        -- fit: gear the spec can wear and whose stats it values, or a weapon for the other hand (F-271);
+        -- stats still loading leave it open (nil) and the list uncached
+        local fit = type(gain) == "number" and (score or 0) > 0
+        if mine == "switch" then fit = true elseif mine == "loading" then fit, loading = nil, true end
+        if type(gain) ~= "number" then gain, slotKey, mine = nil, nil, nil end
         local owned = ownedOf(id)
         local wished = c and c.wish and c.wish[id] ~= nil or false
         local up = gain ~= nil and (isUp(gain, mine) or ownSet[id] == true) and not owned or false
@@ -1080,16 +1085,17 @@ function D.BossLoot(dkey, name, npc)
         end
         local p, rate, n, K, src = D.Rate(ob, id, p0, raid, est)
         out[#out + 1] = { id = id, gain = gain, slotKey = slotKey, mine = mine, p = p, rate = rate, n = n, K = K,
-            src = src, owned = owned, wished = wished, upgrade = up, rec = rec, q = quality(id) or 0 }
+            src = src, owned = owned, wished = wished, upgrade = up, fit = fit, rec = rec, q = quality(id) or 0 }
     end
+    -- by drop chance (F-271), the unknown ones last; at the same chance upgrades, wishes, quality
     table.sort(out, function(p, q)
+        if (p.p or -1) ~= (q.p or -1) then return (p.p or -1) > (q.p or -1) end
         if p.upgrade ~= q.upgrade then return p.upgrade end
         if p.wished ~= q.wished then return p.wished end
         if p.q ~= q.q then return p.q > q.q end
-        if (p.p or 0) ~= (q.p or 0) then return (p.p or 0) > (q.p or 0) end
         return p.id < q.id
     end)
-    lootRes[ck] = out
+    if not loading then lootRes[ck] = out end
     return out
 end
 
