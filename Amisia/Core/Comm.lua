@@ -45,6 +45,9 @@ local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 6
 -- order's state per order id and revision, a crafter's step per order id; a departure time per route (F-267)
 local KEYED_GAP = { DQ = 60, DR = 60, CQ = 60, CR = 60, WA = 2, WF = 10, AN = 10, IV = 60, SQ = 5, FA = 5, QS = 3, NQ = 5, EJ = 5, OA = 2, OT = 3, ZA = 60 }
 local KEYED_MAX = 64        -- keyed gaps remembered per sender before the old ones are cleared
+-- the longest keyed gap: an older mark holds nothing back any more, so a full list drops it
+local KEYED_GAP_MAX = 0
+for _, gap in pairs(KEYED_GAP) do KEYED_GAP_MAX = math.max(KEYED_GAP_MAX, gap) end
 
 -- PARTY only in an own home party (D-97: the routes and points shared with a group of five; D-110: the
 -- group's quest state of a dungeon; D-138: the group note)
@@ -1249,6 +1252,7 @@ local function onPart(s, sender, name, f, chan)
     if set and set.n ~= n then
         -- the same set with another part count: all of it is bad
         dropSet(s, set)
+        ns.Fire("COMM_BLOB_LOST", set.sender, set.art, set.key)
         bad("Teile")
         return
     end
@@ -1271,6 +1275,7 @@ local function onPart(s, sender, name, f, chan)
         for _, x in ipairs(s.sets) do parts, bytes = parts + x.got, bytes + (x.bytes or 0) end
         if parts + 1 > OPEN_PARTS or bytes + #f[6] > OPEN_BYTES then
             dropSet(s, set)
+            ns.Fire("COMM_BLOB_LOST", set.sender, set.art, set.key)
             bad("Grenze")
             return
         end
@@ -1333,7 +1338,7 @@ local function onMessage(prefix, text, chan, sender)
             if s.keyed.n >= KEYED_MAX then
                 local keep, n = {}, 0
                 for key, at in pairs(s.keyed.at) do
-                    if t - at < 600 then keep[key], n = at, n + 1 end
+                    if t - at < KEYED_GAP_MAX then keep[key], n = at, n + 1 end
                 end
                 s.keyed.at, s.keyed.n = keep, n
                 if n >= KEYED_MAX then return end
@@ -1394,7 +1399,10 @@ end
 
 ns.OnEvent("CHAT_MSG_SYSTEM", function(text)
     local k = lineName(text, "ERR_FRIEND_OFFLINE_S")
-    if not k and ns.CommOfflineLine(text) then k = lineName(text, "ERR_CHAT_PLAYER_NOT_FOUND_S") end
+    if not k then
+        local offline, key = ns.CommOfflineLine(text)
+        if offline then k = key end
+    end
     if not k then return end
     goneAt[k] = GetTime()
     dropWhispers(k)

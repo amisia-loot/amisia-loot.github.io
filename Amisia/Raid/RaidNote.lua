@@ -638,8 +638,8 @@ ns.CommOnBlob("RN", function(sender, tbl, chan, key)
         local want = wanted[name]
         if want and want.id == c.id then
             -- asked for: it must be the one announced
-            if want.h ~= c.h then stats.refused = stats.refused + 1 return end
             wanted[name] = nil
+            if want.h ~= c.h then stats.refused = stats.refused + 1 return end
         elseif chan ~= "RAID" then
             -- a whisper nobody asked for
             stats.refused = stats.refused + 1

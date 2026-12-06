@@ -7,10 +7,12 @@
 -- Answering: only guild members (the roster), one answer per asker in ANSWER_GAP, ANSWER_MAX in 10 minutes in all,
 -- never in combat (the answer waits); a blob nobody asked for, or from another sender, is dropped. Every field is
 -- checked: known slots, item strings of numbers, level 1-60, a known class, a spec of that class.
--- Saved: AmisiaDB.memberGear = { v = 1, own = { hash, at }, chars = { [full name] = { at, seen, lvl, class, spec,
--- items = { [slot] = "id[:enchant[:suffix[:unique]]]" } } } }; at most MAX_CHARS, each KEEP_DAYS after it was seen.
+-- Saved: AmisiaDB.memberGear = { v = 1, own = { hash (worn slots, level, spec), at }, chars = { [full name] = { at,
+-- seen, lvl, class, spec, items = { [slot] = "id[:enchant[:suffix[:unique]]]" } } } }; at most MAX_CHARS, each
+-- KEEP_DAYS after it was seen.
 -- Fires MEMBER_GEAR (name, status): "ok", "same", "private", "old" (no answer: an older Amisia), "none" (offline
--- without a saved state, or neither Amisia nor near), "inspect" (read through the inspect).
+-- without a saved state, or neither Amisia nor near), "inspect" (read through the inspect); an inspect without its
+-- answer ends in "saved" or "none".
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -101,9 +103,11 @@ local function ownSpec()
     return c and type(c.spec) == "string" and c.spec or nil
 end
 
--- The own worn slots now and their hash; the time of the state stays while the hash does.
+-- The own worn slots now and their hash (with the level and the spec); the time of the state stays while the hash
+-- does.
 local function ownState()
-    local items, keys = {}, {}
+    local lvl, spec = tonumber(ns.Plain(UnitLevel("player"))) or 0, ownSpec()
+    local items, keys = {}, { "l=" .. lvl, "s=" .. (spec or "") }
     for _, s in ipairs(MG.SLOTS) do
         local c = MG.Compact(GetInventoryItemLink and GetInventoryItemLink("player", s))
         if c then
@@ -119,7 +123,7 @@ local function ownState()
         now = tonumber(d.own.at) or now
     end
     local _, class = UnitClass("player")
-    return { at = now, lvl = tonumber(ns.Plain(UnitLevel("player"))) or 0, class = class, spec = ownSpec(), items = items }
+    return { at = now, lvl = lvl, class = class, spec = spec, items = items }
 end
 MG.Own = ownState
 ns.OnEvent("PLAYER_EQUIPMENT_CHANGED", function() C_Timer.After(1, function() pcall(ownState) end) end)
@@ -229,13 +233,20 @@ end
 ---------------------------------------------------------------------------
 local pending = {}   -- [lower name] = { name, nonce, at }
 local askedAt = {}   -- [lower name] = GetTime() of the last AR
+local outcome = {}   -- [lower name] = the last MEMBER_GEAR status of that name (this session only)
+local inspecting = {} -- [lower name] = the token of the inspect that waits for its answer
 
-local function fire(name, status) ns.Fire("MEMBER_GEAR", name, status) end
+local function fire(name, status)
+    outcome[name:lower()] = status
+    ns.Fire("MEMBER_GEAR", name, status)
+end
 
 local function inspect(name, unit)
     local guid = ns.Plain(UnitGUID(unit))
     if not (ns.Inspect and guid) then return false end
-    return ns.Inspect.Request(unit, guid, function(_, u)
+    local low, token = name:lower(), {}
+    local ok = ns.Inspect.Request(unit, guid, function(_, u)
+        inspecting[low] = nil
         local items = {}
         for _, s in ipairs(MG.SLOTS) do
             local c = MG.Compact(GetInventoryItemLink(u, s))
@@ -246,17 +257,33 @@ local function inspect(name, unit)
                                class = class, items = items, live = true }
         fire(name, "inspect")
     end, "membergear") and true or false
+    if ok then
+        -- no answer within the inspect's own wait: what is saved, else nothing
+        inspecting[low] = token
+        C_Timer.After((tonumber(ns.Inspect.WAIT) or 4) + 1, function()
+            if inspecting[low] ~= token then return end
+            inspecting[low] = nil
+            fire(name, MG.Get(name) and "saved" or "none")
+        end)
+    end
+    return ok
 end
 
 -- Asks for the gear of name (online: whether the roster says so). Returns what happens: "asked" (AR went),
--- "inspect", "wait" (asked within ASK_GAP), "saved" (offline, the saved state stands), "none".
+-- "inspect", "wait" (the AR within ASK_GAP still awaits its answer), "private" or "old" (the answer to that AR
+-- within ASK_GAP), "saved" (the saved state stands), "none".
 function MG.Ask(name, online)
     name = ns.FullName(name)
     if not name then return "none" end
     local low = name:lower()
     if ns.SameName(name, ns.UnitFullName("player")) then return "none" end
     if online and hasAmisia(name) and ns.CommReady and ns.CommReady() then
-        if askedAt[low] and GetTime() - askedAt[low] < ASK_GAP then return "wait" end
+        if askedAt[low] and GetTime() - askedAt[low] < ASK_GAP then
+            if pending[low] then return "wait" end
+            local last = outcome[low]
+            if last == "private" or last == "old" then return last end
+            return MG.Get(name) and "saved" or "none"
+        end
         local nonce = ("%04x"):format(math.random(0, 65535))
         local have = MG.Get(name)
         local ok = ns.CommSend("AR", { nonce, have and not have.live and tostring(have.at) or "-" }, "WHISPER", name,
@@ -362,6 +389,13 @@ function ns.MemberGearLoaded()
                 n = n + 1
             end
         end
+    end
+    -- at most MAX_CHARS: the oldest seen go first
+    if n > MAX_CHARS then
+        local list = {}
+        for name, s in pairs(out) do list[#list + 1] = { name, s.seen } end
+        table.sort(list, function(a, b) return a[2] < b[2] end)
+        for i = 1, n - MAX_CHARS do out[list[i][1]] = nil end
     end
     d.chars = out
 end

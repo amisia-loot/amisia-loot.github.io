@@ -65,12 +65,14 @@ function QF.Skills()
 end
 
 -- The own character: { level, faction ("A"/"H"), class, race (id 1-8 or nil), skills ({ [skill line] = rank }
--- or nil when the client tells none) }; made once per state (QF.Bump: a quest event, a level, a skill line).
+-- or nil when the client tells none) }; made once per state (QF.Bump: a quest event, a level, a skill line)
+-- and again when the client tells another level (PLAYER_LEVEL_UP may come while UnitLevel still says the old).
 local optsCache, gen, optsGen = nil, 0, nil
 function ns.QuestOpts()
-    if optsCache and optsGen == gen then return optsCache end
+    local told = tonumber(plain(UnitLevel and UnitLevel("player")))
+    if optsCache and optsGen == gen and (not told or optsCache.level == math.max(1, told)) then return optsCache end
     local o = {}
-    o.level = math.max(1, tonumber(plain(UnitLevel and UnitLevel("player"))) or 1)
+    o.level = math.max(1, told or 1)
     o.faction = ns.OwnFaction()
     if UnitClass then o.class = plain(select(2, UnitClass("player"))) end
     if UnitRace then

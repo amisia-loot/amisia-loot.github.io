@@ -210,8 +210,10 @@ function TW.Update(s)
     win:Show()
 end
 
--- Puts the window back to its start.
-function TW.ResetPlace()
+-- Puts the window back to its start (ns.ResetPositions): the dragged place is forgotten.
+function ns.ResetTransportWindowPosition()
+    local s = AmisiaDB and AmisiaDB.settings
+    if s and type(s.map) == "table" then s.map.transportPos = nil end
     if win then place(win) end
 end
 

@@ -229,7 +229,6 @@ local function refresh(f)
 
     local rows = ns.PointsStandings()
     for i, e in ipairs(rows) do e.place = i end
-    f.list:SetItems(rows)
     local pick
     for _, e in ipairs(rows) do
         if e.name:lower() == chosen then pick = e end
@@ -242,6 +241,8 @@ local function refresh(f)
     end
     pick = pick or rows[1]
     chosen = pick and pick.name:lower() or nil
+    -- after chosen is settled, so the list marks the row the detail shows
+    f.list:SetItems(rows)
     f.detail:SetText(pick and historyText(pick, sys) or "")
 
     if officer then

@@ -213,7 +213,7 @@ end
 function RC.AnswerFields(q, o)
     return { q or "-", o.dur and tostring(o.dur) or "-", tostring(math.min(o.below or 0, 19)),
              o.ilvl and tostring(math.floor(o.ilvl * 10 + 0.5)) or "-", slotList(o.empty), slotList(o.unench),
-             o.free and tostring(math.min(o.free, 99)) or "-", consText(o.cons) }
+             o.free and tostring(math.max(0, math.min(o.free, 99))) or "-", consText(o.cons) }
 end
 
 -- An XA as a report (the fields are checked by Comm.lua).

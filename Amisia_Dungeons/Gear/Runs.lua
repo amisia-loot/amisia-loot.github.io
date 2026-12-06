@@ -27,7 +27,6 @@ ns.Runs = R
 local FRESH = 30 * 60       -- outside longer than this: the next entry is a fresh instance
 local RAID_WEEK = 7 * 24 * 3600
 local MAX_ENC = 40          -- encounters kept per run at most (and as many NPC kills)
-local MAX_ID = 9999999
 local MAX_ZUID = 2147483647 -- a zoneUID above this is no number of the client
 local QUIET = 10            -- seconds after a world move (SHARD_TRANSFER) in which no creature tells a copy
 
@@ -43,16 +42,9 @@ function R.Fact(dkey)
     return nil
 end
 
--- The instance the character stands in: its map id, or nil outside a dungeon or raid.
--- The instance the character stands in: its map id, kind ("party", "raid") and name; nil outside.
-local function instanceNow()
-    if type(GetInstanceInfo) ~= "function" then return nil end
-    local ok, name, kind, _, _, _, _, _, inst = pcall(GetInstanceInfo)
-    if not ok then return nil end
-    kind, inst = ns.Plain(kind), tonumber(ns.Plain(inst))
-    if (kind ~= "party" and kind ~= "raid") or not inst or inst < 1 then return nil end
-    return inst, kind, ns.Plain(name)
-end
+-- The instance the character stands in: its map id, kind ("party", "raid") and name; nil outside
+-- (Gear/RunTimes.lua's, which loads after this file).
+local function instanceNow() return ns.RunTimes.InstanceNow() end
 
 -- When the character's raid ID of instance inst runs out (Raid/RaidIDs.lua), or nil.
 local function lockEnd(inst)
@@ -401,15 +393,9 @@ function R.MarkNpc(dkey, npc, on)
     return true
 end
 
--- The NPC id in a creature's GUID ("Creature-0-3110-0-47-644-00002E7CF2" -> 644), or nil.
-local function npcOf(guid)
-    guid = ns.Plain(guid)
-    if type(guid) ~= "string" then return nil end
-    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
-    id = tonumber(id)
-    if not id or id < 1 or id > MAX_ID or (kind ~= "Creature" and kind ~= "Vehicle") then return nil end
-    return id
-end
+-- The NPC id in a creature's GUID ("Creature-0-3110-0-47-644-00002E7CF2" -> 644), or nil (Gear/RunGains.lua's,
+-- which loads after this file).
+local function npcOf(guid) return ns.RunGains.NpcOf(guid) end
 
 -- A creature seen dead in the instance the character stands in: a boss without an encounter of one of its
 -- dungeons is killed in the run.

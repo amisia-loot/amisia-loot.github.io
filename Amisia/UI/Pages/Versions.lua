@@ -193,7 +193,6 @@ local function summaryText(n)
     if n.noRaid > 0 then parts[#parts + 1] = L["%d ohne Raid"]:format(n.noRaid) end
     return table.concat(parts, " · ")
 end
-ns.VersionsSummaryText = summaryText
 
 ---------------------------------------------------------------------------
 -- What a row shows

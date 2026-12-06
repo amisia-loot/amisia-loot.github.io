@@ -150,11 +150,14 @@ local function wonRounds(r)
     return out
 end
 
+-- A won round's key in paidBefore: plain, so it survives the save over a /reload (F-273).
+local function paidKey(x) return tostring(x.started) .. ":" .. tostring(x.item) end
+
 -- At the start of round r: the won rounds already paid, whose cost the frozen standings hold.
 notePaid = function(r)
     r.paidBefore = {}
     for _, x in ipairs(wonRounds(r)) do
-        if paid(x) then r.paidBefore[x] = true end
+        if paid(x) then r.paidBefore[paidKey(x)] = true end
     end
 end
 
@@ -164,7 +167,7 @@ end
 local function bidCap(r, name, st)
     local bal, due = tonumber(st.a) or 0, 0
     for _, x in ipairs(wonRounds(r)) do
-        if not (r.paidBefore and r.paidBefore[x]) and ns.SameMain(x.winner, name) then
+        if not (r.paidBefore and r.paidBefore[paidKey(x)]) and ns.SameMain(x.winner, name) then
             local c = paid(x)
             due = due + (c and (tonumber(c.n) or 0) or (tonumber(x.rolls[x.winner].value) or 0))
         end

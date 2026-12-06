@@ -33,7 +33,7 @@ local ID, ZONE, NAME, MIN, FAC, CLASSES, RACES, SKILL, GIVER, POINTS, START, PRE
 -- the races, classes and skill lines the data names, and the own character (ns.QuestOpts): Dungeons &
 -- Raids' Gear/QuestFacts.lua (F-253, D-187), which this module needs
 local QF = ns.QuestFacts
-local RACE_NAMES, CLASS_ORDER, SKILL_NAMES = QF.RACE_NAMES, QF.CLASS_ORDER, QF.SKILL_NAMES
+local SKILL_NAMES = QF.SKILL_NAMES
 local STATUS_RANK = { active = 1, open = 2, locked = 3, done = 4 }
 local STATUS_OF = { a = "active", o = "open", l = "locked", d = "done" }
 Q.STATUS_TEXT = { active = L["im Log"], open = L["annehmbar"], locked = L["gesperrt"], done = L["erledigt"] }
@@ -341,21 +341,9 @@ end
 
 local function hasBit(mask, i) return math.floor(mask / 2 ^ (i - 1)) % 2 == 1 end
 
-local function raceText(mask)
-    local out = {}
-    for i, name in ipairs(RACE_NAMES) do
-        if hasBit(mask, i) then out[#out + 1] = L[name] end
-    end
-    return table.concat(out, "/")
-end
+local raceText = QF.RaceText
 
-local function classText(mask)
-    local out = {}
-    for _, c in ipairs(CLASS_ORDER) do
-        if Gear.HasClassBit(mask, c) then out[#out + 1] = Gear.CLASS_NAMES[c] or c end
-    end
-    return table.concat(out, "/")
-end
+local classText = QF.ClassText
 
 -- the races of a race mask ("Zwerg/Gnom") and the name of a skill line (Gear/QuestFacts.lua's, F-253)
 Q.RaceText = raceText
@@ -520,15 +508,17 @@ function ns.QuestChain(qid)
     if kept ~= nil then return kept or nil end
     local o = ns.QuestOpts()
     local before, seen = {}, { [qid] = true }
+    local room = MAX_CHAIN - 1   -- the pre-quests' places: the quest itself takes one
     local function walk(id, depth)
         local x = idx.byId[id]
         if not x or depth > MAX_DEPTH then return end
         for p in eachId(x[PRE]) do
             local pr = idx.byId[p]
-            if pr and not seen[p] and forMe(pr, o) and #before < MAX_CHAIN then
+            if pr and not seen[p] and forMe(pr, o) and #before < room then
                 seen[p] = true
                 walk(p, depth + 1)
-                before[#before + 1] = p
+                -- its own pre-quests may have filled the last places
+                if #before < room then before[#before + 1] = p end
             end
         end
     end

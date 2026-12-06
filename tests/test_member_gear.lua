@@ -53,6 +53,7 @@ assert(C(VULO, MG .. ".OkCompact('16922:x')") == false and C(VULO, MG .. ".OkCom
 assert(C(VULO, MG .. ".CanView('Kim Eisherz')") == true, "Kim has Amisia")
 assert(C(VULO, MG .. ".CanView('Pug')") == false, "a stranger without anything")
 assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "asked")
+assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "wait", "while the AR awaits its answer")
 BUS.tick(3)
 assert(count("AR", VULO, KIM) == 1)
 assert(lastEvent(VULO) == "Kim Eisherz:ok", tostring(lastEvent(VULO)))
@@ -61,8 +62,9 @@ assert(s and s.lvl > 0 and s.class and s.items[1] == "16921:2588" and s.items[7]
 assert(s.items[4] == nil, "no shirt")
 assert(C(VULO, "return AmisiaDB.memberGear.chars['Kim Eisherz'].at") == s.at)
 
--- within 30 s nothing goes again; afterwards the same state answers N
-assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "wait")
+-- within 30 s nothing goes again (the answer came: the saved state); afterwards the same state answers N
+assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "saved")
+assert(count("AR", VULO, KIM) == 1, "no second AR")
 BUS.tick(31)
 assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "asked")
 BUS.tick(3)
@@ -78,12 +80,21 @@ BUS.tick(3)
 assert(lastEvent(VULO) == "Kim Eisherz:ok")
 assert(C(VULO, "return " .. MG .. ".Get('Kim Eisherz').items[1]") == "16921")
 
+-- Kim levels up with the same gear: a new state, not "same"
+C(KIM, "STUB.level = 59")
+BUS.tick(31)
+assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "asked")
+BUS.tick(3)
+assert(lastEvent(VULO) == "Kim Eisherz:ok", "the level is part of the state: " .. tostring(lastEvent(VULO)))
+assert(C(VULO, "return " .. MG .. ".Get('Kim Eisherz').lvl") == 59)
+
 -- sharing off: X
 C(KIM, "NS.Set('members.shareGear', false)")
 BUS.tick(31)
 C(VULO, MG .. ".Ask('Kim Eisherz', true)")
 BUS.tick(3)
 assert(lastEvent(VULO) == "Kim Eisherz:private", tostring(lastEvent(VULO)))
+assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "private", "asked again within 30 s: the answer that came")
 C(KIM, "NS.Set('members.shareGear', true)")
 
 ---------------------------------------------------------------------------
@@ -113,6 +124,7 @@ BUS.tick(31)
 assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "asked")
 BUS.tick(11)
 assert(lastEvent(VULO) == "Kim Eisherz:old", tostring(lastEvent(VULO)))
+assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', true)") == "old", "asked again within 30 s: no answer came")
 BUS.drop(nil)
 assert(C(VULO, "return " .. MG .. ".Ask('Kim Eisherz', false)") == "saved", "offline: what was seen")
 assert(C(VULO, "return " .. MG .. ".Ask('Anna', false)") == "none")
@@ -122,12 +134,18 @@ assert(C(VULO, "return " .. MG .. ".Ask('Anna', false)") == "none")
 ---------------------------------------------------------------------------
 C(VULO, [[AmisiaDB.memberGear.chars["Bad One"] = { at = 5, seen = time(), lvl = 99, class = "MAGE", items = {} }
     AmisiaDB.memberGear.chars["Old One"] = { at = 5, seen = time() - 40 * 86400, lvl = 60, class = "MAGE", items = {} }
-    AmisiaDB.memberGear.chars[5] = "junk"]])
+    AmisiaDB.memberGear.chars[5] = "junk"
+    for i = 1, 151 do
+        AmisiaDB.memberGear.chars["Fill" .. i] = { at = 5, seen = time() - 86400 + i, lvl = 60, class = "MAGE", items = {} }
+    end]])
 BUS.reload(VULO)
 C(VULO, [[MG_EVENTS = {}
     NS.Listen("MEMBER_GEAR", function(name, status) MG_EVENTS[#MG_EVENTS + 1] = name .. ":" .. status end)]])
 assert(C(VULO, "return " .. MG .. ".Get('Kim Eisherz').items[16]") == "19019:1900", "kept over the reload")
 assert(C(VULO, "return AmisiaDB.memberGear.chars['Bad One'] == nil and AmisiaDB.memberGear.chars['Old One'] == nil and AmisiaDB.memberGear.chars[5] == nil"))
+-- at most 150 at load: the oldest seen go (Kim and Fill3..Fill151 stay)
+assert(C(VULO, "local n = 0 for _ in pairs(AmisiaDB.memberGear.chars) do n = n + 1 end return n") == 150, "the cap at load")
+assert(C(VULO, "return AmisiaDB.memberGear.chars.Fill1 == nil and AmisiaDB.memberGear.chars.Fill2 == nil and AmisiaDB.memberGear.chars.Fill3 ~= nil"), "the oldest went")
 
 ---------------------------------------------------------------------------
 -- a member without Amisia in the group: the inspect
@@ -154,4 +172,17 @@ assert(lastEvent(VULO) == "Fraktur:inspect", tostring(lastEvent(VULO)))
 local f = C(VULO, "return " .. MG .. ".Get('Fraktur')")
 assert(f and f.live and f.class == "PRIEST" and f.items[1] == "16921")
 assert(C(VULO, "return AmisiaDB.memberGear.chars['Fraktur'] == nil"), "an inspect is never saved")
+BUS.tick(10)
+assert(lastEvent(VULO) == "Fraktur:inspect", "no timeout after the answer: " .. tostring(lastEvent(VULO)))
+
+-- no INSPECT_READY: after the inspect's wait "none" (nothing saved) ends the loading
+C(VULO, [[local un2 = UnitName
+    _G.UnitName = function(u) if u == "party2" then return "Stumm" end return un2(u) end
+    STUB.unitGUIDs.party2 = "Player-1-78"
+    MG_EVENTS = {}]])
+assert(C(VULO, "return " .. MG .. ".Ask('Stumm', true)") == "inspect")
+BUS.tick(3)
+assert(lastEvent(VULO) == nil, "still waiting")
+BUS.tick(4)
+assert(lastEvent(VULO) == "Stumm:none", "the inspect timed out: " .. tostring(lastEvent(VULO)))
 print("member gear ok")

@@ -106,6 +106,15 @@ QI.Learn(7004, 504)
 QI.Learn(7011, 512)
 QI.Learn(7014, 501)
 assert(not QI.Learn(7004, 504), "a link once")
+-- eight quests known: a higher quest does not stay (the lowest eight do, as the builder keeps them) and is
+-- no change; a lower one takes the place of the highest
+for q = 601, 608 do QI.Learn(7099, q) end
+assert(AmisiaDB.questItems.links[7099] == "601,602,603,604,605,606,607,608")
+assert(not QI.Learn(7099, 609) and AmisiaDB.questItems.links[7099] == "601,602,603,604,605,606,607,608",
+    "a link that does not stay is no change")
+assert(QI.Learn(7099, 600) and AmisiaDB.questItems.links[7099] == "600,601,602,603,604,605,606,607",
+    "a lower link stays: " .. AmisiaDB.questItems.links[7099])
+AmisiaDB.questItems.links[7099] = nil
 
 ---------------------------------------------------------------------------
 -- before the client answered: nothing sure, nothing done

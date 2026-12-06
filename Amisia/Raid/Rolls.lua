@@ -150,7 +150,6 @@ local function standingOf(r, e)
     local plus = ns.PlusLabel(r, e.name)
     return plus and ("%d, %s, %s"):format(e.value, e.rank, plus) or ("%d, %s"):format(e.value, e.rank)
 end
-ns.RollStanding = standingOf
 
 -- The places of round r: its copies (F-274), 1 for a points round.
 local function placesOf(r)
@@ -313,7 +312,6 @@ function ns.StartRoll(link, seconds, onlyNames, opts)
     local copies = tonumber(opts.copies)
     if not copies and not onlyNames and not opts.foreign and not mode and ns.LootWindowCount then copies = ns.LootWindowCount(id) end
     copies = copies and math.max(1, math.min(5, math.floor(copies))) or 1
-    if mode or opts.foreign then copies = 1 end
     local reserved = ns.ReservedBy and ns.ReservedBy(id) or {}
     current = {
         item = id, link = link, name = link:match("|h%[(.-)%]|h") or ("Item " .. id),

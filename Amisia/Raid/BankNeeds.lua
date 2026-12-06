@@ -355,8 +355,9 @@ ns.CommOn("GP", function(sender, f)
     if not id or not n or not t then return end
     t = math.min(t, now())
     if n > 0 and t < now() - pledgeDays() * 86400 then return end
-    -- only for a material with a need (a pledge for anything else would push out real ones)
-    if n > 0 and not needs().list[id] then return end
+    -- only for a material with a need (a pledge for anything else would push out real ones); before any
+    -- list arrived it is kept, as prunePledges keeps it
+    if n > 0 and (needs().rev or 0) > 0 and not needs().list[id] then return end
     ns.TrustWait(name, "member", function(ok)
         if not ok then return end
         local before = findPledge(name, id)

@@ -134,7 +134,7 @@ ns.RegisterPanel{ key = "raidnote", label = L["Raid- und Gruppen-Notiz"], sub = 
             W.Tooltip(b, m[2], L["Setzt %s an die Schreibmarke im Feld, in dem du zuletzt geschrieben hast."]:format("{" .. m[3] .. "}"))
             b.word = m[3]
             f.marks[i] = b
-            row[#row + 1] = { b, gap = i == 1 and nil or S.MARK_GAP }
+            row[#row + 1] = { b, gap = S.MARK_GAP }
         end
         f:Place(3, row)
         local y = f.top
@@ -198,7 +198,7 @@ ns.RegisterPanel{ key = "raidnote", label = L["Raid- und Gruppen-Notiz"], sub = 
         for _, s in ipairs(RN.Sets()) do values[#values + 1] = { value = s.name, text = s.name } end
         if chosen and not RN.SetText(chosen) then chosen = nil end
         f.sets:SetValues(#values > 0 and values or { { value = "", text = L["Keine Vorlagen"] } })
-        f.sets:SetValue(chosen or (#values > 0 and "" or ""))
+        f.sets:SetValue(chosen or "")
         for _, w in ipairs({ f.sets, f.name, f.save, f.del }) do w:SetShown(may) end
         f.del:SetEnabled(chosen ~= nil)
         -- the note's field: the own draft, or the received note read only

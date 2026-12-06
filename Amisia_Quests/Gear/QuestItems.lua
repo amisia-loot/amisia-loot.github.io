@@ -65,11 +65,11 @@ local function cleanList(s)
     end
     if #out == 0 then return nil end
     table.sort(out)
-    while #out > MAX_QUESTS do table.remove(out) end
+    while #out > MAX_QUESTS do table.remove(out) end   -- the lowest ids stay, as tools/build_questitems.py keeps them
     return table.concat(out, ",")
 end
 
--- Called on ADDON_LOADED: only whole item and quest ids, at most MAX_QUESTS quests per item, the
+-- Called on ADDON_LOADED: only whole item and quest ids, at most MAX_QUESTS quests per item (the lowest), the
 -- MAX_LINKS highest items with links and MAX_KEEP marks "Behalten" (true only).
 function QI.Loaded(root)
     local q = type(root.questItems) == "table" and root.questItems or {}
@@ -120,7 +120,7 @@ function QI.Learn(item, quest)
         if tonumber(x) == quest then return false end
     end
     local s = cleanList(have and (have .. "," .. quest) or tostring(quest))
-    if not s then return false end
+    if not s or s == have then return false end
     if not have then
         local n = 0
         for _ in pairs(d.links) do n = n + 1 end

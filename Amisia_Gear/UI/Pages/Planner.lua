@@ -1637,6 +1637,8 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
     available = function() return Gear.Available() end,
     create = function(parent)
         local f = W.Page(parent)
+        -- leaving the page (another page, the window closed) leaves a member's view: back to the own character
+        f:HookScript("OnHide", function() planMember, memberStatus = nil, nil end)
         -- the panel first: the head row's name and picker and the doll draw over it
         f.panel = buildPanel(f)
         f:Bands({ "row", "row" })
@@ -1944,6 +1946,10 @@ local function onPage() return ns.CurrentPage and ns.CurrentPage() == "planner" 
 ns.Listen("BIS_CHANGED", function() if onPage() then ns.Refresh() end end)
 -- a plan's spec, weapon plan or picks (F-257): only this page shows them
 ns.Listen("BIS_PLAN_CHANGED", function() if onPage() then ns.Refresh() end end)
+-- the planner picked in the side bar or a top tab: the own character, not a member's view left open (F-277)
+ns.Listen("PAGE_CHOSEN", function(key)
+    if key == "planner" and planMember then planMember, memberStatus = nil, nil end
+end)
 -- the shown member's gear came, or why not (F-277)
 ns.Listen("MEMBER_GEAR", function(name, status)
     if not (planMember and ns.SameName(name, planMember)) then return end

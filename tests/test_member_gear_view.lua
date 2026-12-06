@@ -206,4 +206,26 @@ assert(has(plain(f.who:GetText()), "Magier") and has(plain(f.title:GetText()), "
 NS.ShowMemberGear(KIM, false)
 NS.ShowPlanner("suggest")
 assert(has(plain(f.who:GetText()), "Stufe 58"), "ShowPlanner opens the own character")
+
+---------------------------------------------------------------------------
+-- the side bar, a top tab or another page leave the member's view; ShowMemberGear still opens on the member
+---------------------------------------------------------------------------
+local function memberView() return has(plain(f.title:GetText()), "Ausrüstung von") and not f.tabGoals:IsEnabled() end
+NS.ShowMemberGear(KIM, false)
+assert(memberView(), "Kim's view: " .. plain(f.title:GetText()))
+-- the planner picked in the side bar (or a top tab) while it shows Kim: the own character
+NS.Fire("PAGE_CHOSEN", "planner")
+NS.ShowPage("planner")
+assert(not memberView() and has(plain(f.who:GetText()), "Stufe 58"), "the side bar: own view: " .. plain(f.who:GetText()))
+-- another page and back: the own character
+NS.ShowMemberGear(KIM, false)
+assert(memberView(), "Kim again")
+NS.ShowPage("gear")
+NS.ShowPage("planner")
+assert(not memberView() and f.tabGoals:IsEnabled() and has(plain(f.who:GetText()), "Stufe 58"), "back from another page: own view")
+-- another page chosen does not matter; ShowMemberGear opens on the member from any page
+NS.ShowPage("gear")
+NS.Fire("PAGE_CHOSEN", "gear")
+NS.ShowMemberGear(KIM, false)
+assert(memberView() and has(plain(f.who:GetText()), KIM), "ShowMemberGear still opens on the member")
 print("member gear view ok")

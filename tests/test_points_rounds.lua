@@ -105,6 +105,16 @@ assert(NS.AwardPoints(s, a.id) and NS.AwardPoints(s, a.id).n == 60, "the bid is 
 assert(NS.PointsOf("Kim Eisherz").a < 60, "the main paid: " .. NS.PointsOf("Kim Eisherz").a)
 STUB.fire("LOOT_CLOSED")
 STUB.loot = {}
+-- the next bid round notes that won round as paid by a plain key, so a /reload keeps it (F-273): the
+-- frozen standing already holds the cost, it must not count twice against the bid
+assert(NS.StartRoll(link, 20))
+r = NS.CurrentRoll()
+local paidKey = next(r.paidBefore or {})
+assert(type(paidKey) == "string", "a plain key: " .. tostring(paidKey))
+STUB.fire("PLAYER_LOGOUT")
+assert(AmisiaDB.rollSave and AmisiaDB.rollSave.rounds[1].paidBefore[paidKey] == true, "saved with the round")
+AmisiaDB.rollSave = nil
+NS.StopRoll()
 
 ---------------------------------------------------------------------------
 -- sealed bids

@@ -249,24 +249,34 @@ local function menuFor(owner, i)
     local e = n and n.list[i]
     if not e then return end
     local key = curNight()
+    -- the entry by its name, looked up again on the click: the night's list may have changed since
+    local who = e.n:lower()
+    local function on(fn)
+        return function()
+            local cur = ns.LineupNight(key, false)
+            for j, x in ipairs(cur and cur.list or {}) do
+                if x.n:lower() == who then return fn(j) end
+            end
+        end
+    end
     local entries = {}
     for _, r in ipairs(ns.LINEUP_ROLES) do
         local mark = (e.r == r and not e.q) and (T.GOLD_TEXT .. "%s|r") or "%s"
-        entries[#entries + 1] = { mark:format(L["Rolle: %s"]:format(ROLE_NAME[r])), function() ns.LineupSetRole(key, i, r) end }
+        entries[#entries + 1] = { mark:format(L["Rolle: %s"]:format(ROLE_NAME[r])), on(function(j) ns.LineupSetRole(key, j, r) end) }
     end
     if not e.a then
         if e.b or e.v then
-            entries[#entries + 1] = { L["Nicht mehr Ersatz"], function() ns.LineupMove(key, i, nil) end }
+            entries[#entries + 1] = { L["Nicht mehr Ersatz"], on(function(j) ns.LineupMove(key, j, nil) end) }
         else
-            entries[#entries + 1] = { L["Ersatz"], function() ns.LineupMove(key, i, "bench") end }
+            entries[#entries + 1] = { L["Ersatz"], on(function(j) ns.LineupMove(key, j, "bench") end) }
         end
-        entries[#entries + 1] = { e.k and L["Nicht mehr festhalten"] or L["Festhalten"], function() ns.LineupHold(key, i, not e.k) end }
-        if e.g then entries[#entries + 1] = { L["Aus der Gruppe nehmen"], function() ns.LineupMove(key, i, nil) end } end
+        entries[#entries + 1] = { e.k and L["Nicht mehr festhalten"] or L["Festhalten"], on(function(j) ns.LineupHold(key, j, not e.k) end) }
+        if e.g then entries[#entries + 1] = { L["Aus der Gruppe nehmen"], on(function(j) ns.LineupMove(key, j, nil) end) } end
     end
-    entries[#entries + 1] = { L["Entfernen"], function()
+    entries[#entries + 1] = { L["Entfernen"], on(function(j)
         selName = nil
-        ns.LineupRemove(key, i)
-    end }
+        ns.LineupRemove(key, j)
+    end) }
     return W.Menu(owner, entries)
 end
 

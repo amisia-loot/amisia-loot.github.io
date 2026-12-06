@@ -490,7 +490,9 @@ local function fillConflict(O, s)
             -- the keeper's state of what the own change touched
             local theirs = {}
             for _, k in ipairs({ "name", "kind", "note", "to" }) do
-                if mine[k] ~= nil or mine.deleted then theirs[k] = a[k] == nil and false or a[k] end
+                if mine[k] ~= nil or mine.deleted then
+                    if a[k] == nil then theirs[k] = false else theirs[k] = a[k] end
+                end
             end
             if mine.deleted then theirs.note = nil end
             keeper = L["Konflikt%s: %s hat diese Vergabe zuerst geändert: %s."]:format(n, by, changeText(a, theirs, short))

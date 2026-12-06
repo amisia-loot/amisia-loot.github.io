@@ -303,8 +303,8 @@ local function keepSeen(night, name, rec)
     local old = map and map[name]
     if old and old.t >= rec.t then return false end
     if not old then
-        local nights = 0
-        for _, m in pairs(st.seen) do if m[name] then nights = nights + 1 end end
+        local nights, first = 0, tonight()
+        for nt, m in pairs(st.seen) do if nt >= first and m[name] then nights = nights + 1 end end
         if nights >= MAX_NIGHTS then return false end
         local n = 0
         for _ in pairs(map or {}) do n = n + 1 end

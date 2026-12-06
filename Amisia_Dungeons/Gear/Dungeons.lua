@@ -1677,8 +1677,13 @@ function D.OwnQuestState(qid, o)
     if type(r[17]) == "number" and r[17] > 0 and type(o.race) == "number" and not hasRaceBit(r[17], o.race) then return "na" end
     local my = o.level or tonumber(ns.Plain(UnitLevel("player"))) or 1
     if (r[2] or 0) > my then return "locked" end
+    -- every pre-quest of field 9 this character can take (another faction's, class's or race's variant
+    -- of a step does not count, as in chainOf)
     for _, p in ipairs(type(r[9]) == "table" and r[9] or {}) do
-        if not questDone(p) then return "locked" end
+        local pr = dq.Q[p]
+        local fits = type(pr) ~= "table" or (questFits(pr, o) and not (type(pr[17]) == "number" and pr[17] > 0
+            and type(o.race) == "number" and not hasRaceBit(pr[17], o.race)))
+        if fits and not questDone(p) then return "locked" end
     end
     if type(r[10]) == "table" and #r[10] > 0 then
         local any = false
@@ -1826,8 +1831,6 @@ function D.QuestTurnIn(n)
     return out
 end
 
-local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
-
 -- What a quest asks of the player, as one line: "ab Stufe 14 · empfohlen 18 · nur Allianz · nur
 -- Krieger · nur Zwerg · Beruf Alchimie"; nil when nothing.
 function D.QuestNeeds(n)
@@ -1835,15 +1838,12 @@ function D.QuestNeeds(n)
     if (n.minLevel or 0) > 0 then parts[#parts + 1] = L["ab Stufe %d"]:format(n.minLevel) end
     if (n.level or 0) > 0 and n.level ~= n.minLevel then parts[#parts + 1] = L["empfohlen %d"]:format(n.level) end
     if n.faction == "A" then parts[#parts + 1] = L["nur Allianz"] elseif n.faction == "H" then parts[#parts + 1] = L["nur Horde"] end
-    if (n.classes or 0) > 0 then
-        local names = {}
-        for _, c in ipairs(CLASS_ORDER) do
-            if Gear.HasClassBit(n.classes, c) then names[#names + 1] = Gear.CLASS_NAMES[c] or c end
-        end
-        if #names > 0 then parts[#parts + 1] = L["nur %s"]:format(table.concat(names, "/")) end
-    end
-    -- the names of races and skill lines: Gear/QuestFacts.lua (this module's, F-253)
+    -- the names of classes, races and skill lines: Gear/QuestFacts.lua (this module's, F-253)
     local Q = ns.QuestFacts
+    if (n.classes or 0) > 0 and Q and Q.ClassText then
+        local classes = Q.ClassText(n.classes)
+        if classes ~= "" then parts[#parts + 1] = L["nur %s"]:format(classes) end
+    end
     if (n.races or 0) > 0 and Q and Q.RaceText then
         local races = Q.RaceText(n.races)
         if races ~= "" then parts[#parts + 1] = L["nur %s"]:format(races) end

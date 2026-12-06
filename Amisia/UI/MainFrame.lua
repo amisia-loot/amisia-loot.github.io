@@ -214,6 +214,7 @@ function ns.ResetPositions()
     if ns.ResetMinimapPosition then ns.ResetMinimapPosition() end
     if ns.ResetRaidNotePosition then ns.ResetRaidNotePosition() end
     if ns.ResetGuildQueuePosition then ns.ResetGuildQueuePosition() end
+    if ns.ResetTransportWindowPosition then ns.ResetTransportWindowPosition() end
     ns.msg(L["Fensterposition zurückgesetzt."])
 end
 
@@ -459,7 +460,10 @@ end
 -- Opens the group's last page (a group with side windows only: nothing to open).
 function ns.ShowTab(group)
     local key = tabPage(group)
-    if key then ns.ShowPage(key) end
+    if key then
+        ns.Fire("PAGE_CHOSEN", key)
+        ns.ShowPage(key)
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -911,6 +915,7 @@ local function navClick(self)
             ns.ShowSettingsSection()
         end
     else
+        ns.Fire("PAGE_CHOSEN", e.key)
         ns.ShowPage(e.key)
     end
 end

@@ -309,8 +309,9 @@ local function queuePeer(name, kinds, at, nb, retry)
     while #peers > L.peersMax do evictPeer() end
 end
 
-local function stopPull(again)
-    if pull and again then queuePeer(pull.name, pull.kinds, pull.at, now(), pull.retry) end
+-- nb: when the peer may be asked again (now when not given)
+local function stopPull(again, nb)
+    if pull and again then queuePeer(pull.name, pull.kinds, pull.at, nb or now(), pull.retry) end
     pull = nil
 end
 
@@ -396,7 +397,8 @@ nextCR = function()
     if #pull.crs == 0 then return nextKind() end
     if hourCount() >= L.crPerHour then
         debugLine(ns.L["Anfragen der Stunde erreicht."])
-        return stopPull(true)
+        -- the sender waits until the oldest request of the hour frees a place
+        return stopPull(true, crTimes[1] + 3600)
     end
     -- the first bucket must not have led a request in the last minute (the sender's Comm would drop
     -- it): another one goes first, or the request waits

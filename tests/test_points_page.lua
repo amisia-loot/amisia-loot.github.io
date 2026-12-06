@@ -42,6 +42,8 @@ assert(rows[3].name:GetText() == "Chorf" and rows[3].a:GetText() == "-15")
 assert(has(rows[2].alts:GetText(), "Kimtwink"), "the alts beside the main")
 assert(f.heads.a:GetText() == "DKP" and f.heads.b:GetText() == "")
 assert(has(f.detail.fs:GetText(), "Vuloo: 120 DKP"), f.detail.fs:GetText())
+-- the row of the detail is marked right away, not only after the next refresh
+assert(rows[1].sel:IsShown() and not rows[2].sel:IsShown() and not rows[3].sel:IsShown(), "the row of the detail is marked")
 
 -- the history of a main: a click on the row
 rows[2]:Click()

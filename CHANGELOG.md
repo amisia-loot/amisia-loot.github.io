@@ -5,6 +5,103 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(gear): the gear planner returns from a guild member's gear to your own character (F-277)
+
+  After "Ausrüstung ansehen" the planner stayed on the member: the side bar, the tab "Ausrüstung" or another page
+  and back did not bring your own character back, only the name menu's "Meine". Picking the planner in the side
+  bar or a tab, or leaving the page, now shows your own character again.
+
+- fix(gear): a member's gear no longer shows "Wird geladen ..." without end (F-277)
+
+  Opening the same member again within 30 seconds after a "teilt nicht" or an older Amisia waited for an answer
+  that never came; a group member read through the game's inspect that gave no answer waited forever too. The
+  view now shows the last answer, the saved gear or the "Noch keine Ausrüstung" note.
+
+- fix(gear): a member asking for your gear gets your new level and spec after a level-up or spec switch (F-277)
+
+  With the same items the answer was "nothing new", so the asker kept the old level and spec and scored the gear
+  for the wrong spec.
+
+- fix(gear): filling empty rows from a template checks the shield against the weapon you keep (F-239)
+
+  A stored two-hander now refuses the template's shield, and a stored one-hander takes it.
+
+- fix(dungeons): a dungeon quest whose pre-quests differ by faction or class no longer stays locked (F-178)
+
+  A quest that needs the Alliance's or the Horde's version of a step (e.g. Uldaman's "The Stone Watcher")
+  counted both versions as required, so the group's quest state called it "noch nicht annehmbar" and never
+  offered to share it.
+
+- fix(runs): the run's Mob-XP no longer jumps by a whole level when the bar wraps before the level (F-180)
+
+  Two XP readings between the bar wrapping and the client telling the new level counted almost a whole level
+  of XP extra.
+
+- fix(quests): the quest limits use the new level right after a level-up (F-253)
+
+  A quest page or tooltip read just as the level went up could keep the old level until the next quest event,
+  so quests of the new level stayed "ab Stufe N".
+
+- fix(quests): a quest chain shows at most 40 quests (F-253)
+
+  A chain with many branches could list a few more than the cap.
+
+- fix(map): resetting the window positions also resets the "Abfahrten" window (F-267)
+
+  "Fensterpositionen zurücksetzen" put every Amisia window back except the departure times at a dock; a dragged
+  "Abfahrten" window now returns to its start above the middle of the screen as well.
+
+- fix(points): a /reload during a DKP bid round no longer counts paid items twice against the bid (F-273)
+
+  The round restored after a /reload forgot which won items were already paid and in the frozen standings, so a
+  bidder could bid that much less than they had ("Mehr als frei"). The paid rounds are now kept with the round.
+
+- fix(bank): a pledge heard before the needs list arrived is kept (F-033)
+
+  A member who logged in and heard a pledge before the officers' list came dropped it for good; it is now kept
+  until the list says the material is not needed, as the saved pledges already were.
+
+- fix(calls): a "jetzt" call lives its two hours by the realm clock (F-211)
+
+  A call without a time counted its life from the PC clock and ended by the realm clock; with a PC clock behind
+  the realm it ended at once, ahead of it it lived too long. Both now use the realm clock.
+
+- fix(lineup): a sign-up for a night that has passed no longer counts toward the four nights per raider (F-087)
+
+  Across midnight in a long session, yesterday's sign-up of a raider still counted, so a fourth coming night was
+  refused until a /reload.
+
+- fix(drops): reaching the hourly request cap of the drop exchange waits until the cap frees (F-189)
+
+  A pull that hit the cap asked the same member again about once a minute; each round made the sender answer
+  in full and could use up its share for this asker for the session. The member is now asked again only when
+  the cap has room, and a whole-bucket request whose send failed no longer blocks that bucket for a week.
+
+- fix(collect): reaching the hourly request cap of the source exchange waits until the cap frees (F-189)
+
+  The same loop as in the drop exchange: a capped pull no longer asks the member again every minute.
+
+- fix(comm): a shared state dropped on arrival is reported as lost, so the raid sync asks again (F-189)
+
+  A raid state that arrived with a wrong part count or over the per-sender bounds was dropped silently; the
+  raid sync now hears of it and asks for it again, as it already did when a state ran out of time.
+
+- fix(awards): the conflict bar names a note the keeper cleared instead of "geändert" (F-025)
+
+  When the keeper had cleared an award's note (or its receiver) that your own change also touched, the bar
+  only said "zuerst geändert: geändert"; it now says what the keeper did, e.g. "Notiz gelöscht".
+
+- fix(points): the player shown under the standings is highlighted at once on the first open (F-032)
+
+  The detail showed a player but no row was marked until the next refresh; the raid archive had the same
+  slip and marks the shown raid at once too.
+
+- fix(lineup): the right-click menu of a player acts on that player even if the list changed meanwhile (F-083)
+
+  The menu remembered the row, not the name: when a sync or an import removed someone above while the menu was
+  open, the click hit the player who moved into that row. It now looks the name up on the click and does
+  nothing when the player is gone.
+
 ## [v2.131.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.131.0) (2026-12-06)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.130.0...v2.131.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

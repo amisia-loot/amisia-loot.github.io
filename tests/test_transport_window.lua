@@ -114,4 +114,11 @@ TW.Update(at(640, 400))
 TW.Redraw()
 assert(f.rows[1].right:GetText():sub(1, 1) == "~" and has(f.note:GetText(), "~ Runde berechnet"), f.rows[1].right:GetText())
 NS.MAP.R.RB = { 3000, 1500, 300, 200 }
+-- a dragged place goes with "Fensterpositionen zurücksetzen"
+AmisiaDB.settings.map = AmisiaDB.settings.map or {}
+AmisiaDB.settings.map.transportPos = { "LEFT", "LEFT", 40, -30 }
+NS.ResetPositions()
+assert(AmisiaDB.settings.map.transportPos == nil, "the saved place is forgotten")
+local p, _, rp, x, y = f:GetPoint(1)
+assert(p == "TOP" and rp == "TOP" and x == 0 and y == -220, tostring(p) .. " " .. tostring(y))
 print("transport window: 60/100 yards and 10 s, rows and colours, faction, flight, menu, switches, probe, on board, calculated")

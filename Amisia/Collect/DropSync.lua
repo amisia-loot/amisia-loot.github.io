@@ -369,9 +369,10 @@ local function queuePeer(name, weeks, at, nb, busy)
     while #peers > L.peersMax do evictPeer() end
 end
 
--- Stops the pull; a peer that was cut off by the conditions (not by silence) waits again.
-local function stopPull(again)
-    if pull and again then queuePeer(pull.name, pull.weeks, pull.at, now()) end
+-- Stops the pull; a peer that was cut off by the conditions (not by silence) waits again; with nb
+-- until then (the hourly cap: "Jetzt abgleichen" keeps that wait like a busy sender's).
+local function stopPull(again, nb)
+    if pull and again then queuePeer(pull.name, pull.weeks, pull.at, nb or now(), nb ~= nil) end
     if pull then changed() end
     pull = nil
 end
@@ -437,16 +438,15 @@ end
 
 -- The known field of a bucket in a request: the own ids with their digests (16 at most), or "*" for
 -- a bucket without own records or with more than 16 of them (a whole bucket at most once a week).
--- Returns the field and the known ids { [id] = digest }.
+-- Returns the field, the known ids { [id] = digest } and whether it asks a big bucket whole (marked
+-- in d.star only once the request is sent).
 local function knownField(key, b)
     if not b or #b.ids == 0 then return "*", {} end
     local d = ns.DropsDB()
     if #b.ids > L.listMax then
-        d.star = type(d.star) == "table" and d.star or {}
-        local last = d.star[key]
+        local last = type(d.star) == "table" and d.star[key]
         if not last or time() - last >= L.starEvery then
-            d.star[key] = time()
-            return "*", {}
+            return "*", {}, true
         end
     end
     local parts, known = {}, {}
@@ -464,21 +464,28 @@ nextDR = function()
     if #pull.drs == 0 then return nextWeek() end
     if hourCount() >= L.drPerHour then
         debugLine(ns.L["30 Anfragen in der Stunde erreicht."])
-        return stopPull(true)
+        -- the sender waits until the oldest request of the hour frees a place
+        return stopPull(true, drTimes[1] + 3600)
     end
     local ix = indexNow()
-    local fields, keys, len, cnt, nb = {}, {}, 0, 0, 0
+    local fields, keys, len, cnt, nb, stars = {}, {}, 0, 0, 0, {}
     while #pull.drs > 0 and nb < L.drBuckets do
         local dr = pull.drs[1]
-        local field, known = knownField(dr.key, ix.buckets[dr.key])
+        local field, known, star = knownField(dr.key, ix.buckets[dr.key])
         local add = #dr.key + #field + 2
         if nb > 0 and (len + add > L.drChars or cnt + dr.cnt > L.drRecords) then break end
         table.remove(pull.drs, 1)
         fields[#fields + 1], fields[#fields + 2] = dr.key, field
         keys[dr.key] = { known = known, cnt = dr.cnt }
+        if star then stars[#stars + 1] = dr.key end
         len, cnt, nb = len + add, cnt + dr.cnt, nb + 1
     end
     if not send("DR", fields, "WHISPER", pull.name) then return stopPull(false) end
+    if #stars > 0 then
+        local d = ns.DropsDB()
+        d.star = type(d.star) == "table" and d.star or {}
+        for _, key in ipairs(stars) do d.star[key] = time() end
+    end
     keyedAt[pull.low] = now()
     drTimes[#drTimes + 1] = now()
     local akey = fields[1] .. "|" .. pull.low
@@ -891,16 +898,12 @@ local function serveOne()
     if not i then return end
     local s = serve[i]
     local ids, tbl, packed, more
-    if s.rest then
-        ids, tbl, packed = fit(s.ids, false)
-    else
-        ids, tbl, packed = fit(s.ids, false)
-        if ids and #ids < #s.ids then
-            local half = {}
-            for j = 1, math.ceil(#s.ids / 2) do half[j] = s.ids[j] end
-            ids, tbl, packed = fit(half, true)
-            more = true
-        end
+    ids, tbl, packed = fit(s.ids, false)
+    if not s.rest and ids and #ids < #s.ids then
+        local half = {}
+        for j = 1, math.ceil(#s.ids / 2) do half[j] = s.ids[j] end
+        ids, tbl, packed = fit(half, true)
+        more = true
     end
     if not ids then
         table.remove(serve, i)

@@ -26,6 +26,9 @@ NS.DUNGEON_QUESTS = {
         [504] = { "The Defias Brotherhood", 14, 18, "A", 0, "O", "Gryan Stoutmantle", nil, nil, nil, "deadmines" },
         [505] = { "Quest 505", 0, 17, "", 0, "", nil, nil, nil, nil, "deadmines", nil, nil, nil, nil, nil, 0, 0, nil, nil,
                   nil, nil, nil, true },
+        -- "all of" two pre-quests, one per faction (as Uldaman 2954): only the own faction's counts
+        [506] = { "Both Factions Before", 14, 18, "", 0, "O", nil, nil, { 504, 501 }, nil, "deadmines" },
+        [507] = { "Open Own Before", 14, 18, "", 0, "O", nil, nil, { 500, 501 }, nil, "deadmines" },
         [620] = { "Armory and Cathedral", 30, 38, "", 0, "O", nil, nil, nil, nil, "smarm" },
         [630] = { "Cathedral Only", 30, 40, "", 0, "O", nil, nil, nil, nil, "smcath" },
     },
@@ -99,6 +102,8 @@ assert(Dn.OwnQuestState(502) == "open", "the own class")
 assert(Dn.OwnQuestState(503) == "locked", "level 25 at 18")
 assert(Dn.OwnQuestState(505) == "open", "a scanned quest without faction: possible")
 assert(Dn.OwnQuestState(999) == "open", "a quest the data lacks: by the client's flags")
+assert(Dn.OwnQuestState(506) == "open", "the other faction's pre-quest does not hold it back")
+assert(Dn.OwnQuestState(507) == "locked", "the own faction's pre-quest still open")
 local fields = GQ.OwnFields("deadmines")
 assert(fields[1] == "deadmines" and fields[2] == "1" and fields[3] == "-", table.concat(fields, " "))
 local own = GQ.Decode(fields[4])

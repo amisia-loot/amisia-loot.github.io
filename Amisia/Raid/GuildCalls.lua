@@ -166,7 +166,7 @@ function GC.ParseTime(text)
 end
 
 -- The epoch the call's life counts from: its time, else when it was made (another's: first heard).
-local function base(c) return (c.at and c.at > 0) and c.at or c.created or time() end
+local function base(c) return (c.at and c.at > 0) and c.at or c.created or GetServerTime() end
 function GC.EndsAt(c) return base(c) + LIFE end
 
 -- "jetzt" or "ab 20:30".
@@ -320,7 +320,7 @@ function GC.Create(spec)
     local x, why = checked(spec)
     if not x then return nil, why end
     AmisiaDB.guildCall = { v = 1, id = newId(), rev = 1, art = x.art, key = x.key, title = x.title, min = x.min, at = x.at,
-        created = time(), need = x.need, note = x.note, signups = {}, declined = {} }
+        created = GetServerTime(), need = x.need, note = x.note, signups = {}, declined = {} }
     lastDigest = nil
     announceDue = now()
     if locked() then
@@ -345,7 +345,7 @@ function GC.Edit(spec)
     for _, r in ipairs(GC.ROLES) do same = same and x.need[r] == (c.need[r] or 0) end
     if same then return true end
     -- switched to "jetzt": its life counts from now, not from when it was made (else it could end at once)
-    if x.at == 0 and (c.at or 0) > 0 then c.created = time() end
+    if x.at == 0 and (c.at or 0) > 0 then c.created = GetServerTime() end
     c.art, c.key, c.title, c.min, c.at, c.need, c.note = x.art, x.key, x.title, x.min, x.at, x.need, x.note
     ownChanged()
     if locked() then ns.msg(L["Kampfsperre: Die Änderung geht an die Gilde, sobald sie vorbei ist."]) end
@@ -689,13 +689,13 @@ local function take(name, f)
         if at > 0 and at + LIFE < GetServerTime() then return end
         if not c and ns.Count(calls) >= MAX_CALLS then dropOldest() end
         local m = ns.GuildMember(name)
-        c = { low = low, by = name, id = f[1], created = time(), class = m and m.class ~= "" and m.class or nil }
+        c = { low = low, by = name, id = f[1], created = GetServerTime(), class = m and m.class ~= "" and m.class or nil }
         calls[low] = c
         if mine[low] and mine[low].id ~= f[1] then mine[low] = nil end
     end
     c.rev, c.art, c.key = rev, f[3], f[4] ~= "-" and f[4] or nil
     -- another's call switched to "jetzt": its life counts from now here too
-    if not fresh and at == 0 and (c.at or 0) > 0 then c.created = time() end
+    if not fresh and at == 0 and (c.at or 0) > 0 then c.created = GetServerTime() end
     c.title, c.min, c.at = f[5], tonumber(f[6]), at
     c.need, c.signed, c.inGroup = parseTriple(f[8]), parseTriple(f[9]), parseTriple(f[10])
     c.state, c.note = f[11], f[12] ~= "-" and f[12] or nil
@@ -882,7 +882,7 @@ function GC.Loaded(DB)
         end
         ok = ok and sum >= 1 and sum <= 40
     end
-    if not ok or time() > base(c) + LIFE then
+    if not ok or GetServerTime() > base(c) + LIFE then
         DB.guildCall = nil
         return
     end

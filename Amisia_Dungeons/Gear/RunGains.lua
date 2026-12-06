@@ -136,8 +136,12 @@ local function xpStep(count)
         else
             -- the bar wrapped before the level says so: the rest of the old bar and the new part
             d = math.max(0, was.max - was.xp) + cur.xp
-            bar.lvl = was.lvl + 1
+            bar.lvl, bar.wrapped = was.lvl + 1, true
         end
+    elseif was.wrapped and cur.lvl == was.lvl - 1 then
+        -- after such a wrap the level still lags: the same new level, its step as it is
+        d = math.max(0, cur.xp - was.xp)
+        bar.lvl, bar.wrapped = was.lvl, true
     elseif cur.lvl == was.lvl + 1 then
         d = math.max(0, was.max - was.xp) + cur.xp
     end

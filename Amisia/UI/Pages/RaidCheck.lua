@@ -119,7 +119,7 @@ local function fillBuff(row, r)
             row.buffs:SetText(color(GREEN, L["alle"]))
         end
     end
-    row.ver:SetText(r.noRaid and color(GREY, L["ohne Raid"]) or (r.ver and r.ver or color(GREY, "-")))
+    row.ver:SetText(r.noRaid and color(GREY, L["ohne Raid"]) or (r.ver or color(GREY, "-")))
 end
 
 local function gearTooltip(owner, r)

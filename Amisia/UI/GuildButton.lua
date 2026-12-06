@@ -22,7 +22,6 @@ local function open()
         ns.ShowPage("overview")
     end
 end
-ns.GuildButtonClick = open
 
 -- The last tab of the friends window (its tab row hangs below the frame), nil when it has none.
 local function lastFriendsTab()

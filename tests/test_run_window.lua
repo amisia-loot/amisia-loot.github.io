@@ -79,7 +79,9 @@ STUB.level = 21
 bar(200, 6000)
 assert(live().x == 300 + 3600 + 100 + 200, "the level-up: the old bar's rest and the new part " .. live().x)
 bar(5900, 6000)
-bar(50, 6000)            -- the bar wrapped, the level still says 21
+bar(20, 6000)            -- the bar wrapped, the level still says 21
+bar(50, 6000)            -- a second reading, the level still says 21: the same new level
+assert(live().x == 4200 + 5700 + 100 + 20 + 30, "two readings before the level: " .. live().x)
 STUB.level = 22
 bar(50, 6000)            -- now it says 22: nothing twice
 assert(live().x == 4200 + 5700 + 100 + 50, "the wrap before the level: " .. live().x)

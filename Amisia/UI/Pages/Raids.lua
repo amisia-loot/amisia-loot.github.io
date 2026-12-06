@@ -209,12 +209,13 @@ ns.RegisterPanel{ key = "raids", label = L["Raid-Archiv"], sub = L["Alle aufgeze
         f.gemHead:ClearAllPoints()
         f.gemHead:SetPoint("LEFT", MAT_X + nMat * MAT_STEP, 0)
         if hasGems then f.gemHead:SetText(L["Edelsteine"]); f.gemHead:Show() else f.gemHead:Hide() end
+        -- the shown raid first, so the list marks the row the detail shows
+        local s = exists[detailId] or all[1]
+        detailId = s and s.id or nil
         f.list:SetItems(all)
         f.pageText:SetText(#all == 1 and L["1 Raid"] or L["%d Raids"]:format(#all))
         updateHead(f)
         f.empty:SetShown(#all == 0)
-        local s = exists[detailId] or all[1]
-        detailId = s and s.id or nil
         f.detail:SetText(s and detailText(s) or "")
     end }
 

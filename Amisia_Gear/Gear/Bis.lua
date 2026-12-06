@@ -267,7 +267,6 @@ end
 -- The class of the plan in scope, nil for the own character; and its entry (nil before its first choice).
 function ns.BisPlanClass() return planFor end
 function ns.BisPlanEntry() return planEntry() end
-ns.BIS_PLAN_CLASSES = PLAN_CLASSES
 
 -- A change of the own spec, plan or picks (BIS_CHANGED); in a plan's scope only the planner hears it
 -- (BIS_PLAN_CHANGED), the own targets stay.
@@ -1051,12 +1050,13 @@ function ns.BisSetPicks(map, replace)
     local t = {}
     if not replace then for k, v in pairs(old) do t[k] = v end end
     local n, refused = 0, {}
-    local mh = map.MAINHAND and ns.BisGroup(map.MAINHAND)
     for _, sl in ipairs(Gear.SLOTS) do
         local id = map[sl.key]
         if id and (replace or t[sl.key] == nil) then
             local twin = PICK_TWIN[sl.key]
-            local ok, why = ns.BisCanPick(sl.key, id, sl.key == "OFFHAND" and mh or nil)
+            -- the weapon hand's final pick (kept, taken or none: MAINHAND comes before OFFHAND in Gear.SLOTS)
+            local mh = sl.key == "OFFHAND" and t.MAINHAND and ns.BisGroup(t.MAINHAND) or nil
+            local ok, why = ns.BisCanPick(sl.key, id, mh)
             if ok and twin and t[twin] == id then ok, why = nil, L["Steht schon im anderen Platz."] end
             if ok then
                 t[sl.key] = id
@@ -1100,13 +1100,6 @@ local function ownState(o, id, slotKey, against)
     return mine and true or false, ownWorn
 end
 
--- BiS picks for the own character (Gear.PicksFor with the options' plan and exclusions; none with
--- o.picks == false): the pick an item is in its rows (slotKey, and the second ring or trinket row),
--- and whether a pick other than the item is worn in a row it is compared against. A pick is the
--- slot's target: the pick itself counts as an upgrade until it is worn, and while a pick is worn
--- nothing else is an upgrade for that row (gain at most 0).
-local SECOND_ROW = { FINGER1 = "FINGER2", TRINKET1 = "TRINKET2" }
-
 -- The line of a pick for explanations and tooltips: "BiS-Empfehlung: <note> (<source>)".
 function ns.BisPickText(p)
     if type(p) ~= "table" then return nil end
@@ -1114,12 +1107,18 @@ function ns.BisPickText(p)
     local src = type(p.src) == "string" and p.src ~= "" and (" (" .. p.src .. ")") or ""
     return L["BiS-Empfehlung"] .. note .. src
 end
+
+-- BiS picks for the own character (Gear.PicksFor with the options' plan and exclusions; none with
+-- o.picks == false): the pick an item is in its rows (slotKey, and the second ring or trinket row),
+-- and whether a pick other than the item is worn in a row it is compared against. A pick is the
+-- slot's target: the pick itself counts as an upgrade until it is worn, and while a pick is worn
+-- nothing else is an upgrade for that row (gain at most 0).
 local function pickState(o, id, slotKey, against)
     if o.picks == false or not o.class then return nil, false end
     local picks = Gear.PicksFor(o.class, o.spec, o.level, o.plan, o.exclude)
     if not next(picks) then return nil, false end
     local pick
-    for _, key in ipairs({ slotKey, SECOND_ROW[slotKey] }) do
+    for _, key in ipairs({ slotKey, SECOND_ROW_OF[slotKey] }) do
         if picks[key] and picks[key].item == id then pick = picks[key] end
     end
     local wornIds = worn().ids

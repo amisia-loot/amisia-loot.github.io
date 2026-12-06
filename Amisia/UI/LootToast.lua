@@ -346,7 +346,6 @@ local function preview()
     ns.LootToast(2589, 3, "|cffffffff|Hitem:2589::::::::1:::::::|h[" .. L["Leinenstoff"] .. "]|h|r")
     if ns.Get("toast.money") then show(COINS[1][3], ns.LootToastMoneyText(12345)) end
 end
-ns.LootToastPreview = preview
 
 -- The move mode (F-158): on, the holder shows its ground, the hint and "Fertig", takes the mouse,
 -- keeps the example lines still until it ends; off, it is fixed again and the lines run out.
