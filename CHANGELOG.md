@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.129.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.129.0) (2026-12-06)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.128.1...v2.129.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(dungeons): dungeon maps without a visit, with the bosses and the entrance (F-270)
 
   The part "Karte" now shows a map for 19 dungeons and raids even if you never entered them: the game's own minimap

@@ -7,8 +7,12 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.128.1",
+version="2.129.0",
 versions={
+{"2.129.0",{
+{"F-270","Dungeonkarten ohne Besuch: Kacheln des Spiels, Bosse und Eingang","Dungeon maps without a visit, with the bosses and the entrance","dungeons"},
+{"F-269","Ganze Beute der Bosse, echte Namen und Porträts","A boss's whole loot for every class, real names and portraits for every mob","dungeons"},
+}},
 {"2.128.0",{
 {"F-268","Offene Datenquellen: Dropchancen, Händlerpreise, Orte und Fahrpläne der Community","Vendor prices, currencies and standings from open community data","forever"},
 }},
@@ -21,13 +25,6 @@ versions={
 {"2.127.0",{
 {"F-266","Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte","Access steps with quest givers, places, waypoint and world map","dungeons"},
 {"F-267","Abfahrtszeiten der Zeppeline und Schiffe","Departure times of the zeppelins and ships","dungeons"},
-}},
-{"2.126.0",{
-{"F-265","Dungeon-Karten, Dungeon-Auswahl und Währungen der Dungeons","Dungeon cards, a dungeon picker and the currencies of each dungeon","dungeons"},
-{"F-264","Anwesenheit als CSV exportieren","Export attendance as CSV","all"},
-{"F-261","Beute-Liste: Loot in Raids, Dungeons oder überall aufzeichnen","New page Loot lists the items looted in raids, dungeons or everywhere","all"},
-{"F-263","Suchfeld auf der Seite Ausrüstung","Search all items from the gear page","gear"},
-{"F-262","Gilde abfragen: Rezepte der Gilde per Knopf, alle 30 Minuten","\"Ask guild\" button asks the guild for its recipes, every 30 minutes","forever"},
 }},
 },
 }
