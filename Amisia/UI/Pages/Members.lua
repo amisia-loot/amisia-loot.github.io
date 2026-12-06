@@ -389,7 +389,7 @@ function ns.MembersTooltipLines(e)
     altLines(e, add)
     if e.il then add(ilText(e)) end
     if e.version then add(L["Amisia %s"]:format(plain(e.version)), 0.6, 0.6, 0.6) end
-    if not e.own then add(L["Klick: Flüstern oder Einladen"], 0.6, 0.6, 0.6) end
+    if not e.own then add(ns.MembersGearInMenu(e) and L["Klick: Menü (Ausrüstung, Flüstern, Einladen)"] or L["Klick: Flüstern oder Einladen"], 0.6, 0.6, 0.6) end
     return out
 end
 
@@ -440,10 +440,20 @@ local function invite(name)
     return (pcall(fn, name))
 end
 
--- The menu of a row: Flüstern, and Einladen while the member is online; none for the own character.
+-- The menu of a row: "Ausrüstung ansehen" first where Amisia can show it (F-277: the module Ausrüstung on, and Amisia
+-- known, a saved state or in the group, ns.MemberGear.CanView), Flüstern, and Einladen while the member is online;
+-- none for the own character.
+function ns.MembersGearInMenu(e)
+    return e ~= nil and not e.own and ns.ShowMemberGear ~= nil and ns.MemberGear ~= nil and ns.MemberGear.CanView(e.name) == true
+end
+
 function ns.MembersMenuEntries(e)
     if not e or e.own then return {} end
-    local out = { { L["Flüstern"], function() whisper(e.name) end } }
+    local out = {}
+    if ns.MembersGearInMenu(e) then
+        out[1] = { L["Ausrüstung ansehen"], function() if ns.ShowMemberGear then ns.ShowMemberGear(e.name, e.online) end end }
+    end
+    out[#out + 1] = { L["Flüstern"], function() whisper(e.name) end }
     if e.online then out[#out + 1] = { L["Einladen"], function() invite(e.name) end } end
     return out
 end
@@ -453,11 +463,13 @@ end
 function ns.MembersBoxClickLines(p, e)
     local out = {}
     local menu = #ns.MembersMenuEntries(e) > 0
+    -- the menu with the gear first (F-277) says so
+    local gear = menu and ns.MembersGearInMenu(e)
     if recipesOpen(p) then
         out[1] = L["Klick: Rezepte ansehen"]
-        if menu then out[2] = L["Rechtsklick: Flüstern oder Einladen"] end
+        if menu then out[2] = gear and L["Rechtsklick: Menü (Ausrüstung, Flüstern, Einladen)"] or L["Rechtsklick: Flüstern oder Einladen"] end
     elseif menu then
-        out[1] = L["Klick: Flüstern oder Einladen"]
+        out[1] = gear and L["Klick: Menü (Ausrüstung, Flüstern, Einladen)"] or L["Klick: Flüstern oder Einladen"]
     end
     return out
 end

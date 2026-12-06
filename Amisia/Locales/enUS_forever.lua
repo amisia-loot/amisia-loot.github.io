@@ -1108,4 +1108,7 @@ L["Stufe %d bis %d"] = "Level %d to %d"
 L["Community: %d von %d Kills (%d %%)"] = "Community: %d of %d kills (%d %%)"
 L["Community: gesehen %d-mal in %d Kills"] = "Community: seen %d times in %d kills"
 L["Classic: ~%d %%"] = true
+-- Gear/MemberGear.lua: a member's gear in the planner (F-277)
+L["Meine Ausrüstung mit der Gilde teilen"] = "Share my gear with the guild"
+L["Gildenmitglieder mit Amisia können deine angelegte Ausrüstung im Ausrüstungsplaner ansehen. Sie kommt nur auf ihre Anfrage, nie an die ganze Gilde."] = "Guild members with Amisia can view your equipped gear in the gear planner. It is sent only when they ask, never to the whole guild."
 end)

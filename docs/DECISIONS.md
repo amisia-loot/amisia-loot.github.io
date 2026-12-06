@@ -6235,3 +6235,28 @@ dessen Daten wegen eines Wowhead-Anteils ohne Herkunftsmarke nicht übernommen w
     Regelsatz mit `r` oder `rnd`, das sagt der Tooltip.
 **Durchgesetzt durch:** `tests/test_roll_reload.lua`, `tests/test_roll_window_full.lua`, `tests/test_roll_copies.lua`,
 `tests/test_feedback.lua` (Abschnitt 13), `tests/test_loot_rules_random.lua`, `tests/test_loot_rules_random_share.lua`.
+
+## D-207 Ausrüstung eines Gildenmitglieds: nur auf Anfrage, nur in der Gilde, abschaltbar
+
+**Datum:** 2026-12-06
+**Entscheidung:** (F-277, Spec `docs/specs/2026-12-06-ausruestung-von-mitgliedern.md`, Nutzer 2026-12-06: "ist es
+möglich wenn man in der member lieste auf ein gildenmitglied klickt das man im ausrüstungs tab seinen char mit gear
+sehen kann?", dann "Passt")
+- **Anfrage statt Rundruf:** Die angelegte Ausrüstung geht nur an den, der fragt (`AR` per Flüstern, Antwort als
+  Blob `AG` per Flüstern), nie an die ganze Gilde.
+  - Ein Offline-Mitglied zeigt den zuletzt gesehenen Stand mit seiner Zeit.
+  - Hat der Fragende den Stand schon, antwortet das Mitglied nur `AT N`.
+- **Vertrauen:**
+  - Nur Gildenmitglieder laut Liste und Absender des Servers fragen und antworten.
+  - Ein Blob, um den niemand gebeten hat, oder einer von einem anderen Absender wird verworfen.
+  - Jedes Feld wird geprüft: bekannte Plätze, Itemstrings nur aus Zahlen, Stufe 1-60, bekannte Klasse. Den Link baut
+    der Fragende selbst.
+  - Drossel: eine Antwort je Fragendem in 30 s, 20 in 10 Minuten, nie im Kampf.
+- **Abschaltbar:** `members.shareGear` (an). Aus antwortet `AT X`, der Fragende liest "<Name> teilt die Ausrüstung
+  nicht."
+- **Ohne Amisia:** Ein Mitglied in der eigenen Gruppe und in Reichweite wird über das Betrachten des Spiels gelesen
+  (D-99). Das wird nie gespeichert.
+- **Gespeichert:** `memberGear`, höchstens 150 Charaktere, 30 Tage nach dem letzten Sehen.
+- **Nur Ansehen:** Der Planer zeigt Modell, Teile und Wertung des Mitglieds. Vorschläge für das Mitglied kommen
+  vielleicht später.
+**Durchgesetzt durch:** `tests/test_member_gear.lua`, `tests/test_member_gear_view.lua`.

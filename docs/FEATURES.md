@@ -1979,10 +1979,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Ausrüstung und Welt
 ### F-277 Ausrüstung eines Gildenmitglieds im Ausrüstungsplaner ansehen
-- Version: -
-- Status: geplant
+- Version: 2.131.0
+- Status: gebaut
 - Braucht: Gilde
 - Prüfung: Wenn du in Gilde > Mitglieder auf einen Online-Spieler mit Amisia klickst und "Ausrüstung ansehen" wählst, dann zeigt der Ausrüstungsplaner sein Modell mit seinen Teilen, Name, Stufe, Spec und "Stand: jetzt".
+- Prüfung: Wenn du dort mit der Maus auf einen seiner Plätze gehst, dann zeigt der Tooltip sein Item mit Verzauberung.
+- Prüfung: Wenn derselbe Spieler später offline ist, dann zeigt "Ausrüstung ansehen" seinen letzten Stand mit "Stand: vor ...".
+- Prüfung: Wenn er "Meine Ausrüstung mit der Gilde teilen" (Einstellungen > Mitglieder) ausschaltet, dann liest du "<Name> teilt die Ausrüstung nicht.".
+- Prüfung: Wenn du "Meine (Name)" wählst, dann ist wieder dein eigener Charakter mit Zielen und Wunschliste da.
 - Notiz: Spec `docs/specs/2026-12-06-ausruestung-von-mitgliedern.md`.
 
 

@@ -37,7 +37,7 @@ local OUTSIDER_FOR = 60     -- seconds the data parts of a sender outside the gu
 -- seconds between two handled messages per sender; a new keeper's gathering (RQ with "G") apart, and a guild
 -- queue state with a battleground that popped, was joined or declined (QW with a P, J or L entry: QWP, F-227) apart,
 -- and a guild bank pull by whisper (BQ L/C/LC: BQL, F-238) apart from the question to the guild (BQ ? / ?C)
-local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 60, LV = 8, LQ = 15, SV = 8, KV = 8, KQ = 15, PV = 60, PVW = 60, PQ = 60, PH = 300, GQ = 30, MQ = 30, WS = 1, AQ = 30, XQ = 10, XA = 10, IQ = 300, RO = 30, RX = 10, QR = 10, NV = 8, AC = 300, PC = 60, PB = 300, OQ = 300, EA = 10, EQ = 300, TQ = 30, QW = 10, QWP = 1, BQ = 10, BQL = 10, ZQ = 60 }
+local KIND_GAP = { VQ = 300, RQ = 20, RQG = 20, UQ = 5, NW = 10, DV = 60, CV = 60, LV = 8, LQ = 15, SV = 8, KV = 8, KQ = 15, PV = 60, PVW = 60, PQ = 60, PH = 300, GQ = 30, MQ = 30, WS = 1, AQ = 30, XQ = 10, XA = 10, IQ = 300, RO = 30, RX = 10, QR = 10, NV = 8, AC = 300, PC = 60, PB = 300, OQ = 300, EA = 10, EQ = 300, TQ = 30, QW = 10, QWP = 1, BQ = 10, BQL = 10, ZQ = 60, AR = 10 }
 -- the same per first field: a drop question per week, a drop request per (first) bucket; a source
 -- question per kind, a source request per kind and bucket; a roll window answer and a bags-full note per round; a raid
 -- sign-up per night; the raid IDs of a character; a soft-reserve question per list (its import epoch);
@@ -49,9 +49,9 @@ local KEYED_MAX = 64        -- keyed gaps remembered per sender before the old o
 -- PARTY only in an own home party (D-97: the routes and points shared with a group of five; D-110: the
 -- group's quest state of a dungeon; D-138: the group note)
 local CHANNELS = { RAID = true, PARTY = true, GUILD = true, WHISPER = true }
-local BLOB_ARTS = { SP = true, SO = true, OP = true, DK = true, CK = true, LC = true, PK = true, KS = true, SR = true, RN = true }
+local BLOB_ARTS = { SP = true, SO = true, OP = true, DK = true, CK = true, LC = true, PK = true, KS = true, SR = true, RN = true, AG = true }
 -- parts a blob of an art may have (default MAX_PARTS)
-local ART_PARTS = { OP = MAX_PARTS_OP, DK = MAX_PARTS_DK, CK = MAX_PARTS_DK, LC = 40, PK = MAX_PARTS_DK, KS = MAX_PARTS_DK, SR = 30, RN = 30 }
+local ART_PARTS = { OP = MAX_PARTS_OP, DK = MAX_PARTS_DK, CK = MAX_PARTS_DK, LC = 40, PK = MAX_PARTS_DK, KS = MAX_PARTS_DK, SR = 30, RN = 30, AG = 6 }
 
 local available = false
 local stats = { sent = 0, failed = 0, dropped = 0, expired = 0, bad = 0, limited = 0, throttled = 0, received = 0 }
@@ -542,6 +542,10 @@ local VALID = {
                          and (f[4] == nil or rollResult(f[4])) and (f[5] == nil or commaList(f[5], 4, rollName)) end,
     WA = function(f) return #f >= 2 and isHex(f[1], 4) and ANSWER[f[2]] == true and (f[2] ~= "B" or isNum(f[3], 1, 9999999)) end,
     WF = function(f) return #f >= 1 and isHex(f[1], 4) end,
+    -- a member's gear (Gear/MemberGear.lua, F-277): AR <request id> <time of the state the asker has|->; AT
+    -- <request id> <N nothing newer|X not shared>; the gear itself is the blob AG
+    AR = function(f) return #f >= 2 and isHex(f[1], 4) and (f[2] == "-" or isNum(f[2], 1, 4294967295)) end,
+    AT = function(f) return #f >= 2 and isHex(f[1], 4) and (f[2] == "N" or f[2] == "X") end,
     -- the raid sign-up (Raid/Signup.lua): AN <night> <A|V|X> <T|H|M|R|-> <class|-> <epoch> <event id|->
     -- [<note|->] (the note is cleaned and cut to 40 by the receiver); AQ <O|-> <rev> (an officer asks)
     AN = function(f)
@@ -1048,7 +1052,7 @@ end
 -- than any sender sends blobs.
 local seq = math.floor((GetTime() or 0) * 10) % 999999
 
--- Packs tbl, cuts it into parts and queues them. art "SP", "SO", "OP", "DK", "CK", "LC", "KS", "PK", "SR" or "RN"; key the raid
+-- Packs tbl, cuts it into parts and queues them. art "SP", "SO", "OP", "DK", "CK", "LC", "KS", "PK", "SR", "RN" or "AG"; key the raid
 -- key (DK: the bucket key, the same "date:instance" form; CK: "0000-00-00:<kind * 100 + bucket + 1>"; PK:
 -- "0000-00-01:<request number>"; SR: "<list date>:<import epoch>"; RN: "<date>:<note id>"). opts as CommSend. Returns true and the
 -- number of parts and their bytes.

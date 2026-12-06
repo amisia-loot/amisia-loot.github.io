@@ -572,4 +572,13 @@ L["Sucht alle Items aus Dungeons, Raids, Quests, Händlern und Berufen, mit Quel
 L["Ein Teil des Namens genügt; Groß- und Kleinschreibung und Umlaute sind egal. Ein Item-Link oder eine ID geht auch."] = "Part of the name is enough; case does not matter. An item link or an id works too."
 L["Suche: %d Treffer, gezeigt die ersten %d (bester Zuwachs zuerst)"] = "Search: %d hits, showing the first %d (best gain first)"
 L["Escape oder ein Reiter: zurück"] = "Escape or a tab: back"
+-- UI/Pages/Planner.lua: a guild member's gear (F-277)
+L["Wappenrock"] = "Tabard"
+L["%s hat eine ältere Amisia-Version."] = "%s has an older Amisia version."
+L["%s teilt die Ausrüstung nicht."] = "%s does not share their gear."
+L["Wird geladen ..."] = "Loading ..."
+L["Noch keine Ausrüstung von %s. Sie kommt, sobald %s online ist."] = "No gear of %s yet. It comes as soon as %s is online."
+L["Stand: jetzt"] = "As of: now"
+L["Stand: %s"] = "As of: %s"
+L["Ausrüstung von %s"] = "Gear of %s"
 end)

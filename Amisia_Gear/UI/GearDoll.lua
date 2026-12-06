@@ -116,6 +116,13 @@ local function tooltipFor(owner, item, key)
         GameTooltip:Show()
         return
     end
+    -- a guild member's item (F-277): the item string with its enchantment and random suffix
+    if item.str then
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+        GameTooltip:SetHyperlink(item.str)
+        GameTooltip:Show()
+        return
+    end
     if item.link and GameTooltip.SetInventoryItem then
         GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
         GameTooltip:SetInventoryItem("player", INV[key])
@@ -430,6 +437,42 @@ local function fillDoll(d, res, m, chosen)
     return p
 end
 
+-- A guild member's gear (F-277, Gear/MemberGear.lua): items = { [inventory slot] = { id, str (item string) } }. The
+-- slots show them (the tooltip the item string's), the model wears them; nothing chosen, no dots.
+local function fillMember(d, items)
+    for key, b in pairs(d.slots) do
+        local it = INV[key] and items[INV[key]]
+        fillSlot(b, it and { id = it.id, str = it.str } or nil, false, nil)
+    end
+end
+
+local function dressMember(d, items)
+    local model = d.model
+    if not model then return end
+    local key = { "member" }
+    for _, k in ipairs(d.extras) do
+        local it = items[INV[k]]
+        if it then key[#key + 1] = it.str end
+    end
+    for _, sl in ipairs(TRY_ORDER) do
+        local it = items[sl.inv]
+        if it then key[#key + 1] = it.str end
+    end
+    local k = table.concat(key, "|")
+    if d.dressed == k then return end
+    d.dressed = k
+    call(model, "SetUnit", "player")
+    call(model, "Undress")
+    for _, kk in ipairs(d.extras) do
+        local it = items[INV[kk]]
+        if it then tryOn(model, it.str) end
+    end
+    for _, sl in ipairs(TRY_ORDER) do
+        local it = items[sl.inv]
+        if it then tryOn(model, it.str, HAND[sl.key]) end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- The goals list: the slots by section (F-113)
 ---------------------------------------------------------------------------
@@ -547,7 +590,7 @@ end
 
 ns.GoalsKit = {
     roundIcon = roundIcon, setRing = function(f, r, g, b) f.ringColor = { r, g, b, 1 } f.ring:SetVertexColor(r, g, b, 1) end,
-    buildDoll = buildDoll, fillDoll = fillDoll, dress = dress, wornLink = wornLink,
+    buildDoll = buildDoll, fillDoll = fillDoll, dress = dress, wornLink = wornLink, fillMember = fillMember, dressMember = dressMember,
     iconOf = iconOf, qualityOf = qualityOf, ownMark = ownMark, pctText = pctText, setTip = setTip,
     unenchanted = unenchanted, goalItems = goalItems, planText = planText, QUESTION = QUESTION,
 }

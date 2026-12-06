@@ -1049,4 +1049,8 @@ L["Was die letzten Versionen von Amisia Neues bringen."] = "What the last versio
 L["Neuigkeiten der letzten Versionen"] = "News of the last versions"
 L["Neuigkeiten nach einem Update zeigen"] = "Show the news after an update"
 L["Nach einem Update von Amisia zeigt ein kleines Fenster einmal, was neu ist (nicht im Kampf). \"Neuigkeiten\" unter \"Über und Befehle\" und /amisia neu zeigen es jederzeit."] = "After an update of Amisia a small window shows once what is new (not in combat). \"News\" under \"About and commands\" and /amisia news show it any time."
+-- UI/Pages/Members.lua: a member's gear in the row menu (F-277)
+L["Ausrüstung ansehen"] = "View gear"
+L["Klick: Menü (Ausrüstung, Flüstern, Einladen)"] = "Click: menu (gear, whisper, invite)"
+L["Rechtsklick: Menü (Ausrüstung, Flüstern, Einladen)"] = "Right-click: menu (gear, whisper, invite)"
 end)

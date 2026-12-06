@@ -46,7 +46,7 @@ kann, was ein Raider trägt, ohne neben ihm zu stehen.
 
 1. **Offizier fragt:** Er öffnet Gilde > Mitglieder, klickt auf "Priestulus Priest" und wählt "Ausrüstung ansehen".
 2. **Anfrage:** Der Planer öffnet sofort mit dem zuletzt gesehenen Stand, falls es einen gibt, sonst mit "Wird
-   geladen …". Ist Priestulus online, geht eine Anfrage an ihn.
+   geladen ...". Ist Priestulus online, geht eine Anfrage an ihn.
 3. **Antwort:** Sein Client prüft, ob der Fragende in der Gilde ist und ob er heute noch nicht zu oft gefragt hat.
    Dann schickt er seine 19 Plätze, Stufe, Klasse und Spec. Beim Fragenden füllt sich die Ansicht, "Stand: jetzt".
 4. **Ohne Amisia:** Fraktur steht in der Gruppe neben dem Offizier, hat aber kein Amisia. Amisia betrachtet ihn
@@ -63,7 +63,7 @@ kann, was ein Raider trägt, ohne neben ihm zu stehen.
   Gilde).
 - Wenn derselbe Spieler offline ist, dann zeigt "Ausrüstung ansehen" den letzten Stand mit "Stand: vor …"
   (braucht: Gilde).
-- Wenn er "Meine Ausrüstung mit der Gilde teilen" ausgeschaltet hat, dann liest du "<Name> teilt seine Ausrüstung
+- Wenn das Mitglied "Meine Ausrüstung mit der Gilde teilen" ausgeschaltet hat, dann liest du "<Name> teilt die Ausrüstung
   nicht." (braucht: Gilde).
 - Wenn du "Meine (Name)" wählst, dann ist wieder dein eigener Charakter mit Zielen und Wunschliste da.
 
@@ -104,15 +104,15 @@ kann, was ein Raider trägt, ohne neben ihm zu stehen.
 - **Nachricht `AR`** (Ausrüstung erfragen), Fragender an das Mitglied, Flüstern:
   - Felder: 4 hex Anfrage-ID, Zeit des zuletzt gesehenen Stands oder `-`.
   - Abstand 30 s je Ziel, nur Gildenmitglieder.
-- **Nachricht `AT`** (Ausrüstung), Mitglied an den Fragenden, Flüstern:
-  - Felder: Anfrage-ID, `N` (nichts neu), `X` (teilt nicht) oder `G` mit Stufe, Klasse, Spec-Schlüssel, Zeit des
-    Stands, dann die Plätze `slot=id[:enchant[:suffix[:seed]]]`, mit Komma getrennt.
-  - Sind es mehr als 250 Bytes, folgt eine zweite Nachricht (Teil 2 von 2).
-  - `AR` und `AT` sind noch frei (Tabelle der Nachrichtenarten in ARCHITECTURE).
+- **Nachricht `AT`**, Mitglied an den Fragenden, Flüstern: Anfrage-ID, `N` (nichts neu) oder `X` (teilt nicht).
+- **Blob `AG`** (beim Bau 2026-12-06 statt eines `AT G` mit zweitem Teil: der Blob-Weg der anderen Austausche ist
+  schon gedrosselt und geprüft), Mitglied an den Fragenden, Flüstern, Schlüssel `0000-00-02:<Anfrage-ID>`:
+  `{v = 1, at, l = Stufe, c = Klasse, s = Spec, i = {[Platz] = "id[:enchant[:suffix[:unique]]]"}}`.
 - **Neuer Schlüssel** `AmisiaDB.memberGear`:
   - Form: `{v = 1, chars = {[voller Name] = {at, lvl, class, spec, items = {[slot] = itemString}}}}`.
-  - Höchstens 150 Charaktere, nach 30 Tagen weg, Charaktere, die nicht mehr in der Gilde sind, beim Laden weg.
-- **Neue Einstellung** `guild.shareGear` (an).
+  - Höchstens 150 Charaktere, 30 Tage nach dem letzten Sehen weg. (Beim Bau: Die Gildenliste ist beim Laden noch
+    nicht da, darum fällt ein Ehemaliger erst nach 30 Tagen heraus.)
+- **Neue Einstellung** `members.shareGear` (an), im neuen Abschnitt "Mitglieder" der Gilde.
 - Die Ansicht im Planer ist Seitenzustand (`planMember`, nil = eigener Charakter) und bleibt nach `/reload` nicht
   gewählt.
 - ARCHITECTURE (Nachrichten, Schlüssel, Module), eine neue Entscheidung D-207.

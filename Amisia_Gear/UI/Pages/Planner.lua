@@ -31,6 +31,13 @@
 -- class's plan (ns.BisWithPlan: its spec, weapon plan and picks in AmisiaDB.bis.plans, no ownership): the doll wears
 -- its targets, "Plan für: <Klasse> · <Spec>" leads the list's title, Ziele and Wunschliste are grey, the score, the
 -- enchant squares, the stars and the row menus go. The class is kept in memory only: after /reload the own one.
+-- F-277 (D-207): a guild member's gear (ns.ShowMemberGear from the members page, Gear/MemberGear.lua): the head "<Name>
+-- Stufe 60 · <Spec>" in the class colour, "Stand: jetzt" or "Stand: vor 3 Std." where the switch was, the doll with the
+-- member's items (the tooltip of the item string: enchantment and random suffix), the score with the member's spec
+-- (or the class's first) and items; the list one row per slot (name, "Kopf · Stufe 60", the share of the score; "leer"),
+-- a grey note over it while asking ("Wird geladen ...", an older Amisia, not shared, nothing yet). Ziele, Wunschliste and
+-- Vorlagen grey, no spec picker, options, search, enchant squares or "Alle Plätze"; the crests, "Meine (Name)",
+-- ns.ShowPlanner and the side bar's marks leave it. The member is kept in memory only (planMember).
 local ADDON, ns = ...
 ns.Load(function()
 local L = ns.L
@@ -58,6 +65,10 @@ local query = ""        -- the search text
 local planClass         -- F-257: the class planned for, nil the own character (memory only, D-188)
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 local function planned() return planClass ~= nil end
+local planMember        -- F-277: the guild member shown (full name), nil the own character (memory only)
+local memberStatus      -- what MemberGear.Ask or the last MEMBER_GEAR said about planMember
+-- Ziele, Wunschliste and the wish star are the own character's: not in a plan, not for a member
+local function ownOnly() return planClass ~= nil or planMember ~= nil end
 local function className(class)
     local names = _G.LOCALIZED_CLASS_NAMES_MALE
     return type(names) == "table" and names[class] or class
@@ -158,6 +169,98 @@ local function hasPicks(o)
     local c = ns.BisPlanEntry()
     local t = c and type(c.pick) == "table" and o.spec and c.pick[o.spec]
     return type(t) == "table" and next(t) ~= nil
+end
+
+---------------------------------------------------------------------------
+-- A guild member's gear (F-277)
+---------------------------------------------------------------------------
+
+-- the rows of the member's list: the 17 rows of the targets, then the tabard (no shirt: not shared)
+local MEMBER_SLOTS = {}
+for _, sl in ipairs(Gear.SLOTS) do MEMBER_SLOTS[#MEMBER_SLOTS + 1] = { key = sl.key, inv = sl.inv, name = sl.name } end
+MEMBER_SLOTS[#MEMBER_SLOTS + 1] = { key = "TABARD", inv = 19, name = L["Wappenrock"] }
+
+local function memberState()
+    local MG = ns.MemberGear
+    return MG and planMember and MG.Get(planMember) or nil
+end
+
+-- The state's items: { [inventory slot] = { id, str (the client's item string) } }.
+local function memberItems(s)
+    local MG, out = ns.MemberGear, {}
+    for inv, c in pairs(s and type(s.items) == "table" and s.items or {}) do
+        local id = tonumber(tostring(c):match("^(%d+)"))
+        local str = id and MG.ItemString(c)
+        if str then out[inv] = { id = id, str = str } end
+    end
+    return out
+end
+
+-- The member's spec as the gear data names it, or nil.
+local function memberSpec(s)
+    if not (s and s.spec) then return nil end
+    for _, sp in ipairs(Gear.Specs(s.class)) do
+        if sp.key == s.spec then return sp end
+    end
+    return nil
+end
+
+-- Each worn item's score with the member's spec (else the class's first) at the member's level, and their sum.
+local function memberScores(s, items)
+    local out, total = {}, 0
+    local sp = memberSpec(s) or Gear.Specs(s.class)[1]
+    if not (sp and Gear.Available()) then return out, 0 end
+    local o = { class = s.class, spec = sp.key, kind = ns.Get("bis.kind") or "Speedrun",   -- l10n-ok: setting key
+        level = math.max(1, math.min(tonumber(s.lvl) or 1, Gear.Cap())) }
+    for _, sl in ipairs(Gear.SLOTS) do
+        local it = items[sl.inv]
+        local v = it and Gear.ScoreLink(it.str, sl.key, o)
+        if type(v) == "number" then
+            out[sl.inv] = v
+            total = total + v
+        end
+    end
+    return out, total
+end
+
+-- The grey line while asking, or why nothing comes; nil once the state is there.
+local function memberNote(s)
+    local st, name = memberStatus, planMember
+    if st == "old" then return L["%s hat eine ältere Amisia-Version."]:format(name) end
+    if st == "private" then return L["%s teilt die Ausrüstung nicht."]:format(name) end
+    if st == "asked" or (st == "inspect" and not (s and s.live)) or (st == "wait" and not s) then return L["Wird geladen ..."] end
+    if not s then return L["Noch keine Ausrüstung von %s. Sie kommt, sobald %s online ist."]:format(name, name) end
+    return nil
+end
+
+-- "Stand: jetzt" (seen under a minute ago, or read through the inspect), else "Stand: vor 3 Std.".
+local function memberAge(s)
+    local seen = tonumber(s.seen) or tonumber(s.at) or 0
+    if s.live or time() - seen < 60 then return L["Stand: jetzt"] end
+    local GO = ns.GuildOrders
+    return L["Stand: %s"]:format(GO and GO.AgeText(seen) or "?")
+end
+
+local function itemLevelOf(id)
+    local lv = levelOf(id)
+    if lv > 0 then return lv end
+    local f = C_Item and C_Item.GetItemInfo
+    return type(f) == "function" and tonumber((select(5, f(id)))) or 0
+end
+
+-- The list: the note, then a row per slot (the item or "leer").
+local function memberRows(s, items)
+    local rows = {}
+    local note = memberNote(s)
+    if note then rows[1] = { note = note } end
+    if not s then return rows end
+    local scores, total = memberScores(s, items)
+    for _, sl in ipairs(MEMBER_SLOTS) do
+        local it = items[sl.inv]
+        rows[#rows + 1] = { memberRow = true, key = sl.key, slotName = sl.name, id = it and it.id, str = it and it.str,
+            level = it and itemLevelOf(it.id) or 0, score = scores[sl.inv], total = total }
+    end
+    return rows, total
 end
 
 ---------------------------------------------------------------------------
@@ -599,6 +702,27 @@ local function fillGoalRow(r, e, o)
     if e.chosen then r.sel:Show() end
 end
 
+-- A slot of a member's list (F-277): the item in its quality's ring, "Kopf · Stufe 60", its share of the score; an
+-- empty slot its art and "leer".
+local function fillMemberRow(r, e)
+    hideItemParts(r)
+    if not e.id then
+        r.frame:Show()
+        r.icon:SetTexture(PL.SLOT_ART[e.key] or DK.QUESTION)
+        local c = PL.STATE_COLOR.todo
+        DK.setRing(r.frame, c[1], c[2], c[3])
+        r.name:SetText(GREY .. e.slotName .. "|r")
+        r.sub:SetText(GREY .. L["leer"] .. "|r")
+        return
+    end
+    setIcon(r, e.id)
+    r.name:SetText(K.itemText(e.id))
+    local parts = { e.slotName }
+    if (e.level or 0) > 0 then parts[2] = L["Stufe %d"]:format(e.level) end
+    r.sub:SetText(GREY .. table.concat(parts, " · ") .. "|r")
+    if e.score and e.total > 0 then r.gain:SetText(("%d %%"):format(math.floor(e.score / e.total * 100 + 0.5))) end
+end
+
 -- The right end of the name and its line: before the gain (an item), before the X and "Übernehmen"
 -- ("Deine Wahl") or the row's end (a head, a note).
 local function textRight(r, right)
@@ -623,6 +747,7 @@ local function fillRow(r, e)
         textRight(r, r.textR)
     end
     local o = r:GetParent().opts
+    if e.memberRow then return fillMemberRow(r, e) end
     if e.pickRow then return fillPickRow(r, e) end
     if e.header then
         hideItemParts(r)
@@ -693,6 +818,14 @@ end
 local function rowTip(self)
     local e = self.item
     if not e or e.note or e.header or e.wishHead or e.slotHead then return end
+    if e.memberRow then
+        -- the member's item string: its enchantment and random suffix (F-277)
+        if not e.str then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetHyperlink(e.str)
+        GameTooltip:Show()
+        return
+    end
     if e.more then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(e.on and L["ohne bekannte Quelle ausblenden"] or L["Items ohne bekannte Quelle"], 1, 0.82, 0)
@@ -731,6 +864,11 @@ end
 local function rowClick(self, button)
     local e = self.item
     if not e or e.note or e.header or e.wishHead then return end
+    -- a member's item (F-277): Shift and Ctrl as everywhere, nothing becomes an own pick
+    if e.memberRow then
+        if e.id then K.modifiedClick(e.id) end
+        return
+    end
     if e.slotHead then
         -- the slot alone (F-252)
         local st = state()
@@ -981,6 +1119,8 @@ end
 ---------------------------------------------------------------------------
 
 local function choose(key)
+    -- a member's doll chooses nothing (F-277)
+    if planMember then return end
     local st = state()
     st.planSlot, st.slotFilter = key, nil
     -- "Klick auf einen Platz: seine Vorschläge" (the goals keep their tab: the click marks the row there)
@@ -1214,8 +1354,8 @@ end
 
 -- Plans for class (nil: the own character, F-257).
 local function choosePlan(class)
-    if class ~= planClass then setCat, openSet, query = nil, nil, "" end
-    planClass = class
+    if class ~= planClass or planMember then setCat, openSet, query = nil, nil, "" end
+    planClass, planMember, memberStatus = class, nil, nil
     ns.Refresh()
 end
 
@@ -1223,7 +1363,7 @@ end
 local function classMenu(self)
     local _, mine = UnitClass("player")
     local name = ns.Plain(UnitName("player")) or "?"
-    local out = { { (planClass == nil and CHECK or "") .. L["Meine (%s)"]:format(ns.ClassColored(name, mine)), function()
+    local out = { { (planClass == nil and planMember == nil and CHECK or "") .. L["Meine (%s)"]:format(ns.ClassColored(name, mine)), function()
         choosePlan(nil)
     end } }
     out[#out + 1] = { L["Plan für eine Klasse"], head = true }
@@ -1237,12 +1377,19 @@ local function classMenu(self)
     W.Menu(self, out)
 end
 
+-- the small arrow after the name (F-257: a click lists the classes)
+local function whoArrow()
+    return W.HasAtlas(PL.WHO_ARROW) and ("|A:%s:%d:%d|a"):format(PL.WHO_ARROW, PL.WHO_ARROW_SIZE, PL.WHO_ARROW_SIZE)
+        or ("|T%s:%d:%d|t"):format(PL.WHO_ARROW_OLD, PL.WHO_ARROW_SIZE, PL.WHO_ARROW_SIZE)
+end
+
 local function fillHead(f, o, res)
+    -- what a member's view hides (F-277)
+    for _, w in ipairs({ f.spec, f.optLink, f.search }) do w:Show() end
     fillSpecPicker(f.spec, o)
     -- the name (or the planned class) with a small arrow where the dot was: a click lists the classes (F-257);
     -- name and picker centred in the panel's head
-    local arrow = W.HasAtlas(PL.WHO_ARROW) and ("|A:%s:%d:%d|a"):format(PL.WHO_ARROW, PL.WHO_ARROW_SIZE, PL.WHO_ARROW_SIZE)
-        or ("|T%s:%d:%d|t"):format(PL.WHO_ARROW_OLD, PL.WHO_ARROW_SIZE, PL.WHO_ARROW_SIZE)
+    local arrow = whoArrow()
     if planned() then
         f.who:SetText(ns.ClassColored(className(planClass), planClass) .. arrow)
     else
@@ -1258,8 +1405,8 @@ local function fillHead(f, o, res)
     f.spec:ClearAllPoints()
     f.spec:SetPoint("LEFT", f.who, "RIGHT", PL.WHO_GAP, 0)
     for _, tab in ipairs({ f.tabGoals, f.tabWish }) do
-        tab:SetEnabled(not planned())
-        tab:SetAlpha(planned() and PL.OFF_ALPHA or 1)
+        tab:SetEnabled(not ownOnly())
+        tab:SetAlpha(ownOnly() and PL.OFF_ALPHA or 1)
     end
     local searching = query:find("%S") ~= nil
     local tab = shownTab()
@@ -1327,16 +1474,17 @@ end
 -- slot's best by slot; a slot is chosen on the model). The crests shrink in a narrow window. The list starts a row lower
 -- while it shows. (2.122.0 had a symbol per slot here, D-186; gone with D-190.)
 local function placeClassBar(f, on)
-    f.slotAll:SetShown(on)
+    f.slotAll:SetShown(on and not planMember)
     for _, b in ipairs(f.classIcons) do b:SetShown(on) end
     local lw = leftW()
     if on then
         f.slotAll:SetOn(allSlots())
         local _, mine = UnitClass("player")
-        local shown = planClass or mine
+        -- a member's view (F-277): none framed, a click leaves it
+        local shown = not planMember and (planClass or mine) or nil
         local n = #f.classIcons
         local right = (T.PAGE_W_NOW or T.PAGE_W) - T.SCROLL_ROOM
-        local room = right - lw - PL.GAP - f.slotAll:GetWidth() - PL.GAP
+        local room = right - lw - PL.GAP - (planMember and 0 or (f.slotAll:GetWidth() + PL.GAP))
         local size = math.max(PL.SLOTS_MIN, math.min(PL.SLOTS_ICON, math.floor((room - (n - 1) * PL.SLOTS_GAP) / n)))
         local y = f.top
         local items = {}
@@ -1379,6 +1527,111 @@ end
 local MARK_LABEL = {}
 for _, c in ipairs(Cat.CATS) do MARK_LABEL[c.key] = c.label end
 
+-- The own character or a plan (F-257).
+local refreshOwn = inPlan(function(f)
+    K.namesFresh()
+    local o = ns.BisOpts()
+    local res = ns.BisTargets()
+    local chosen = chosenSlot(res)
+    local lo, hi = range()
+    local plan = planned()
+    -- what a member's view changed (F-277)
+    f.memberAge:Hide()
+    f.score.bar:Show()
+    f.tpl:SetEnabled(true)
+    f.tpl:SetAlpha(1)
+    fillPanel(f.panel)
+    fillHead(f, o, res)
+    -- a plan's doll wears its targets only; no switch, no score, no enchantments (they are the own character's)
+    local m = plan and "plan" or dollMode()
+    f.doll.noMenu = plan
+    DK.fillDoll(f.doll, res, m, chosen)
+    DK.dress(f.doll, res, m)
+    for _, b in ipairs({ f.showGoals, f.showWorn, f.showWish, f.score }) do b:SetShown(not plan) end
+    f.showGoals:SetOn(m == "goals")
+    f.showWorn:SetOn(m == "worn")
+    f.showWish:SetOn(m == "wish")
+    if not plan then fillScore(f, res, o) end
+    local ench = not plan and enchAll() or {}
+    for key, b in pairs(f.doll.slots) do
+        if b.ench then fillEnch(b.ench, ench[key]) end
+    end
+    local rows, title = listRows(res, o, chosen, lo, hi)
+    if plan then
+        local sp = Gear.SpecInfo(o.class, o.spec)
+        title = ns.ClassColored(L["Plan für: %s · %s"]:format(className(planClass), sp and L[sp.name] or "?"), planClass)
+            .. (title and ("  " .. title) or "")
+    end
+    fillRange(f, lo, hi, title, res)
+    f.chosen = chosen
+    placeClassBar(f, shownTab() == "suggest" and not setCat and not query:find("%S"))
+    f.list.opts = o
+    f.list:SetItems(rows)
+end)
+
+-- The head of a member's view (F-277): "<Name> Stufe 60 · <Spec>" in the class colour with the arrow (the classes and
+-- "Meine"), centred; the tabs Ziele and Wunschliste grey; no spec picker, options, search or warning.
+local function fillMemberHead(f, s)
+    for _, w in ipairs({ f.spec, f.optLink, f.search, f.warn }) do w:Hide() end
+    local text = planMember
+    if s then
+        text = text .. " " .. L["Stufe %d"]:format(tonumber(s.lvl) or 0)
+        local sp = memberSpec(s)
+        if sp then text = text .. " · " .. L[sp.name] end
+        text = ns.ClassColored(text, s.class)
+    else
+        text = T.GOLD_TEXT .. text .. "|r"
+    end
+    f.who:SetText(text .. whoArrow())
+    local lw = leftW()
+    local w = math.min(lw - 2 * PL.PAD, math.ceil((f.who:GetStringWidth() or 0) + 2))
+    f.who:SetWidth(w)
+    f.who:ClearAllPoints()
+    f.who:SetPoint("LEFT", f.headLeft, "LEFT", math.floor((lw - w) / 2), 0)
+    for _, tab in ipairs({ f.tabGoals, f.tabWish }) do
+        tab:SetEnabled(false)
+        tab:SetAlpha(PL.OFF_ALPHA)
+    end
+    f.tabSuggest:SetOn(true)
+    f.tabGoals:SetOn(false)
+    f.tabWish:SetOn(false)
+    f:Place(1, { f.headLeft, { f.tabSuggest, gap = PL.GAP }, f.tabGoals, f.tabWish })
+end
+
+-- A guild member's gear (F-277): the doll wears it, the score is the member's, the list a row per slot.
+local function memberRefresh(f)
+    K.namesFresh()
+    local s = memberState()
+    local items = memberItems(s)
+    fillPanel(f.panel)
+    fillMemberHead(f, s)
+    f.doll.noMenu = true
+    DK.fillMember(f.doll, items)
+    DK.dressMember(f.doll, items)
+    for _, b in ipairs({ f.showGoals, f.showWorn, f.showWish }) do b:Hide() end
+    for _, b in pairs(f.doll.slots) do
+        if b.ench then fillEnch(b.ench, nil) end
+    end
+    local rows, total = memberRows(s, items)
+    f.score.summary = nil
+    f.score.bar:Hide()
+    f.score.text:SetText(L["Wertung %s"]:format(Gear.Num(total or 0, 0)))
+    f.score:SetShown(s ~= nil)
+    f.memberAge:SetText(s and memberAge(s) or "")
+    f.memberAge:SetShown(s ~= nil)
+    f.tpl:SetEnabled(false)
+    f.tpl:SetAlpha(PL.OFF_ALPHA)
+    -- the second row: whose gear it is
+    showParts(f, RANGE_PARTS, false)
+    showParts(f, GOAL_PARTS, false)
+    f.title:SetText(ns.ClassColored(L["Ausrüstung von %s"]:format(planMember), s and s.class))
+    f.title:Show()
+    f:Place(2, { f.room, { f.title, gap = PL.GAP, fill = true } })
+    placeClassBar(f, true)
+    f.list.opts = nil
+    f.list:SetItems(rows)
+end
+
 ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dein Modell mit allen Plätzen, Vorschläge je Platz, deine Wahl per Klick."],
     order = 49, group = "gear",
     available = function() return Gear.Available() end,
@@ -1413,7 +1666,7 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
             ns.Refresh()
         end)
         W.Tooltip(f.tabGoals, L["Ziele"], function()
-            return planned() and L["Nur für deinen Charakter."] or L["Alle Plätze mit deinem Ziel, wie viele du hast und was noch fehlt. Klick auf einen Platz: seine Vorschläge."]
+            return ownOnly() and L["Nur für deinen Charakter."] or L["Alle Plätze mit deinem Ziel, wie viele du hast und was noch fehlt. Klick auf einen Platz: seine Vorschläge."]
         end)
         f.tabWish = W.Tab(f, L["Wunschliste"], function()
             state().planTab = "wish"
@@ -1422,7 +1675,7 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
         end)
         W.Tooltip(f.tabSuggest, L["Vorschläge"], L["Die besten Items für den gewählten Platz auf deiner Stufenauswahl."])
         W.Tooltip(f.tabWish, L["Wunschliste"], function()
-            return planned() and L["Nur für deinen Charakter."] or L["Die Items, die du dir gemerkt hast (der Stern einer Zeile)."]
+            return ownOnly() and L["Nur für deinen Charakter."] or L["Die Items, die du dir gemerkt hast (der Stern einer Zeile)."]
         end)
         f.warn = CreateFrame("Button", nil, f)
         f.warn:SetSize(PL.WARN_SIZE, PL.WARN_SIZE)
@@ -1561,7 +1814,13 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
         W.FitChip(f.showWish)
         buildScore(f)
         f.score:SetPoint("BOTTOMLEFT", f.panel, "BOTTOMLEFT", PL.PAD, PL.PAD)
-        W.Tooltip(f.tpl, L["Vorlagen"], L["Alle Plätze auf einmal füllen: das Beste für eine Stufe, Pre-Raid, ein Set der Simulation oder eine eingefügte BiS-Liste. Danach kannst du jeden Platz ändern. Zuletzt: Zurücksetzen."])
+        -- a member's view (F-277): "Stand: vor 3 Std." where the switch is
+        f.memberAge = W.Text(f.panel, T.FONT.text)
+        f.memberAge:SetJustifyH("CENTER")
+        f.memberAge:Hide()
+        W.Tooltip(f.tpl, L["Vorlagen"], function()
+            return planMember and L["Nur für deinen Charakter."] or L["Alle Plätze auf einmal füllen: das Beste für eine Stufe, Pre-Raid, ein Set der Simulation oder eine eingefügte BiS-Liste. Danach kannst du jeden Platz ändern. Zuletzt: Zurücksetzen."]
+        end)
         -- the list in the right half, down to the page's bottom
         f:Footer({ { "help", help = true } })
         f.help:SetText(L["Klick auf einen Platz: seine Vorschläge. Klick auf eine Zeile: deine Wahl für den Platz, nochmal: aufheben. Stern: Wunschliste. Das Quadrat neben einem Platz: die Verzauberung."])
@@ -1608,8 +1867,12 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
             f.room:SetWidth(lw)
             f.doll.SetDollWidth(lw - 2 * PL.PAD)
             local sw = f.showGoals:GetWidth() + T.TAB_GAP + f.showWorn:GetWidth() + T.TAB_GAP + f.showWish:GetWidth()
-            W.Row(f.panel, { f.showGoals, f.showWorn, f.showWish }, T.TAB_GAP, math.floor((lw - sw) / 2),
-                -(PL.DOLL_Y + PL.DOLL.MODEL_H + PL.DOLL.WEAPON_GAP + PL.DOLL.SLOT + PL.SWITCH_GAP))
+            local switchY = -(PL.DOLL_Y + PL.DOLL.MODEL_H + PL.DOLL.WEAPON_GAP + PL.DOLL.SLOT + PL.SWITCH_GAP)
+            W.Row(f.panel, { f.showGoals, f.showWorn, f.showWish }, T.TAB_GAP, math.floor((lw - sw) / 2), switchY)
+            f.memberAge:ClearAllPoints()
+            f.memberAge:SetPoint("TOPLEFT", f.panel, "TOPLEFT", PL.PAD, switchY)
+            f.memberAge:SetWidth(lw - 2 * PL.PAD)
+            f.memberAge:SetHeight(f.showGoals:GetHeight())
             f.score:SetWidth(lw - 2 * PL.PAD - f.tpl:GetWidth() - LAY.ITEM_GAP)
             f.list:ClearAllPoints()
             f.list:SetPoint("TOPLEFT", lw + PL.GAP, f.listTop or f.top)
@@ -1624,41 +1887,10 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
         W.FillTo(f.list, f, f.top, PL.MIN_ROWS, PL.ROW_H)
         return f
     end,
-    refresh = inPlan(function(f)
-        K.namesFresh()
-        local o = ns.BisOpts()
-        local res = ns.BisTargets()
-        local chosen = chosenSlot(res)
-        local lo, hi = range()
-        local plan = planned()
-        fillPanel(f.panel)
-        fillHead(f, o, res)
-        -- a plan's doll wears its targets only; no switch, no score, no enchantments (they are the own character's)
-        local m = plan and "plan" or dollMode()
-        f.doll.noMenu = plan
-        DK.fillDoll(f.doll, res, m, chosen)
-        DK.dress(f.doll, res, m)
-        for _, b in ipairs({ f.showGoals, f.showWorn, f.showWish, f.score }) do b:SetShown(not plan) end
-        f.showGoals:SetOn(m == "goals")
-        f.showWorn:SetOn(m == "worn")
-        f.showWish:SetOn(m == "wish")
-        if not plan then fillScore(f, res, o) end
-        local ench = not plan and enchAll() or {}
-        for key, b in pairs(f.doll.slots) do
-            if b.ench then fillEnch(b.ench, ench[key]) end
-        end
-        local rows, title = listRows(res, o, chosen, lo, hi)
-        if plan then
-            local sp = Gear.SpecInfo(o.class, o.spec)
-            title = ns.ClassColored(L["Plan für: %s · %s"]:format(className(planClass), sp and L[sp.name] or "?"), planClass)
-                .. (title and ("  " .. title) or "")
-        end
-        fillRange(f, lo, hi, title, res)
-        f.chosen = chosen
-        placeClassBar(f, shownTab() == "suggest" and not setCat and not query:find("%S"))
-        f.list.opts = o
-        f.list:SetItems(rows)
-    end),
+    refresh = function(f)
+        if planMember then return memberRefresh(f) end
+        return refreshOwn(f)
+    end,
     -- the side bar's marks: the set categories with their counts on the level range, Ruf in a block of its own
     jumps = function()
         local lo, hi = range()
@@ -1672,6 +1904,7 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
     jump = function(f, key)
         if not Cat.ValidCat(key) then return end
         setCat, openSet, query = key, nil, ""
+        planMember, memberStatus = nil, nil   -- the own sets (F-277)
         if f.search then f.search:SetText("") end
         ns.Refresh()
     end }
@@ -1680,8 +1913,8 @@ ns.RegisterPanel{ key = "planner", label = L["Ausrüstungsplaner"], sub = L["Dei
 -- with a text; slotKey: the chosen slot.
 function ns.ShowPlanner(view, arg, slotKey)
     local st = state()
-    -- opened from elsewhere (the gear page, a command, the goals): the own character (F-257)
-    planClass = nil
+    -- opened from elsewhere (the gear page, a command, the goals): the own character (F-257, F-277)
+    planClass, planMember, memberStatus = nil, nil, nil
     if view == "suggest" or view == "wish" or view == "goals" then
         st.planTab, setCat, openSet, query = view, nil, nil, ""
     elseif view == "sets" and Cat.ValidCat(arg) then
@@ -1693,12 +1926,30 @@ function ns.ShowPlanner(view, arg, slotKey)
     if ns.ShowPage then ns.ShowPage("planner") end
 end
 
+-- Opens the page with a guild member's gear (F-277, the members page's menu): asks for it (MemberGear.Ask; online: as
+-- the roster says) and shows at once what is there, else what happens ("Wird geladen ...").
+function ns.ShowMemberGear(name, online)
+    local MG = ns.MemberGear
+    name = ns.FullName(name)
+    if not (MG and name) then return end
+    planClass, planMember, memberStatus = nil, name, nil
+    setCat, openSet, query = nil, nil, ""
+    memberStatus = MG.Ask(name, online and true or false)
+    if ns.ShowPage then ns.ShowPage("planner") end
+end
+
 -- What changes the targets, the wishes or the own items: shown at once while the page is open (the
 -- own items with the next frame); item names that arrive fill the rows again (and the search's hits).
 local function onPage() return ns.CurrentPage and ns.CurrentPage() == "planner" end
 ns.Listen("BIS_CHANGED", function() if onPage() then ns.Refresh() end end)
 -- a plan's spec, weapon plan or picks (F-257): only this page shows them
 ns.Listen("BIS_PLAN_CHANGED", function() if onPage() then ns.Refresh() end end)
+-- the shown member's gear came, or why not (F-277)
+ns.Listen("MEMBER_GEAR", function(name, status)
+    if not (planMember and ns.SameName(name, planMember)) then return end
+    memberStatus = status
+    if onPage() then ns.Refresh() end
+end)
 ns.BisOnOwned(function() if onPage() then ns.RefreshSoon() end end)
 local namesDue = false
 ns.OnEvent("GET_ITEM_INFO_RECEIVED", function()

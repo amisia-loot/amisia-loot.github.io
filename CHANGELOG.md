@@ -5,6 +5,14 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(members): view a guild member's gear in the gear planner (F-277)
+
+  The menu of a row under Gilde > Mitglieder now offers "Ausrüstung ansehen": the gear planner opens with that
+  member's model, worn items with their enchants, level, spec and rating, read-only. A member with Amisia sends the
+  gear only when asked and only to the asker; an offline member shows the last state you saw, with its age, and a
+  group member without Amisia is read through the game's inspect. "Meine Ausrüstung mit der Gilde teilen" in the
+  settings (on) turns sharing off.
+
 ## [v2.130.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.130.0) (2026-12-06)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.129.1...v2.130.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
