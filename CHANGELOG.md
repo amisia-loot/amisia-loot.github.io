@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.131.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.131.1) (2026-12-06)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.0...v2.131.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(gear): the gear planner returns from a guild member's gear to your own character (F-277)
 
   After "Ausrüstung ansehen" the planner stayed on the member: the side bar, the tab "Ausrüstung" or another page
