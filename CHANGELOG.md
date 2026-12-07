@@ -5,7 +5,7 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
-- feat(transport): departure times measured on the ride even while walking on deck (F-278)
+- feat(map): departure times measured on the ride even while walking on deck (F-278)
 
     Riding a zeppelin or ship now times its route wherever you walk on deck: after about 30 seconds of the ride
     Amisia knows when it left and says "Departure times to X measured on the ride." once. It follows the route's
@@ -16,7 +16,7 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.2...v2.131.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
 
-- fix(transport): departure window fits long place names and explains its times (F-267)
+- fix(map): departure window fits long place names and explains its times (F-267)
 
     The window at a zeppelin tower or dock grows with its longest line instead of cutting it off, and German
     place names with an article read right ("Zeppelin zum Basislager von Grom'gol" instead of "nach Das
