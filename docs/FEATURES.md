@@ -145,11 +145,10 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Version: 2.127.0
 - Status: gebaut
 - Prüfung: Wenn du in Grom'gol auf den anliegenden Zeppelin nach Orgrimmar steigst und stehen bleibst, bis er zweimal in Grom'gol abgelegt hat, dann sagt der Chat "Abfahrtszeiten nach Orgrimmar eingemessen.", und das Fenster am Turm zählt bis zur nächsten Ankunft (± 5 s).
-- Prüfung: Wenn du am Turm stehst, während der Zeppelin anliegt, dann steht grün "legt ab 0:xx", und er legt bei 0:00 ab (± 5 s).
+- Prüfung: Wenn du am Turm in Orgrimmar stehst, dann steht im Fenster "Zeppelin zum Basislager von Grom'gol" ganz, ohne "…", die Maus darauf erklärt Weiß, Grün, "~" und "?"; liegt der Zeppelin an, steht grün "legt ab 0:xx", und er legt bei 0:00 ab (± 5 s).
 - Prüfung: Wenn du "Zeppeline und Schiffe auf der Karte" einschaltest und mit der Maus auf einen Turm gehst, dann nennt der Tooltip je Ziel eine Zeit oder "?" und zählt jede Sekunde nach.
 - Prüfung: Wenn ein anderes Gildenmitglied ohne eigene Messung am Turm steht, dann zeigt sein Fenster nach höchstens 20 s die Zeiten mit "Von <Name> gemessen", auch auf einem anderen Layer (braucht: Gilde).
 - Prüfung: Wenn du `/amisia abfahrten` eingibst, dann stehen die Routen deiner Fraktion mit nächster Abfahrt und Quelle im Chat.
-- Prüfung: Wenn du in Orgrimmar am Zeppelinturm stehst, dann steht im Fenster "Zeppelin zum Basislager von Grom'gol" ganz, ohne "…", und die Maus auf dem Fenster erklärt Weiß, Grün, "~" und "?".
 - Notiz: Spec `docs/specs/2026-12-05-abfahrtszeiten.md`, DECISIONS D-200. Keine Lage der Schiffe lesbar; Periode aus eigenen Messungen (Archiv `tools/transport_archive.json`), Phase je Realm.
 
 ### F-266 Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte
