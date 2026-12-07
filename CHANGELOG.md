@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.131.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.131.3) (2026-12-07)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.2...v2.131.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(transport): departure window fits long place names and explains its times (F-267)
 
     The window at a zeppelin tower or dock grows with its longest line instead of cutting it off, and German
