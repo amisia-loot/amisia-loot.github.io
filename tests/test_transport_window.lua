@@ -33,7 +33,18 @@ local f = _G.AmisiaTransportTimer
 assert(f and f:IsShown(), "within 60 yards")
 assert(f.title:GetText() == "Ratschet", f.title:GetText())
 assert(f.rows[1].left:GetText() == "Schiff nach Beutebucht" and f.rows[1].right:GetText() == "?", f.rows[1].right:GetText())
-assert(has(f.note:GetText(), "Noch nicht gemessen"))
+assert(has(f.note:GetText(), "Noch nicht gemessen") and has(f.note:GetText(), "Rechtsklick"), f.note:GetText())
+assert(f:GetWidth() == NS.Theme.TRANSPORT.W, "short lines: the window keeps its width")
+-- a long place name is not cut: the window grows up to MAX_W
+STUB.areas[35] = "Das Basislager von Grom'gol und noch viel mehr"
+TW.Redraw()
+local S = NS.Theme.TRANSPORT
+assert(f.rows[1].left:GetText() == "Schiff zum Basislager von Grom'gol und noch viel mehr", f.rows[1].left:GetText())
+assert(f:GetWidth() > S.W and f:GetWidth() <= S.MAX_W, tostring(f:GetWidth()))
+assert(f.rows[1].left:GetStringWidth() <= f.rows[1].left:GetWidth(), "the line fits")
+STUB.areas[35] = "Beutebucht"
+TW.Redraw()
+assert(f:GetWidth() == S.W, "back to its width")
 -- a phase: the time; within the dwell green "legt ab"
 local now = TT.Now()
 AmisiaDB.transports.realms[GetNormalizedRealmName()] = { RB = { ph = now - 2800, t = now - 2800, how = "r" } }
@@ -66,7 +77,7 @@ TW.Update(at(640, 400))
 local entries = TW.MenuEntries()
 local labels = {}
 for _, e in ipairs(entries) do labels[#labels + 1] = e[1] end
-assert(table.concat(labels, "|") == "Legt jetzt ab: nach Beutebucht|Liegt jetzt an: nach Beutebucht|Fenster ausblenden|Einstellungen",
+assert(table.concat(labels, "|") == "Legt jetzt ab: Schiff nach Beutebucht|Liegt jetzt an: Schiff nach Beutebucht|Fenster ausblenden|Einstellungen",
     table.concat(labels, "|"))
 entries[1][2]()
 local o = AmisiaDB.transports.obs[#AmisiaDB.transports.obs]
@@ -102,12 +113,12 @@ feed(0, 99, 620, 620)
 feed(99, 300, 620, 800)
 assert(TT.Ride() and TT.Ride().to == "B")
 TW.Update(at(800, 400))
-assert(f:IsShown() and f.title:GetText() == "Abfahrten", f.title:GetText())
-assert(f.rows[1].left:GetText():match("^Ankunft in Beutebucht %d+:%d%d$"), f.rows[1].left:GetText())
+assert(f:IsShown() and f.title:GetText() == "Beutebucht", f.title:GetText())
+assert(f.rows[1].left:GetText() == "Ankunft" and f.rows[1].right:GetText():match("^%d+:%d%d$"), f.rows[1].right:GetText())
 -- a calculated round (F-268): the arrival with "~", the grey line says "berechnet"
 NS.MAP.R.RB = { 3000, 1500, 300, 200, "c" }
 TW.Redraw()
-assert(f.rows[1].left:GetText():match("^Ankunft in Beutebucht ~%d+:%d%d$"), f.rows[1].left:GetText())
+assert(f.rows[1].right:GetText():match("^~%d+:%d%d$"), f.rows[1].right:GetText())
 assert(has(f.note:GetText(), "~ Runde berechnet"), f.note:GetText())
 TT._reset()
 TW.Update(at(640, 400))
@@ -121,4 +132,9 @@ NS.ResetPositions()
 assert(AmisiaDB.settings.map.transportPos == nil, "the saved place is forgotten")
 local p, _, rp, x, y = f:GetPoint(1)
 assert(p == "TOP" and rp == "TOP" and x == 0 and y == -220, tostring(p) .. " " .. tostring(y))
-print("transport window: 60/100 yards and 10 s, rows and colours, faction, flight, menu, switches, probe, on board, calculated")
+-- German names with an article: "zum"/"zur" instead of "nach"
+STUB.areas[117], STUB.areas[118] = "Das Basislager von Grom'gol", "Die Insel"
+assert(Map.DockLine({}, { area = 117 }) == "Zeppelin zum Basislager von Grom'gol")
+assert(Map.DockLine({ ship = true }, { area = 118 }) == "Schiff zur Insel")
+assert(Map.DockLine({ ship = true }, { area = 35 }) == "Schiff nach Beutebucht")
+print("transport window: width, grammar, 60/100 yards and 10 s, rows and colours, faction, flight, menu, switches, probe, on board, calculated")

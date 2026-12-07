@@ -149,6 +149,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du "Zeppeline und Schiffe auf der Karte" einschaltest und mit der Maus auf einen Turm gehst, dann nennt der Tooltip je Ziel eine Zeit oder "?" und zählt jede Sekunde nach.
 - Prüfung: Wenn ein anderes Gildenmitglied ohne eigene Messung am Turm steht, dann zeigt sein Fenster nach höchstens 20 s die Zeiten mit "Von <Name> gemessen", auch auf einem anderen Layer (braucht: Gilde).
 - Prüfung: Wenn du `/amisia abfahrten` eingibst, dann stehen die Routen deiner Fraktion mit nächster Abfahrt und Quelle im Chat.
+- Prüfung: Wenn du in Orgrimmar am Zeppelinturm stehst, dann steht im Fenster "Zeppelin zum Basislager von Grom'gol" ganz, ohne "…", und die Maus auf dem Fenster erklärt Weiß, Grün, "~" und "?".
 - Notiz: Spec `docs/specs/2026-12-05-abfahrtszeiten.md`, DECISIONS D-200. Keine Lage der Schiffe lesbar; Periode aus eigenen Messungen (Archiv `tools/transport_archive.json`), Phase je Realm.
 
 ### F-266 Zugang mit Schritten: Questgeber, Orte, Wegpunkt und Weltkarte

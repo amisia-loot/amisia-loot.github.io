@@ -1,7 +1,8 @@
 -- The window "Abfahrten" at a dock (F-267, D-200, AmisiaTransportTimer, tokens T.TRANSPORT): shows when the player
 -- stands at most 60 yards from a dock with a destination of his faction (outdoors, not in flight) and goes 10 s
--- after he is more than 100 yards away; on board of a route it shows the arrival ("Ankunft in Orgrimmar 1:12").
--- Per destination the line of the dock's tooltip (Map.DockTimes); under them where the times come from. Dragged
+-- after he is more than 100 yards away; on board of a route it shows the arrival (the destination as its head,
+-- "Ankunft 1:12"). Per destination the line of the dock's tooltip (Map.DockTimes), the window as wide as its
+-- longest line needs (T.TRANSPORT W to MAX_W); under them where the times come from, or how to measure one. Dragged
 -- where the player wants it (settings.map.transportPos); right-click: "Legt jetzt ab" and "Liegt jetzt an" per
 -- destination (a measurement by hand), "Fenster ausblenden" (map.transportWindow off), "Einstellungen".
 -- It follows the probe of TransportTimes.lua (TRANSPORT_TICK) and has no OnUpdate of its own.
@@ -44,6 +45,11 @@ local function place(f)
     end
 end
 
+-- How to measure, where nothing is measured yet: the window has the menu for it.
+local function howTo()
+    return L["Noch nicht gemessen: an Bord stehen bleiben, bis er ablegt, oder beim Ablegen hier Rechtsklick und 'Legt jetzt ab' wählen."]
+end
+
 -- The rows of the window: { { left, right, r, g, b, route, side } } and the grey line, for the dock or the ride.
 local function content()
     local ride = TT.Ride()
@@ -51,15 +57,17 @@ local function content()
         local st = TT.State(ride.route, ride.to)
         local p = TT.Params(ride.route)
         local w = ride.to == "A" and p.wA or p.wB
-        local time = "?"
-        if st.known and w then time = (st.calc and "~" or "") .. TT.Clock(st.kind == "arrive" and st.secs or 0) end
-        local name = TT.PlaceName(ride.route, ride.to)
-        local note = st.entry and TT.SourceText(st.entry) or L["Noch nicht gemessen: einmal mitfahren oder am Anleger 'Legt jetzt ab' wählen."]
+        local time, c = "?", { 0.6, 0.6, 0.6 }
+        if st.known and w then
+            time, c = (st.calc and "~" or "") .. TT.Clock(st.kind == "arrive" and st.secs or 0), { 1, 1, 1 }
+        end
+        local note = st.entry and TT.SourceText(st.entry) or howTo()
         if st.known and st.calc then note = L["%s; ~ Runde berechnet"]:format(note) end
-        return L["Abfahrten"], { { L["Ankunft in %s %s"]:format(name, time), "", 1, 1, 1 } }, note
+        return TT.PlaceName(ride.route, ride.to), { { L["Ankunft"], time, c[1], c[2], c[3] } }, note
     end
     if not at then return nil end
-    local rows, note = Map.DockTimes(at)
+    local rows, note, measured = Map.DockTimes(at)
+    if not measured then note = howTo() end
     return placeOf(at), rows, note
 end
 
@@ -69,6 +77,7 @@ local function redraw()
     if not title then return end
     local S = ns.Theme.TRANSPORT
     win.title:SetText(title)
+    local need = win.title:GetStringWidth() - S.TIME_W
     for i, r in ipairs(rows) do
         local row = win.rows[i]
         if not row then
@@ -83,16 +92,25 @@ local function redraw()
             win.rows[i] = row
         end
         row.left:SetText(r[1])
+        need = math.max(need, row.left:GetStringWidth())
         row.right:SetText(r[2])
         row.right:SetTextColor(r[3], r[4], r[5])
         row.route, row.side = r.route, r.side
         row:Show()
     end
     for i = #rows + 1, #win.rows do win.rows[i]:Hide() end
+    -- as wide as the longest line needs: a long place name is not cut
+    local width = math.max(S.W, math.min(S.MAX_W, math.ceil(need) + S.TIME_W + 2 * S.PAD))
+    win:SetWidth(width)
+    win.title:SetWidth(width - 2 * S.PAD)
+    for i = 1, #rows do win.rows[i].left:SetWidth(width - 2 * S.PAD - S.TIME_W) end
     local list = { win.title }
     for i = 1, #rows do list[#list + 1] = { win.rows[i], gap = i == 1 and S.GAP or 0 } end
     list[#list + 1] = { win.note, gap = S.NOTE_GAP }
+    win.note:SetWidth(width - 2 * S.PAD)
     win.note:SetText(note or "")
+    win.note:SetHeight(0)
+    win.note:SetHeight(math.max(S.NOTE_H, math.ceil(win.note:GetStringHeight() or 0)))
     local bottom = ns.W.Column(win, list, 0, S.PAD, -S.TOP, { right = S.PAD })
     win:SetHeight(math.floor(-bottom + S.PAD + 0.5))
     drawnAt = GetTime()
@@ -111,12 +129,12 @@ function TW.MenuEntries()
     for _, d in ipairs(at and at.to or {}) do
         if d.route and not seen[d.route] then
             seen[d.route] = true
-            local name = Map.DestName(d)
-            entries[#entries + 1] = { L["Legt jetzt ab: nach %s"]:format(name), function()
+            local line = Map.DockLine(at, d)
+            entries[#entries + 1] = { L["Legt jetzt ab: %s"]:format(line), function()
                 TT.Manual(d.route, d.side, "d")
                 redraw()
             end }
-            entries[#entries + 1] = { L["Liegt jetzt an: nach %s"]:format(name), function()
+            entries[#entries + 1] = { L["Liegt jetzt an: %s"]:format(line), function()
                 TT.Manual(d.route, d.side, "a")
                 redraw()
             end }
@@ -169,8 +187,12 @@ local function make()
     end)
     f:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        -- what the times mean, and what the clicks do
         GameTooltip:AddLine(L["Abfahrten"], 1, 0.82, 0)
-        GameTooltip:AddLine(L["Ziehen: verschieben. Rechtsklick: mehr."], 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L["Weiß: Zeit bis zur Ankunft hier."], 1, 1, 1)
+        GameTooltip:AddLine(L["Grün \"legt ab\": liegt an, Zeit bis zur Abfahrt."], 0.3, 0.9, 0.3)
+        GameTooltip:AddLine(L["~ geschätzt (Runde berechnet oder vor dem Wochenreset gemessen), ? noch nicht gemessen."], 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(L["Ziehen: verschieben. Rechtsklick: Abfahrt von Hand melden, ausblenden."], 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)

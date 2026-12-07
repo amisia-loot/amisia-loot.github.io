@@ -5,6 +5,14 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(transport): departure window fits long place names and explains its times (F-267)
+
+    The window at a zeppelin tower or dock grows with its longest line instead of cutting it off, and German
+    place names with an article read right ("Zeppelin zum Basislager von Grom'gol" instead of "nach Das
+    Basislager…"). Without a measurement it now says what to do: stand still on board until it leaves, or
+    right-click the window as it leaves. Hovering it explains the colours, "~" and "?"; on board the head names
+    the destination and the row shows the arrival time.
+
 ## [v2.131.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.131.2) (2026-12-07)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.1...v2.131.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

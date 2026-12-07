@@ -318,12 +318,26 @@ end
 -- The client's name of a dock's destination (English from the data where the client tells none).
 Map.DestName = destName
 
+-- German place names with an article ("Das Basislager von Grom'gol") take "zum" (1) or "zur" (2) instead of "nach".
+local ARTICLE = { Das = 1, Der = 1, Die = 2 }
+
+-- One destination of a dock as a line: "Schiff nach Beutebucht", "Zeppelin zum Basislager von Grom'gol".
+function Map.DockLine(dock, d)
+    local name = destName(d)
+    local art, rest = name:match("^(%a+) (.+)$")
+    local case = art and ARTICLE[art]
+    if case == 1 then
+        return (dock.ship and L["Schiff zum %s"] or L["Zeppelin zum %s"]):format(rest)
+    elseif case == 2 then
+        return (dock.ship and L["Schiff zur %s"] or L["Zeppelin zur %s"]):format(rest)
+    end
+    return (dock.ship and L["Schiff nach %s"] or L["Zeppelin nach %s"]):format(name)
+end
+
 -- The destinations of a dock as lines: "Schiff nach Beutebucht".
 function Map.DockLines(dock)
     local out = {}
-    for _, d in ipairs(dock.to) do
-        out[#out + 1] = (dock.ship and L["Schiff nach %s"] or L["Zeppelin nach %s"]):format(destName(d))
-    end
+    for _, d in ipairs(dock.to) do out[#out + 1] = Map.DockLine(dock, d) end
     return out
 end
 

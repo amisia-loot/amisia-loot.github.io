@@ -300,9 +300,9 @@ local function unknownOf(dock)
     return out
 end
 
--- A dock's destinations with their times: { { "Zeppelin nach Orgrimmar", "0:45", r, g, b }, ... } and the grey
--- line under them (where the newest phase comes from, or how to measure one). Routes without a phase are asked
--- for in the guild (ZQ, at most every 5 minutes).
+-- A dock's destinations with their times: { { "Zeppelin nach Orgrimmar", "0:45", r, g, b }, ... }, the grey
+-- line under them (where the newest phase comes from, or how to measure one) and whether any time is measured.
+-- Routes without a phase are asked for in the guild (ZQ, at most every 5 minutes).
 function Map.DockTimes(dock, now)
     now = now or TT.Now()
     local names = Map.DockLines(dock)
@@ -317,9 +317,9 @@ function Map.DockTimes(dock, now)
     local unknown = unknownOf(dock)
     if #unknown > 0 then TT.Ask(unknown) end
     local note = newest and TT.SourceText(newest, now)
-        or L["Noch nicht gemessen: einmal mitfahren oder am Anleger 'Legt jetzt ab' wählen."]
+        or L["Noch nicht gemessen: einmal mitfahren und an Bord stehen bleiben, oder im Fenster am Anleger per Rechtsklick 'Legt jetzt ab' wählen."]
     if calc then note = L["%s; ~ Runde berechnet"]:format(note) end
-    return rows, note
+    return rows, note, newest ~= nil
 end
 
 ---------------------------------------------------------------------------

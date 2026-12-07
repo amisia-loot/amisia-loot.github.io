@@ -596,10 +596,11 @@ T.QUESTITEMS = { W = 460, PAD = 12, TOP = 30, HEAD_H = 24, LIST_GAP = 6, ROWS = 
 T.TARGETWIN = { W = 250, H = 84, COMPACT_W = 190, SHADE = 0.78, RING = 64, ARROW = 36, PAD = 10, GAP = 10,
     TOP = 8, LINE_GAP = 2, ETA_GAP = 6, BTN = 16, BTN_GAP = 2 }
 -- The window "Abfahrten" at a dock (F-267, Gear/TransportWindow.lua, AmisiaTransportTimer), the target window's
--- kind: W wide on a dark ground (SHADE) with a gold edge; the place's name TOP under the top, PAD from the
--- edges; under it GAP lower one row per destination ROW_H high (the name left, the time right, TIME_W wide);
--- under the rows NOTE_GAP lower the grey line where the times come from, NOTE_H high (two lines at most).
-T.TRANSPORT = { W = 250, SHADE = 0.78, PAD = 10, TOP = 8, HEAD_H = 14, GAP = 4, ROW_H = 16, TIME_W = 86,
+-- kind: W wide (up to MAX_W, as its longest line needs) on a dark ground (SHADE) with a gold edge; the place's
+-- name TOP under the top, PAD from the edges; under it GAP lower one row per destination ROW_H high (the name
+-- left, the time right, TIME_W wide); under the rows NOTE_GAP lower the grey line where the times come from or
+-- how to measure one, at least NOTE_H high (as high as its lines need).
+T.TRANSPORT = { W = 250, MAX_W = 400, SHADE = 0.78, PAD = 10, TOP = 8, HEAD_H = 14, GAP = 4, ROW_H = 16, TIME_W = 86,
     NOTE_GAP = 4, NOTE_H = 24 }
 
 -- The light over the map pin (F-206, Gear/MapBeacon.lua, AmisiaBeacon): at the size of reference a column BEAM_H
