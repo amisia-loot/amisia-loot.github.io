@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.131.3",
+version="2.132.0",
 versions={
+{"2.132.0",{
+{"F-278","Abfahrtszeiten beim Mitfahren messen, auch wenn man an Deck herumläuft","Departure times measured on the ride even while walking on deck","dungeons"},
+}},
 {"2.131.0",{
 {"F-277","Ausrüstung eines Gildenmitglieds im Ausrüstungsplaner ansehen","View a guild member's gear in the gear planner","all"},
 }},
@@ -26,9 +29,6 @@ versions={
 {"2.129.0",{
 {"F-270","Dungeonkarten ohne Besuch: Kacheln des Spiels, Bosse und Eingang","Dungeon maps without a visit, with the bosses and the entrance","dungeons"},
 {"F-269","Ganze Beute der Bosse, echte Namen und Porträts","A boss's whole loot for every class, real names and portraits for every mob","dungeons"},
-}},
-{"2.128.0",{
-{"F-268","Offene Datenquellen: Dropchancen, Händlerpreise, Orte und Fahrpläne der Community","Vendor prices, currencies and standings from open community data","forever"},
 }},
 },
 }

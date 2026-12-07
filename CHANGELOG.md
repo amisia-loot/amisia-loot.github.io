@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.132.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.132.0) (2026-12-07)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.3...v2.132.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(map): departure times measured on the ride even while walking on deck (F-278)
 
     Riding a zeppelin or ship now times its route wherever you walk on deck: after about 30 seconds of the ride
