@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(data): add the save file of 2026-12-06 23:15
+
+    The latest save data is built in: 2 new items, 73 new item sources and 120 corrected ones, the guild's
+    newest boss kills for the drop chances, 29 more observed quests, 20 quest items and the dungeon coin also
+    seen in Lower Blackrock Spire.
+
 ## [v2.131.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.131.1) (2026-12-06)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.0...v2.131.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
