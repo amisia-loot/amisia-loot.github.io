@@ -141,6 +141,14 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du am Turm einer Route, die niemand eingemessen hat, eine Abfahrt siehst (oder ein Gildenmitglied eine teilt), dann zeigt "Abfahrten" danach eine Zeit mit "~" und in der grauen Zeile "Runde berechnet" statt "?".
 - Notiz: Spec `docs/specs/2026-12-05-offene-datenquellen.md`, DECISIONS D-201. Quellen ForeverDB, Forever Drop Tables, EG Link output, Shortest Path Forever ("Ja, alle vier", 2026-12-05). Phase 1 (Laden mit `build.py sources`, Cache, Lizenzen) gebaut, ohne sichtbare Änderung im Spiel; Phase 2 in drei Teilen (Dropchancen; Händler, Kosten, Ruf, Zugang; Fahrpläne und Kartenorte).
 
+### F-278 Abfahrtszeiten beim Mitfahren messen, auch wenn man an Deck herumläuft
+- Version: 2.132.0
+- Status: gebaut
+- Prüfung: Wenn du an einem Turm ohne Zeit ("?") auf den Zeppelin steigst und an Deck herumläufst, dann sagt der Chat etwa 30 s nach dem Ablegen "Abfahrtszeiten nach X beim Mitfahren gemessen.", und das Fenster zeigt "Ankunft" mit einer Zeit.
+- Prüfung: Wenn du danach am Ziel aussteigst und am Turm wartest, dann stimmen die Zeiten im Fenster auf etwa 5 s.
+- Prüfung: Wenn du nur am Anleger stehst oder mit dem Reittier am Ufer entlangreitest, dann bleibt "?" stehen.
+- Notiz: DECISIONS D-208. Der Weg jeder Route kommt aus Shortest Path Forever (`RT` in `Data/MapData.lua`, berechnet, GPL); gemessen wird nur, wo der Spieler über Grund schneller als ein Reittier ist und am Weg liegt.
+
 ### F-267 Abfahrtszeiten der Zeppeline und Schiffe
 - Version: 2.127.0
 - Status: gebaut

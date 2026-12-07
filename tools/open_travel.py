@@ -13,6 +13,9 @@ sighting in game too, so only the round ships and one departure seen (or a guild
 ForeverDB's TravelCommunity.lua (tcLinks, seconds one ship takes to come round) is itself made from Shortest Path
 Forever (its header says so): no second piece of evidence, only a check that logs a period off by more than 2 s.
 
+The path of each route (its frames: where the ship is when) ships as well (RT of MapData.lua, F-278): with it the
+addon tells the phase from a ride, wherever the player walks on deck.
+
 Which taxi path is which route of Amisia stands in the hand list (routes[].spf); the dock at either end is matched by
 its world place (the client table UiMapAssignment turns it into a zone point, build_map.Client.on_zones): the stop
 nearest to the hand list's dock a is side A.
@@ -94,6 +97,35 @@ def round_of(route, stop_a, stop_b):
     return out
 
 
+FRAMES_MAX = 300        # points of one route's path; more: the format changed
+
+
+def track_of(route, stop_a):
+    """[period, departure at A, then per point of the path: arrive, depart, continent, x, y, jump] of a Shortest Path
+    Forever route (tenths of a second into its round, whole world yards: x north, y west; jump 1 where the next point
+    is reached through a loading screen), stop_a the index of side A's stop; None when the path is not plausible."""
+    try:
+        per = float(route['period'])
+        a0 = float(route['stops'][stop_a]['depart'])
+        frames = list(route['frames'])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    if per <= 0 or not 2 <= len(frames) <= FRAMES_MAX or not 0 <= a0 <= per:
+        return None
+    out = [_ms_tenths(per), _ms_tenths(a0)]
+    last = 0
+    for f in frames:
+        try:
+            arr, dep, cont, x, y = float(f[0]), float(f[1]), int(f[2]), float(f[3]), float(f[4])
+        except (IndexError, TypeError, ValueError):
+            return None
+        if not last <= arr <= dep <= per or cont < 0:
+            return None
+        last = dep
+        out += [_ms_tenths(arr), _ms_tenths(dep), cont, int(round(x)), int(round(y)), 1 if len(f) > 5 and f[5] else 0]
+    return out
+
+
 def _dock_point(client, dock, ui_map):
     """The zone point (x, y in hundredths) of a Shortest Path Forever dock on the zone ui_map, or None."""
     try:
@@ -113,9 +145,10 @@ def _hand_dock(docks, src):
     return None
 
 
-def match(routes, docks, spf, client):
+def match(routes, docks, spf, client, tracks=None):
     """{route key: [period, depB, dwellA, dwellB]} of the hand list's routes with an spf taxi path whose two stops lie
-    at the route's docks (the nearer one to dock a is side A); a route that does not match is logged and left out."""
+    at the route's docks (the nearer one to dock a is side A); a route that does not match is logged and left out.
+    tracks (a dict): gets each matched route's path (track_of)."""
     out = {}
     if not spf:
         return out
@@ -158,6 +191,12 @@ def match(routes, docks, spf, client):
             log(f'  {key}: Shortest Path Forever route {path} has no plausible round; left out')
             continue
         out[key] = vals
+        if tracks is not None:
+            track = track_of(route, ia)
+            if track:
+                tracks[key] = track
+            else:
+                log(f'  {key}: Shortest Path Forever route {path} has no plausible path; the ride alone does not time it')
     return out
 
 
@@ -179,10 +218,11 @@ def check_foreverdb(calc, cache=open_sources.CACHE):
     return off
 
 
-def calculated(routes, docks, client, cache=open_sources.CACHE):
-    """The calculated rounds of the hand list's routes ({key: [period, depB, dwellA, dwellB]}, tenths), with the log."""
+def calculated(routes, docks, client, cache=open_sources.CACHE, tracks=None):
+    """The calculated rounds of the hand list's routes ({key: [period, depB, dwellA, dwellB]}, tenths), with the log;
+    tracks (a dict) gets their paths (F-278)."""
     spf = read_spf(cache)
-    calc = match(routes, docks, spf, client)
+    calc = match(routes, docks, spf, client, tracks)
     if spf:
         check_foreverdb(calc, cache)
         log(f'Shortest Path Forever {(spf["revision"] or "")[:10]}: calculated rounds for '

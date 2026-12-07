@@ -1177,7 +1177,7 @@ ns.RegisterSettings{ key = "map", label = L["Karte und Wegpunkt"], order = 48, g
       tip = L["Die Weltkarte zeigt, wo Zeppeline und Schiffe ablegen und wohin sie fahren."] },
     -- the departure times (F-267, D-200, Gear/TransportTimes.lua, Gear/TransportWindow.lua)
     { key = "map.transportTimes", type = "toggle", label = L["Abfahrtszeiten messen und zeigen"], default = true,
-      tip = L["Amisia misst, wann Zeppeline und Schiffe ablegen, wenn du mitfährst und stillstehst, und zeigt die Zeiten im Fenster am Anleger und im Tooltip ihrer Pins auf der Karte."] },
+      tip = L["Amisia misst, wann Zeppeline und Schiffe ablegen, wenn du mitfährst, und zeigt die Zeiten im Fenster am Anleger und im Tooltip ihrer Pins auf der Karte."] },
     { key = "map.transportWindow", type = "toggle", label = L["Fenster an Anlegern"], default = true,
       tip = L["Ein kleines Fenster am Zeppelinturm oder Anleger zeigt je Ziel, wann das Schiff ankommt oder ablegt. Rechtsklick: Abfahrt von Hand melden oder ausblenden."] },
     { key = "map.transportShare", type = "toggle", label = L["Abfahrtszeiten in der Gilde teilen"], default = true,

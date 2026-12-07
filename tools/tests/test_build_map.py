@@ -433,6 +433,17 @@ def test_docks_carry_their_route_and_side(tmp_path):
     ns = lua_data.load(again, 'MapData.lua')
     assert len(build_map.seq(build_map.py(ns.MAP.T))) == 1 and ns.MAP.R.RB[1] == 2900 and ns.MAP.P['I:43']
     assert not build_map.patch_transports(str(out), T2, {'RB': [2900, None, None, None]}), 'unchanged'
+    # the paths (RT, F-278): written after R, patched again, and the header names Shortest Path Forever
+    RT = {'RB': [3508, 1269, 0, 0, 1, -1969, -4933, 0, 669, 1269, 1, -1006, -3842, 0]}
+    assert build_map.patch_transports(str(out), T2, {'RB': [2900, None, None, None]}, RT)
+    ns = lua_data.load(out.read_text(encoding='utf-8'), 'MapData.lua')
+    assert list(build_map.seq(build_map.py(ns.MAP.RT.RB))) == RT['RB']
+    assert 'Shortest Path Forever' in out.read_text(encoding='utf-8').split('local _, ns')[0]
+    RT['RB'][1] = 1270
+    assert build_map.patch_transports(str(out), T2, {'RB': [2900, None, None, None]}, RT)
+    ns = lua_data.load(out.read_text(encoding='utf-8'), 'MapData.lua')
+    assert ns.MAP.RT.RB[2] == 1270 and ns.MAP.R.RB[1] == 2900, 'RT replaced, not doubled'
+    assert out.read_text(encoding='utf-8').count('RT={') == 1
 
 
 def test_measurements_join_the_archive_and_give_the_round(tmp_path):

@@ -100,3 +100,35 @@ def test_the_hand_list_maps_every_route_to_a_path():
     assert {r['key']: r.get('spf') for r in routes} == {'OU': 302, 'OG': 285, 'UG': 301, 'RB': 241, 'MT': 292,
                                                          'MA': 295, 'AR': 293}
     assert set(open_travel.TC_LINKS) == {r['key'] for r in routes}
+
+
+def test_the_path_of_a_route():
+    """F-278: the frames of a route as RT (tenths into its round, whole yards, the jump flag), side A's departure
+    second; frames that are not plausible give none."""
+    r = {'period': 303463, 'stops': [{'dock': 3, 'arrive': 38573, 'depart': 98603},
+                                     {'dock': 4, 'arrive': 203559, 'depart': 263589}],
+         'frames': [[0, 0, 0, -12465.8, 931.3], [38573, 98603, 0, -12464.0, 231.6],
+                    [147466, 147466, 0, -12612.8, 904.5, 1], [147466, 147466, 1, 1132.9, -5400.9],
+                    [203559, 263589, 1, 1360.9, -4631.3]]}
+    t = open_travel.track_of(r, 1)
+    assert t[:2] == [3035, 2636], t[:2]
+    assert t[2:8] == [0, 0, 0, -12466, 931, 0] and t[14:20] == [1475, 1475, 0, -12613, 904, 1], t
+    assert len(t) == 2 + 6 * 5
+    assert open_travel.track_of(r, 0)[1] == 986
+    bad = dict(r, frames=[[0, 0, 0, 1, 1], [5, 3, 0, 2, 2]])          # depart before arrive
+    assert open_travel.track_of(bad, 0) is None
+    assert open_travel.track_of(dict(r, frames=[[0, 0, 0, 1, 1]]), 0) is None
+    assert open_travel.track_of(dict(r, frames=[[0, 0, 0, 'x', 1], [1, 1, 0, 2, 2]]), 0) is None
+    assert open_travel.track_of({'period': 1}, 0) is None
+
+
+def test_match_hands_on_the_paths(capsys):
+    spf = open_travel.read_spf(CACHE)
+    tracks = {}
+    calc = open_travel.match([route('RB', 'ratchet', 'booty', 241)], DOCKS, spf, Zones(), tracks)
+    assert calc == {'RB': [3508, 1669, 600, 600]}
+    assert tracks == {}, 'the fixture has one frame only: no path'
+    assert 'no plausible path' in capsys.readouterr().err
+    spf['routes'][241]['frames'] = [[0, 0, 1, -1969.4, -4933.0], [66861, 126887, 1, -1005.6, -3841.6]]
+    calc = open_travel.match([route('RB', 'ratchet', 'booty', 241)], DOCKS, spf, Zones(), tracks)
+    assert tracks['RB'][:2] == [3508, 1269] and len(tracks['RB']) == 14

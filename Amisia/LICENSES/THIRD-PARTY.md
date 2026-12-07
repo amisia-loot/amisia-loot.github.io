@@ -154,4 +154,5 @@ Data from ForeverDB.net (https://foreverdb.net)
 - Used as: the period and the stops of a route only where Amisia's own measurements (F-267) have none. Its code is
   not used.
 - Used in: `Amisia_Dungeons/Data/MapData.lua` (`R`, the round of each route marked `"c"`: period, the departure at B
-  after the one at A, both dwell times, calculated; F-268, built by `tools/open_travel.py` and `tools/build_map.py`).
+  after the one at A, both dwell times, calculated; F-268, built by `tools/open_travel.py` and `tools/build_map.py`;
+  `RT`, the path of each route from its `frames`, to tell the departure from a ride, F-278).

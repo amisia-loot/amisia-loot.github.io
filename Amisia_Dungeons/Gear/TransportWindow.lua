@@ -47,7 +47,7 @@ end
 
 -- How to measure, where nothing is measured yet: the window has the menu for it.
 local function howTo()
-    return L["Noch nicht gemessen: an Bord stehen bleiben, bis er ablegt, oder beim Ablegen hier Rechtsklick und 'Legt jetzt ab' wählen."]
+    return L["Noch nicht gemessen: einmal mitfahren, oder beim Ablegen hier Rechtsklick und 'Legt jetzt ab' wählen."]
 end
 
 -- The rows of the window: { { left, right, r, g, b, route, side } } and the grey line, for the dock or the ride.

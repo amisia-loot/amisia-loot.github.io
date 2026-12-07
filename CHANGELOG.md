@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(transport): departure times measured on the ride even while walking on deck (F-278)
+
+    Riding a zeppelin or ship now times its route wherever you walk on deck: after about 30 seconds of the ride
+    Amisia knows when it left and says "Departure times to X measured on the ride." once. It follows the route's
+    calculated path; standing at the dock or riding a mount along the shore measures nothing. On board the window
+    shows the arrival time.
+
 ## [v2.131.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.131.3) (2026-12-07)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.2...v2.131.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

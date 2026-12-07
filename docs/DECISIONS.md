@@ -6236,6 +6236,30 @@ dessen Daten wegen eines Wowhead-Anteils ohne Herkunftsmarke nicht übernommen w
 **Durchgesetzt durch:** `tests/test_roll_reload.lua`, `tests/test_roll_window_full.lua`, `tests/test_roll_copies.lua`,
 `tests/test_feedback.lua` (Abschnitt 13), `tests/test_loot_rules_random.lua`, `tests/test_loot_rules_random_share.lua`.
 
+## D-208 Abfahrt beim Mitfahren aus dem Weg der Route, auch im Laufen
+
+**Datum:** 2026-12-07
+**Entscheidung:** (F-278, Nutzer 2026-12-07 nach dem Vergleich mit anderen Addons: "1: measure while walking")
+- **Warum:** Die Messung von F-267 (D-200) zählt nur, solange der Spieler an Bord stillsteht. Wer an Deck herumläuft,
+  bekommt keine Zeit, das Fenster zeigt weiter "?".
+- **Der Weg:** Shortest Path Forever (D-201) liefert je Route die Punkte ihres Wegs mit der Zeit in der Runde.
+  `build_map.py` schreibt sie als `RT` nach `Data/MapData.lua` (Zehntelsekunden, ganze Yards der Welt), für alle
+  sieben Routen, mit Quellenangabe im Kopf und in `LICENSES/THIRD-PARTY.md`. Berechnet, nicht in Forever gemessen.
+- **Die Messung:** Jede Probe ab einer Sekunde Abstand zählt, wenn der Spieler über Grund mindestens 16 Yards in
+  der Sekunde schnell ist (schneller als jedes Reittier, also getragen), nicht im Flug, nicht tot, und höchstens
+  40 Yards vom Weg liegt. Daraus folgt, wann das Schiff in A abgelegt hat.
+  - Mindestens 8 Proben einer Route, die sich auf 5 s einig sind und 30 s überspannen, und 1,25-mal so viele wie
+    bei der nächstbesten Route, sind eine Fahrt.
+  - Wer nur am Anleger steht oder am Ufer reitet, bekommt keine Zeit: zu langsam, oder die Zeiten wandern.
+- **Vorrang:** Eine eigene Messung (an Bord stillstehend oder von Hand), die jünger als 10 Minuten ist, bleibt. Die
+  Messung aus dem Weg schreibt eine Route höchstens alle 10 Minuten. Eine gehörte Zeit eines Mitglieds weicht.
+- **Gespeichert und geteilt** wie eine Messung an Bord (`how = "r"`, `ZA` an die Gilde). Sie geht nicht nach `obs`:
+  das Archiv behält nur gemessene Abfahrten und Ankünfte, damit eine berechnete Runde die Periode nicht verfälscht.
+- **Achsen:** Liegt der Halt in A nicht am Anleger der Daten (100 Yards), wird der Weg mit vertauschten x und y
+  geprüft; passt keines, wird er nicht benutzt.
+- **Chat:** einmal "Abfahrtszeiten nach X beim Mitfahren gemessen.", nur wenn es vorher keine eigene Zeit gab.
+**Durchgesetzt durch:** `tests/test_transport_fit.lua`, `tools/tests/test_open_travel.py`, `tools/tests/test_build_map.py`.
+
 ## D-207 Ausrüstung eines Gildenmitglieds: nur auf Anfrage, nur in der Gilde, abschaltbar
 
 **Datum:** 2026-12-06

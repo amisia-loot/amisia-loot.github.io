@@ -4,7 +4,9 @@
 -- departure. The round comes from the shipped data (MapData.lua R, from tools/transport_archive.json) or
 -- from the player's own full round on board, else from a member's period (ZA), else from the calculated round
 -- R marks "c" (Shortest Path Forever, F-268, D-201: shown with "~" and "berechnet"); the phase from the player's own ride (the player stands still,
--- yet his place wanders: he stands on a moving transport), from "Legt jetzt ab" by hand at the dock, or
+-- yet his place wanders: he stands on a moving transport), from the path of the route (MapData.lua RT, F-278: the
+-- player's place over the ground follows the calculated path at a ship's speed, wherever he walks on deck), from
+-- "Legt jetzt ab" by hand at the dock, or
 -- from a member of the guild (ZA, on request ZQ; only own measurements are sent, nothing heard is passed
 -- on). Times in tenths of a second of the server's clock.
 --
@@ -317,7 +319,7 @@ function Map.DockTimes(dock, now)
     local unknown = unknownOf(dock)
     if #unknown > 0 then TT.Ask(unknown) end
     local note = newest and TT.SourceText(newest, now)
-        or L["Noch nicht gemessen: einmal mitfahren und an Bord stehen bleiben, oder im Fenster am Anleger per Rechtsklick 'Legt jetzt ab' wählen."]
+        or L["Noch nicht gemessen: einmal mitfahren, oder im Fenster am Anleger per Rechtsklick 'Legt jetzt ab' wählen."]
     if calc then note = L["%s; ~ Runde berechnet"]:format(note) end
     return rows, note, newest ~= nil
 end
@@ -548,19 +550,221 @@ end
 
 -- The ride now: { route, from side of its last departure, to side } or nil (not on board of a known route).
 function TT.Ride()
-    if not ride or not ride.route then return nil end
-    local lastDep
-    for k = #ride.events, 1, -1 do
-        if ride.events[k].ev == "d" then lastDep = ride.events[k] break end
+    if ride and ride.route then
+        local lastDep
+        for k = #ride.events, 1, -1 do
+            if ride.events[k].ev == "d" then lastDep = ride.events[k] break end
+        end
+        if lastDep and not ride.docked then return { route = ride.route, from = lastDep.side, to = other(lastDep.side) } end
     end
-    if not lastDep or ride.docked then return nil end
-    return { route = ride.route, from = lastDep.side, to = other(lastDep.side) }
+    return TT.FitRide()
 end
 
--- Test hooks: the ride and the probe start again.
+-- Test hooks: the ride, the probe and the path's samples start again.
 function TT._reset()
     ride, probe = nil, { moving = false }
     routesOf, spotsOf = nil, nil
+    TT.FitReset(true)
+end
+
+---------------------------------------------------------------------------
+-- The phase from the route's path (F-278): wherever the player walks on deck
+---------------------------------------------------------------------------
+
+local FIT_NEAR = 40                  -- yards from the path a sample may lie
+local FIT_SPEED = 16                 -- yards a second over the ground at least: faster than any mount, so carried
+local FIT_EVERY = 10                 -- tenths between two samples used
+local FIT_GAP = 50                   -- tenths: two samples farther apart do not tell a speed
+local FIT_KEEP = 900                 -- tenths a sample is kept
+local FIT_TOL = 50                   -- tenths the phases of one ride may differ
+local FIT_MIN, FIT_SPAN = 8, 300     -- samples and tenths (from the first to the last) a ride needs
+local FIT_LEAD = 1.25                -- the best route needs this many times the samples of the next one
+local FIT_QUIET = 6000               -- tenths: an own phase this young stays, and the path writes a route once
+local FIT_RIDE = 200                 -- tenths after the last sample on the path the ride is still shown
+local DOCK_FIT = 100                 -- yards the path's stop at A may lie from the dock of the data
+
+local fit = { cands = {}, wrote = {} }  -- last sample, cands[route] = { { t, ph } }, ride = { route, ph, at }
+local tracks, tracksOf = {}, nil
+
+-- The path of a route from RT: { per, a0, legs = { { cont, x1, y1, x2, y2, t1, t2 } }, box = { [cont] = { x0,
+-- x1, y0, y1 } } } (tenths into its own round, world yards), or nil. Its stop at A has to lie at the dock of the
+-- data, read in the client's axes (x and y the other way round when only that fits); else it is not used.
+local function buildTrack(RT, r)
+    local per, a0 = RT[1], RT[2]
+    if type(per) ~= "number" or per <= 0 or type(a0) ~= "number" then return nil end
+    local frames = {}
+    for i = 3, #RT - 5, 6 do
+        for k = i, i + 4 do
+            if type(RT[k]) ~= "number" then return nil end
+        end
+        frames[#frames + 1] = { arr = RT[i], dep = RT[i + 1], cont = RT[i + 2], x = RT[i + 3], y = RT[i + 4],
+            jump = RT[i + 5] == 1 }
+    end
+    if #frames < 2 then return nil end
+    local stop
+    for _, f in ipairs(frames) do
+        if f.dep > f.arr and math.abs(f.dep - a0) <= 1 then stop = f break end
+    end
+    local cont, wx, wy = Map.WorldOf(r.A.dock.point.map, r.A.dock.point.x, r.A.dock.point.y)
+    if not stop or not cont or cont ~= stop.cont then return nil end
+    local swap
+    if math.sqrt((stop.x - wx) ^ 2 + (stop.y - wy) ^ 2) <= DOCK_FIT then
+        swap = false
+    elseif math.sqrt((stop.y - wx) ^ 2 + (stop.x - wy) ^ 2) <= DOCK_FIT then
+        swap = true
+    else
+        return nil
+    end
+    local tr = { per = per, a0 = a0, legs = {}, box = {} }
+    for i, f in ipairs(frames) do
+        local g = frames[i % #frames + 1]
+        local t2 = g.arr + (i == #frames and per or 0)
+        if not f.jump and f.cont == g.cont and t2 > f.dep then
+            local x1, y1, x2, y2 = f.x, f.y, g.x, g.y
+            if swap then x1, y1, x2, y2 = y1, x1, y2, x2 end
+            tr.legs[#tr.legs + 1] = { cont = f.cont, x1 = x1, y1 = y1, x2 = x2, y2 = y2, t1 = f.dep, t2 = t2 }
+            local b = tr.box[f.cont] or { math.huge, -math.huge, math.huge, -math.huge }
+            tr.box[f.cont] = b
+            b[1], b[2] = math.min(b[1], x1, x2), math.max(b[2], x1, x2)
+            b[3], b[4] = math.min(b[3], y1, y2), math.max(b[4], y1, y2)
+        end
+    end
+    return #tr.legs > 0 and tr or nil
+end
+
+local function trackOf(key)
+    local data = ns.HasData("MAP") and ns.Data("MAP") or nil
+    if data ~= tracksOf then tracks, tracksOf = {}, data end
+    if tracks[key] == nil then
+        local RT = type(data) == "table" and type(data.RT) == "table" and data.RT[key] or nil
+        local r = TT.Routes()[key]
+        tracks[key] = type(RT) == "table" and r and buildTrack(RT, r) or false
+    end
+    return tracks[key] or nil
+end
+TT.Track = trackOf
+
+-- The difference of two phases on a round of per tenths, between -per/2 and per/2.
+local function diff(a, b, per)
+    local d = (a - b) % per
+    if d > per / 2 then d = d - per end
+    return d
+end
+
+-- The largest group of a route's samples that agree on the phase: { n, span, ph, last } or nil.
+local function bestGroup(list, per)
+    local best
+    for _, c in ipairs(list) do
+        local n, lo, hi, sum, seen = 0, c.t, c.t, 0, {}
+        for _, o in ipairs(list) do
+            local d = diff(o.ph, c.ph, per)
+            if not seen[o.t] and math.abs(d) <= FIT_TOL then
+                seen[o.t] = true
+                n, sum = n + 1, sum + d
+                lo, hi = math.min(lo, o.t), math.max(hi, o.t)
+            end
+        end
+        if not best or n > best.n then best = { n = n, span = hi - lo, ph = c.ph + sum / n, last = hi } end
+    end
+    return best
+end
+
+-- Takes the path's phase as this realm's, unless an own phase is younger than FIT_QUIET or the path wrote the
+-- route that recently; says so in the chat when there was no own phase.
+local function adopt(key, ph, now)
+    local e = entryOf(key)
+    if e and e.how ~= "g" and now - e.t < FIT_QUIET then return false end
+    if fit.wrote[key] and now - fit.wrote[key] < FIT_QUIET then return false end
+    local s, rl = store(), realm()
+    if not s or not rl then return false end
+    local per = TT.Params(key).per
+    local list = s.realms[rl] or {}
+    s.realms[rl] = list
+    list[key] = { ph = math.floor(now - (now - ph) % per + 0.5), t = now, how = "r" }
+    fit.wrote[key] = now
+    if not e or e.how == "g" or now - e.t > MAX_AGE then
+        local now_ride = TT.FitRide(now)
+        ns.msg(L["Abfahrtszeiten nach %s beim Mitfahren gemessen."]:format(TT.PlaceName(key, now_ride and now_ride.to or "B")))
+    end
+    ns.Fire("TRANSPORT_TIMES")
+    TT.Share(key)
+    return true
+end
+
+-- One sample of the probe for the path: carried at a ship's speed near a route's path, its phase there (when
+-- the ship left A, by the path's clock) is noted; at least 8 of one route agreeing within 5 s over 30 s, and 1.25
+-- times as many as another route's, are a ride of it: its phase is this realm's (adopt) and TT.Ride shows it.
+function TT.Fit(s)
+    if not s or not s.t or not s.cont or s.taxi or s.dead then
+        fit.last = nil
+        return nil
+    end
+    local last = fit.last
+    if last and s.t - last.t < FIT_EVERY and s.t >= last.t then return nil end
+    fit.last = s
+    if not last or last.cont ~= s.cont or s.t - last.t > FIT_GAP or s.t <= last.t then return nil end
+    local v = math.sqrt((s.wx - last.wx) ^ 2 + (s.wy - last.wy) ^ 2) / ((s.t - last.t) / 10)
+    if v < FIT_SPEED or v > JUMP then return nil end
+    local groups = {}
+    for key in pairs(TT.Routes()) do
+        local tr = trackOf(key)
+        local per = tr and TT.Params(key).per
+        local b = tr and tr.box[s.cont]
+        local list = fit.cands[key] or {}
+        while list[1] and s.t - list[1].t > FIT_KEEP do table.remove(list, 1) end
+        if per and b and s.wx >= b[1] - FIT_NEAR and s.wx <= b[2] + FIT_NEAR and s.wy >= b[3] - FIT_NEAR
+            and s.wy <= b[4] + FIT_NEAR then
+            for _, leg in ipairs(tr.legs) do
+                if leg.cont == s.cont then
+                    local dx, dy = leg.x2 - leg.x1, leg.y2 - leg.y1
+                    local len2 = dx * dx + dy * dy
+                    local u = len2 > 0 and ((s.wx - leg.x1) * dx + (s.wy - leg.y1) * dy) / len2 or 0
+                    u = math.max(0, math.min(1, u))
+                    local px, py = leg.x1 + u * dx, leg.y1 + u * dy
+                    if (s.wx - px) ^ 2 + (s.wy - py) ^ 2 <= FIT_NEAR * FIT_NEAR then
+                        local into = ((leg.t1 + u * (leg.t2 - leg.t1) - tr.a0) % tr.per) * per / tr.per
+                        list[#list + 1] = { t = s.t, ph = s.t - into }
+                    end
+                end
+            end
+        end
+        fit.cands[key] = list[1] and list or nil
+        if list[1] then groups[key] = bestGroup(list, per) end
+    end
+    local bestKey, best, second
+    for key, g in pairs(groups) do
+        if not best or g.n > best.n then
+            bestKey, second, best = key, best, g
+        elseif not second or g.n > second.n then
+            second = g
+        end
+    end
+    if not best or best.n < FIT_MIN or best.span < FIT_SPAN or best.last ~= s.t then return nil end
+    if second and best.n < FIT_LEAD * second.n then return nil end
+    fit.ride = { route = bestKey, ph = best.ph, at = s.t }
+    adopt(bestKey, best.ph, s.t)
+    return bestKey
+end
+
+-- The ride the path tells: { route, from, to } while its last sample is at most 20 s old, else nil.
+function TT.FitRide(now)
+    local r = fit.ride
+    now = now or TT.Now()
+    if not r or not now or now - r.at > FIT_RIDE then return nil end
+    local p = TT.Params(r.route)
+    if not p.per or not p.dB then return nil end
+    local into = (now - r.ph) % p.per
+    if into < p.dB then return { route = r.route, from = "A", to = "B" } end
+    return { route = r.route, from = "B", to = "A" }
+end
+
+-- Death or a test: the path's samples and ride go (all: what the path wrote, too).
+function TT.FitReset(all)
+    fit.last, fit.ride, fit.cands = nil, nil, {}
+    if all then
+        fit.wrote = {}
+        tracksOf = nil
+    end
 end
 
 -- By hand at the dock (the window's menu): the transport of a route leaves (ev "d") or lies at (ev "a") the
@@ -725,7 +929,7 @@ local function sample()
     local fall = IsFalling and ns.Plain(IsFalling())
     local dead = UnitIsDeadOrGhost and ns.Plain(UnitIsDeadOrGhost("player"))
     return { t = TT.Now(), ok = speed == 0 and not taxi and not fall and not dead, taxi = taxi and true or false,
-        cont = me.cont, wx = me.wx, wy = me.wy }
+        dead = dead and true or false, cont = me.cont, wx = me.wx, wy = me.wy }
 end
 
 local fast
@@ -738,6 +942,7 @@ local function tick()
     end
     local s = sample()
     TT.Step(s)
+    TT.Fit(s)
     local near = false
     if s then
         local _, yd = TT.NearestDock(s.cont, s.wx, s.wy)
@@ -761,8 +966,11 @@ ns.OnEvent("PLAYER_LOGIN", function()
     end
 end)
 -- a loading screen: the chain starts again, the ride stays while the place wanders on afterwards
-ns.OnEvent("PLAYER_ENTERING_WORLD", function() TT.Step(nil) end)
-ns.OnEvent("PLAYER_DEAD", endRide)
+ns.OnEvent("PLAYER_ENTERING_WORLD", function() TT.Step(nil) TT.Fit(nil) end)
+ns.OnEvent("PLAYER_DEAD", function()
+    endRide()
+    TT.FitReset()
+end)
 
 ---------------------------------------------------------------------------
 -- /amisia abfahrten
