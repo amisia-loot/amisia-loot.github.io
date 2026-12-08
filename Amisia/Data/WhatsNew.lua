@@ -7,8 +7,13 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.132.0",
+version="2.133.0",
 versions={
+{"2.133.0",{
+{"F-279","Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung","Practice round for the loot lead","all"},
+{"F-280","Gargul-Runden über Gargul's Addon-Nachrichten, in beide Richtungen","Rounds shared with raiders of other roll and loot council addons","all"},
+{"F-281","RCLootCouncil: als Raider antworten, als Leitung deren Raider erreichen","Rounds shared with raiders of other roll and loot council addons","all"},
+}},
 {"2.132.0",{
 {"F-278","Abfahrtszeiten beim Mitfahren messen, auch wenn man an Deck herumläuft","Departure times measured on the ride even while walking on deck","dungeons"},
 }},
@@ -25,10 +30,6 @@ versions={
 {"2.129.1",{
 {"F-271","Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf","Choose \"Alle\" or a spec in the spec menu to filter a boss's loot, sorted by drop chance","dungeons"},
 {"F-272","Quellenlücken: PvP-Rang, Quests, Dungeon- und Mob-Drops aus ForeverDB","Sources for 434 more items: PvP rank gear, quest rewards, dungeon, rare and mob drops","gear"},
-}},
-{"2.129.0",{
-{"F-270","Dungeonkarten ohne Besuch: Kacheln des Spiels, Bosse und Eingang","Dungeon maps without a visit, with the bosses and the entrance","dungeons"},
-{"F-269","Ganze Beute der Bosse, echte Namen und Porträts","A boss's whole loot for every class, real names and portraits for every mob","dungeons"},
 }},
 },
 }

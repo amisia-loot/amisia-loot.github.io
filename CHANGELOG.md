@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.133.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.0) (2026-12-08)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.132.0...v2.133.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(rolls): practice round for the loot lead (F-279)
 
     "Probe" on the Rolls page starts a round only on your client: six made-up raiders roll over the round's time,
