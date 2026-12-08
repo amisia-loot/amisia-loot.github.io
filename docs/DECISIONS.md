@@ -6330,6 +6330,12 @@ wir es mit der aktuellen version von gargul und lootcouncil kompatibel machen", 
   niemanden "Wer braucht das?", weicht einer echten Gargul-Runde und startet nicht, solange die letzte echte Runde
   im laufenden Raid noch nicht vergeben ist. Eine geänderte Vergabe geht nicht an die anderen Addons, eine gelöschte
   nach einem /reload auch nicht (die Prüfsumme lebt nur im Speicher).
+- **Nachtrag nach dem ersten Test (2026-12-08):** Die Ecke oben rechts im Roll-Fenster passt den Gewinner in ihren
+  Platz (kleinere Schrift, sonst nur der Name). Jedes Amisia-Fenster kommt beim Öffnen nach vorn. Eine neue Runde
+  holt das Würfel-Fenster nach vorn und über das offene Hauptfenster (`W.AboveMain`); es bleibt sonst in `DIALOG`,
+  damit Fragen des Spiels ("Beim Aufheben gebunden") darüber stehen. Das Roll-Fenster kommt bei jeder Runde nach
+  vorn, und die Frage "... vergeben?" steht darüber; die gemeinsame Frage des Spiels geht danach in ihre Ebene
+  zurück (Nutzer: "das es auf einer höheren ebene ist damit man es sieht").
 **Grund:** Wunsch des Nutzers. Gemischte Raids sollen mit jedem dieser Addons mitmachen können. Die Addon-Nachrichten
 sind im Bosskampf nicht geheim, die Chatzeilen schon.
 **Folge:** Gargul ist "All Rights Reserved": Amisia baut nur das Format nach, kein Code wird übernommen. Ändert eines

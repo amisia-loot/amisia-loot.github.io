@@ -54,6 +54,15 @@ NS.ShowRollFrame()
 assert(has(NS.RollFrame.header:GetText(), "Probe: "), NS.RollFrame.header:GetText())
 local winner = r.winner
 assert(winner, "a winner")
+-- the winner's name shows whole in the top right corner (it was cut off at "Gewinner: Ka...")
+local tm = NS.RollFrame.timer
+assert(has(tm:GetText(), winner), tostring(tm:GetText()))
+assert(tm:GetStringWidth() <= tm:GetWidth(), ("%s: %d > %d"):format(tm:GetText(), tm:GetStringWidth(), tm:GetWidth()))
+assert(has(NS.RollFrame.upLine:GetText() or "", "In der Probe wird niemand gefragt") or not NS.RollFrame.upLine:IsShown())
+-- the entry row's names are the practice raiders
+local names = {}
+for _, v in ipairs(NS.RollFrame.namePick.values) do names[#names + 1] = v.value end
+assert(#names == 7 and table.concat(names, ","):find("Kaelen Dorn", 1, true), table.concat(names, ","))
 local before = #(NS.Active() and NS.Active().awards or {})
 StaticPopupDialogs["AMISIA_GIVE_PRACTICE"].OnAccept(nil, { name = winner, item = r.item, link = r.link })
 assert(said("wäre an " .. winner .. " gegangen"), "the hand-out is only told")

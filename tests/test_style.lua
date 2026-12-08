@@ -778,7 +778,7 @@ dialogFrame("roll window", RF, "Amisia Rolls")
 assert(RF._w == 440 and not special("AmisiaRollFrame"), "Escape leaves the roll window open, as before")
 local RL = headClear("roll window", RF, 440, RF._h)
 assert(RF.header._w == 220 and RF.header.points.TOPLEFT.x == 12 and RF.header.points.TOPLEFT.y == -30)
-assert(RF.timer.points.TOPRIGHT.x == -12 and RF.timer.points.TOPRIGHT.y == -28 and RF.timer._w == 110)
+assert(RF.timer.points.TOPRIGHT.x == -12 and RF.timer.points.TOPRIGHT.y == -28 and RF.timer._w == 144, "the corner: right of the prio button (440 - 12 - 284)")
 RL.row("roll head", RF.header, RF.timer)
 local rr1 = RF.rows[1]
 assert(rr1.award.inherits.SharedButtonSmallTemplate and rr1.award._w >= 64 and rr1.award._h == 18 and rr1.award:GetText() == "Vergeben")

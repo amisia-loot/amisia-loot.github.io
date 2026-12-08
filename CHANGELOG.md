@@ -5,6 +5,19 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(rolls): the roll frame shows the winner's name whole; practice round fixes (F-279)
+
+    The top right corner of the roll frame no longer cuts the winner off ("Gewinner: Ka..."): the text gets
+    smaller when the name is long, and only the name shows when even that does not fit. In the practice round the
+    name list of "Eintragen" holds the practice raiders, the upgrade line says that a practice asks nobody, the tie
+    case is always a tie, and case 1 names who has full bags.
+
+- fix(ui): windows open in front (F-279)
+
+    Every Amisia window comes to the front when it opens instead of staying behind one shown earlier. A new round
+    brings the roll window to the front and above an open main window (the game's own questions, like bind on
+    pickup, stay above it), and the roll frame to the front; the question "Hand X to Y?" shows above the roll frame.
+
 ## [v2.133.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.0) (2026-12-08)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.132.0...v2.133.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

@@ -1543,6 +1543,11 @@ function W.LiftDialog(d)
     if d and d.SetFrameStrata then
         d:SetFrameStrata("FULLSCREEN_DIALOG")
         if d.Raise then d:Raise() end
+        -- the client's popup is shared: back to its own layer once closed, for the game's next question
+        if not d.amisiaLiftHooked and d.HookScript then
+            d.amisiaLiftHooked = true
+            d:HookScript("OnHide", function(self) self:SetFrameStrata("DIALOG") end)
+        end
     end
 end
 
@@ -2204,6 +2209,11 @@ function W.Window(name, width, height, opts)
     -- Escape closes it, unless opts.escape is false (a window that stays through Escape)
     if name and UISpecialFrames and opts.escape ~= false then tinsert(UISpecialFrames, name) end
     F.baseStrata = F:GetFrameStrata()
+    -- a window that opens comes to the front of its layer, never behind one shown earlier (after opts.onShow,
+    -- whose SetScript would drop an earlier hook)
+    F:HookScript("OnShow", function(self)
+        if self.Raise and not W.CombatLocked(self) then self:Raise() end
+    end)
     if name ~= "AmisiaFrame" then F:HookScript("OnShow", W.AboveMain) end
     return F
 end

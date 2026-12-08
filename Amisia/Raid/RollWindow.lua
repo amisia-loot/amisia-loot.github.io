@@ -605,6 +605,10 @@ local function show()
     if not F then build() end
     applyScale()
     if not F:IsShown() then F:Show() end
+    -- a new round brings the window to the front, also when it was open already: over the main window
+    -- (W.AboveMain), but in its own layer otherwise, so the game's questions (bind on pickup) stay on top
+    W.AboveMain(F)
+    F:Raise()
     if not ticker then ticker = C_Timer.NewTicker(TICK, ns.Perf.Wrap("Ticker RollWindow", refresh)) end
     refresh()
 end

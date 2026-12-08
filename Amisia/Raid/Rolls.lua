@@ -634,6 +634,7 @@ function ns.AddManualRoll(name, value, kind)
     else
         full, class, ambiguous = knownName(typed)
     end
+    if not full and r.practice then return nil, L["In der Probe würfeln nur die Probe-Raider und du."] end
     if not full then return nil, ambiguous or L["%s ist nicht in der Gruppe."]:format(typed) end
     -- one player, one entry: a roll from the chat or a tie-break name in another spelling keeps its key
     local key = keyIn(r, r.rolls, full)

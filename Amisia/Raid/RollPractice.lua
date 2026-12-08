@@ -113,7 +113,7 @@ function ns.StartPracticeRoll(rest)
     end
     local reserved = case == 3 and { nameOf(BRENNA) } or {}
     local secs = math.max(5, math.min(120, math.floor(tonumber(ns.Get("rolls.seconds")) or 20)))
-    local what = case == 1 and L["Fall 1 von 3: eine normale Runde, der Gewinner hat volle Taschen."]
+    local what = case == 1 and L["Fall 1 von 3: eine normale Runde; Kaelen Dorn hat volle Taschen."]
         or case == 2 and L["Fall 2 von 3: Gleichstand, danach \"Nochmal\" für das Stechen."]
         or L["Fall 3 von 3: eine Reservierung geht vor."]
     ns.msg(L["[Probe] %s Klick \"Probe\" nochmal für den nächsten Fall."]:format(what))
@@ -129,7 +129,8 @@ function ns.StartPracticeRoll(rest)
         plan = { { KAELEN, math.random(90, 99), "MS" }, { TORVALD, math.random(40, 85), "MS" },
                  { BRENNA, math.random(10, 60), "MS" }, { ILSA, math.random(80, 99), "OS" } }
     elseif case == 2 then
-        local top = math.random(93, 97)
+        -- 100: the own roll can at most join the tie, never break it
+        local top = 100
         plan = { { TORVALD, top, "MS" }, { KAELEN, top, "MS" }, { BRENNA, math.random(20, 80), "MS" },
                  { ILSA, math.random(50, 99), "OS" } }
     else

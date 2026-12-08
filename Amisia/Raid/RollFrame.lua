@@ -39,6 +39,7 @@ local QUALITY_GREEN, QUALITY_BLUE, BIND_PICKUP = 2, 3, 1
 local LOOK_TEXT = L["Aussehen: bekommen laut Blizzard alle Berechtigten schon beim Plündern. Nicht nur fürs Aussehen würfeln."]
 
 local F, header, timer, stopBtn, againBtn, hint
+local fitTimer   -- the top right text, sized to its room (below)
 local rows = {}
 local lootOpen = false
 local entryKind = "MS"
@@ -131,7 +132,8 @@ local function confirmGive(name)
     -- F-279: a practice round asks the same and hands out nothing
     local which = r.practice and (full and "AMISIA_GIVE_PRACTICE_FULL" or "AMISIA_GIVE_PRACTICE")
         or (full and "AMISIA_GIVE_FULL" or "AMISIA_GIVE")
-    StaticPopup_Show(which, r.link or r.name, name, { name = name, item = r.item, link = r.link })
+    -- the question above the roll frame (its layer is higher than the dialogs')
+    W.LiftDialog(StaticPopup_Show(which, r.link or r.name, name, { name = name, item = r.item, link = r.link }))
 end
 
 local function practiceGiven(_, data)
@@ -185,9 +187,15 @@ StaticPopupDialogs["AMISIA_GIVE_FULL"] = {
     preferredIndex = 3,
 }
 
--- The names to pick from: the group and the running recording, plain, sorted.
-local function entryNames()
+-- The names to pick from: the group and the running recording, plain, sorted; for a practice round
+-- (F-279) its practice raiders and the player.
+local function entryNames(r)
     local set, out = {}, {}
+    if r and r.practice then
+        for _, n in ipairs(r.roster or {}) do out[#out + 1] = { value = n, text = n } end
+        table.sort(out, function(a, b) return a.text < b.text end)
+        return out
+    end
     for _, n in ipairs(ns.GroupRoster()) do set[n] = true end
     local s = ns.Active and ns.Active()
     for n in pairs(s and s.members or {}) do
@@ -308,7 +316,7 @@ end
 
 -- "Upgrade für: Anna +25 %, du +12 % · Wunsch: Bob", "Für niemanden ein Upgrade (3 Antworten)",
 -- "Upgrade für: warte auf Antworten" or, not asked, the own result alone.
-local function upgradeLine(info)
+local function upgradeLine(info, r)
     local parts = {}
     for i, e in ipairs(info.up) do
         if i > LINE_NAMES then
@@ -330,6 +338,8 @@ local function upgradeLine(info)
     elseif need then
         return GREY .. L["Upgrade für: warte auf Antworten"] .. "|r"
     end
+    -- a practice round (F-279) asks nobody
+    if r and r.practice then return GREY .. L["Für dich kein Upgrade. In der Probe wird niemand gefragt."] .. "|r" end
     return GREY .. L["Für dich kein Upgrade, die anderen wurden nicht gefragt."] .. "|r"
 end
 
@@ -357,7 +367,7 @@ local function showUpgrades(r)
         if ok then info = res else report(res) end
     end
     if info then
-        F.upLine:SetText(upgradeLine(info))
+        F.upLine:SetText(upgradeLine(info, r))
         F.upLine:Show()
     else
         F.upLine:SetText("")
@@ -415,11 +425,28 @@ local function addEntry()
     refresh()
 end
 
+-- The text in the top right corner (the time left, the winner, the tie): large while it fits the room
+-- right of the prio button, else smaller, else only short (the winner's name without "Gewinner:").
+local TIMER_W = WIDTH - 12 - 284           -- from the prio button's right edge to the frame's margin
+local TIMER_FONTS = { T.FONT.big, "GameFontNormal", "GameFontNormalSmall" }
+fitTimer = function(full, short)
+    timer:SetWidth(TIMER_W)
+    for _, line in ipairs(short and { full, short } or { full }) do
+        for _, font in ipairs(TIMER_FONTS) do
+            timer:SetFontObject(font)
+            timer:SetText(line)
+            -- the client's GetStringWidth stops at the string's own width: the unbounded one tells the truth
+            local w = timer.GetUnboundedStringWidth and timer:GetUnboundedStringWidth() or timer:GetStringWidth()
+            if (w or 0) <= TIMER_W then return end
+        end
+    end
+end
+
 refresh = function()
     if not F or not F:IsShown() then return end
     F.announceBtn:SetShown(ns.LootAnnounceReady and ns.LootAnnounceReady() or false)
     local r = ns.CurrentRoll() or ns.LastRoll()
-    F.namePick:SetValues(entryNames(), L["Anderer Name"])
+    F.namePick:SetValues(entryNames(r), L["Anderer Name"])
     showHint(r)
     -- a bid needs the number only, need and greed the chips only
     local mode = r and r.mode
@@ -443,9 +470,13 @@ refresh = function()
     local hasPrio = showPrio(r)
     if r.done then
         local won = r.winners and #r.winners > 1 and table.concat(r.winners, ", ") or r.winner
-        timer:SetText(won and L["Gewinner: %s"]:format(won) or (r.tie and L["Gleichstand"] or L["Beendet"]))
+        if won then
+            fitTimer(L["Gewinner: %s"]:format(won), won)
+        else
+            fitTimer(r.tie and L["Gleichstand"] or L["Beendet"])
+        end
     else
-        timer:SetText(("%d s"):format(r.leftAt or 0))
+        fitTimer(("%d s"):format(r.leftAt or 0))
     end
     if r.done then stopBtn:Disable() else stopBtn:Enable() end
     if r.done and r.tie and not r.foreign then againBtn:Enable() else againBtn:Disable() end
@@ -519,7 +550,7 @@ local function build()
     -- the item on the left, the time (it sat under the close button) on the right of the same line
     header = text(F, T.FONT.body, 220)
     header:SetPoint("TOPLEFT", 12, -30)
-    timer = text(F, T.FONT.big, 110)
+    timer = text(F, T.FONT.big, TIMER_W)
     timer:SetPoint("TOPRIGHT", -12, -28)
     timer:SetJustifyH("RIGHT")
     -- officers: the item's loot prio in a small dialog
@@ -641,6 +672,7 @@ end
 function ns.ShowRollFrame()
     if not F then build() end
     F:Show()
+    F:Raise()
     refresh()
 end
 
