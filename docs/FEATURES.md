@@ -1150,11 +1150,12 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 
 ## Addon: Raid und Loot
 ### F-279 Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung
-- Version: 2.133.0
+- Version: 2.133.1
 - Status: gebaut
 - Prüfung: Wenn du allein auf der Seite Rolls "Probe" klickst, dann öffnen sich Roll-Fenster und Würfel-Fenster, sechs Probe-Raider würfeln nacheinander, nach der Zeit steht "[Probe] Stopp! …" nur in deinem Chat, und "Vergeben" sagt "Probe: [Item] wäre an X gegangen. Nichts vergeben, nichts eingetragen.".
 - Prüfung: Wenn du "Probe" ein zweites Mal klickst, dann endet die Runde im Gleichstand, und "Nochmal" startet ein Stechen, das die Probe-Raider auswürfeln; beim dritten Mal gewinnt die Reservierung.
 - Prüfung: Wenn du im Würfel-Fenster der Probe "Mainspec" klickst, dann steht dein Wurf im Roll-Fenster, ohne dass im Chat "würfelt" steht.
+- Prüfung: Wenn die Runde endet, dann steht oben rechts im Roll-Fenster der ganze Gewinnername; ist das Amisia-Hauptfenster offen, wenn eine Runde startet, dann steht das Würfel-Fenster davor.
 - Notiz: Spec docs/specs/2026-12-08-probe-und-fremde-loot-addons.md, Teil A; DECISIONS D-209. Auch `/amisia roll probe [Item]`. Die Seite Vergaben bleibt unverändert.
 
 ### F-280 Gargul-Runden über Gargul's Addon-Nachrichten, in beide Richtungen
