@@ -31,7 +31,9 @@ local matcher
 --          hidden = n        -- secret system lines during the round (not all of them rolls)
 --          dirty = true      -- changed by hand after the end, result not announced yet
 --          seq = n           -- running number for the order of equal rolls
---          foreign = name }  -- watched round of another loot addon, started by name (RollWatch.lua)
+--          foreign = name    -- watched round of another loot addon, started by name (RollWatch.lua)
+--          practice = n }    -- F-279: a practice round only on this client (RollPractice.lua): its lines go
+--                               to the own chat, nothing is sent, never in an award, a rule or the save
 
 local function shortName(name)
     return ns.FullName(name)
@@ -42,7 +44,15 @@ local function inGroup(name)
     return ns.InGroup(name)
 end
 
-local function kindOf(low, high)
+local function kindOf(low, high, r)
+    -- a watched round of another addon with its own ranges (D-209)
+    if r and r.ranges then
+        for _, k in ipairs({ "MS", "OS" }) do
+            local g = r.ranges[k]
+            if g and low == g.min and high == g.max then return k end
+        end
+        return nil
+    end
     if low == 1 and high == 100 then return "MS" end
     if low == 1 and high == 99 then return "OS" end
     return nil
@@ -193,6 +203,15 @@ function ns.RollIsWinner(r, name)
     return false
 end
 
+-- A line of round r for the raid (ns.Announce); a practice round (F-279) says it only in the own chat.
+local function say(r, text, ttl)
+    if r and r.practice then
+        ns.msg(L["[Probe] %s"]:format(text))
+        return true
+    end
+    return ns.Announce(text, ttl)
+end
+
 -- Announces the result of round r (default the newest); prefix starts the line ("Stopp! " when
 -- the round ends, else the item). Clears r.dirty.
 local FOREIGN = L["Gargul-Runde: Gargul sagt den Gewinner an."]
@@ -205,7 +224,7 @@ function ns.AnnounceRollResult(r, prefix)
     local list, _, standing = ns.RollDecide(r)
     prefix = prefix or L["Ergebnis %s: "]:format(r.link or r.name or "?")
     if #list == 0 then
-        ns.Announce(prefix .. L["Niemand hat gewürfelt."])
+        say(r, prefix .. L["Niemand hat gewürfelt."])
     elseif placesOf(r) > 1 and (r.winners or r.tie) then
         -- F-274: every sure winner with his standing, then the tie for the places left
         local parts = {}
@@ -221,11 +240,11 @@ function ns.AnnounceRollResult(r, prefix)
                 or what:format(r.tiePlaces, table.concat(r.tie, L[" und "]), tied and standingOf(r, tied) or "")
             text = text .. (#parts > 0 and " " or "") .. line
         end
-        ns.Announce(text)
+        say(r, text)
     elseif r.tie then
-        ns.Announce(L["%sGleichstand: %s (%s). Bitte nochmal würfeln."]:format(prefix, table.concat(r.tie, L[" und "]), standing))
+        say(r, L["%sGleichstand: %s (%s). Bitte nochmal würfeln."]:format(prefix, table.concat(r.tie, L[" und "]), standing))
     else
-        ns.Announce(L["%sGewinner: %s (%s)."]:format(prefix, r.winner, standing))
+        say(r, L["%sGewinner: %s (%s)."]:format(prefix, r.winner, standing))
     end
     r.dirty = nil
     changed()
@@ -243,8 +262,12 @@ local function finish()
         ns.RollDecide(current)
     else
         ns.AnnounceRollResult(current, L["Stopp! "])
-        -- the raiders' roll windows show the result (RollWindow.lua)
+        -- the raiders' roll windows show the result (RollWindow.lua), other loot addons' raiders theirs
         if ns.RollWindowEnded then ns.RollWindowEnded(current) end
+        if not current.practice then
+            if ns.RollAddonRoundEnded then ns.RollAddonRoundEnded(current) end
+            if ns.CouncilRoundEnded then ns.CouncilRoundEnded(current) end
+        end
     end
     last = current
     table.insert(history, 1, current)
@@ -275,7 +298,7 @@ local function startTicker(left)
         r.leftAt = left
         if not foreign and ns.Get("rolls.countdown") and ((left == 10 and seconds > 10) or (left == 5 and seconds > 5) or (left == 3 and seconds > 3)) then
             -- a countdown is worthless after a few seconds (it waits during the chat lockdown)
-            ns.Announce(L["%d Sekunden."]:format(left), 3)
+            say(r, L["%d Sekunden."]:format(left), 3)
         end
         if left <= 0 then finish() else changed() end
     end))
@@ -284,12 +307,15 @@ end
 -- Starts a round for an item link. onlyNames restricts who counts (the tie-break, always a roll);
 -- otherwise a DKP or EPGP guild gets a round of bids or need/greed (PointsRounds.lua). opts.foreign
 -- (the starter's name) watches a round of another loot addon (ns.WatchForeignRoll); an item with a
--- hard reserve asks first (opts.confirmed: asked).
+-- hard reserve asks first (opts.confirmed: asked). opts.practice (F-279, RollPractice.lua): a practice
+-- round with opts.roster (the practice raiders and the player), opts.reserved and opts.copies of its
+-- own; never a points round, nothing sent, its lines only in the own chat.
 function ns.StartRoll(link, seconds, onlyNames, opts)
     opts = opts or {}
     local id = ns.ItemID(link)
     if not id then return nil, L["Kein Item-Link. Aufruf: /amisia roll <Item-Link> [Sekunden]"] end
-    local hard = not onlyNames and not opts.foreign and not opts.confirmed and ns.HardReserveOf and ns.HardReserveOf(id)
+    local practice = opts.practice and true or nil
+    local hard = not onlyNames and not opts.foreign and not practice and not opts.confirmed and ns.HardReserveOf and ns.HardReserveOf(id)
     if hard then
         local to = hard.to ~= "" and hard.to or L["unbekannt"]
         local d = StaticPopup_Show("AMISIA_HR_ROLL", to, nil, { link = link, seconds = seconds })
@@ -308,23 +334,32 @@ function ns.StartRoll(link, seconds, onlyNames, opts)
     seconds = math.max(5, math.min(120, math.floor(seconds)))
     -- F-274: the copies, from the open loot window (a tie-break gets its places from the round it ends);
     -- never in a points round or a watched one
-    local mode = not onlyNames and not opts.foreign and ns.PointsRoundMode and ns.PointsRoundMode() or nil
+    local mode = not onlyNames and not opts.foreign and not practice and ns.PointsRoundMode and ns.PointsRoundMode() or nil
     local copies = tonumber(opts.copies)
-    if not copies and not onlyNames and not opts.foreign and not mode and ns.LootWindowCount then copies = ns.LootWindowCount(id) end
+    if not copies and not onlyNames and not opts.foreign and not practice and not mode and ns.LootWindowCount then copies = ns.LootWindowCount(id) end
     copies = copies and math.max(1, math.min(5, math.floor(copies))) or 1
-    local reserved = ns.ReservedBy and ns.ReservedBy(id) or {}
+    local reserved = practice and (opts.reserved or {}) or (ns.ReservedBy and ns.ReservedBy(id) or {})
     current = {
         item = id, link = link, name = link:match("|h%[(.-)%]|h") or ("Item " .. id),
         started = time(), seconds = seconds, leftAt = seconds,
         rolls = {}, order = {}, ignored = {}, reserved = reserved, reservedSet = {}, plus = {}, roster = {},
-        lockdown = ns.ChatLocked and ns.ChatLocked() or nil, hidden = 0, seq = 0, foreign = opts.foreign,
-        copies = copies > 1 and copies or nil,
+        lockdown = not practice and ns.ChatLocked and ns.ChatLocked() or nil, hidden = 0, seq = 0, foreign = opts.foreign,
+        copies = copies > 1 and copies or nil, practice = practice and (tonumber(opts.practice) or 1) or nil,
     }
     for _, n in ipairs(reserved) do current.reservedSet[n] = true end
-    -- the plus-one of everyone in the group as of now; whoever is missing here is counted on the roll
-    for _, n in ipairs(ns.GroupRoster()) do
-        plusOf(current, n)
-        current.roster[#current.roster + 1] = n
+    if practice then
+        -- the practice raiders' plus-one is set by RollPractice.lua; they are the whole group
+        for _, n in ipairs(opts.roster or {}) do
+            current.plus[n] = (opts.plus and opts.plus[n]) or 0
+            current.roster[#current.roster + 1] = n
+        end
+        current.classes = opts.classes
+    else
+        -- the plus-one of everyone in the group as of now; whoever is missing here is counted on the roll
+        for _, n in ipairs(ns.GroupRoster()) do
+            plusOf(current, n)
+            current.roster[#current.roster + 1] = n
+        end
     end
     if onlyNames then
         current.only, current.onlyList = {}, {}
@@ -342,19 +377,26 @@ function ns.StartRoll(link, seconds, onlyNames, opts)
         ns.PointsRoundStart(current, mode)
         ns.Announce(ns.PointsRoundAnnounce(current, seconds))
     elseif onlyNames and copies > 1 then
-        ns.Announce(L["Stechen um %d Plätze: %s. /roll. %d Sekunden."]:format(copies, table.concat(onlyNames, ", "), seconds))
+        say(current, L["Stechen um %d Plätze: %s. /roll. %d Sekunden."]:format(copies, table.concat(onlyNames, ", "), seconds))
     elseif onlyNames then
-        ns.Announce(L["Stechen: %s. /roll. %d Sekunden."]:format(table.concat(onlyNames, ", "), seconds))
+        say(current, L["Stechen: %s. /roll. %d Sekunden."]:format(table.concat(onlyNames, ", "), seconds))
     else
-        ns.Announce(L["Roll auf %s: /roll für Mainspec, /roll 99 für Offspec. %d Sekunden."]:format(shown, seconds))
-        if #reserved > 0 then ns.Announce(L["Reserviert von %s."]:format(table.concat(reserved, ", "))) end
-        if ns.GERMAN and ns.Get("rolls.announceEnglish") then
+        say(current, L["Roll auf %s: /roll für Mainspec, /roll 99 für Offspec. %d Sekunden."]:format(shown, seconds))
+        if #reserved > 0 then say(current, L["Reserviert von %s."]:format(table.concat(reserved, ", "))) end
+        if ns.GERMAN and ns.Get("rolls.announceEnglish") and not practice then
             for _, line in ipairs(englishLines(shown, seconds, reserved)) do ns.Announce(line) end
         end
     end
     startTicker(seconds)
-    -- the raiders with Amisia get the round in their roll window (RollWindow.lua)
-    if not opts.foreign and ns.RollWindowStarted then ns.RollWindowStarted(current) end
+    -- the raiders with Amisia get the round in their roll window (RollWindow.lua); a practice round
+    -- only the own window, other loot addons' raiders theirs (ForeignRoll.lua, ForeignCouncil.lua)
+    if practice then
+        if ns.RollWindowPractice then ns.RollWindowPractice(current) end
+    elseif not opts.foreign then
+        if ns.RollWindowStarted then ns.RollWindowStarted(current) end
+        if ns.RollAddonRoundStarted then ns.RollAddonRoundStarted(current) end
+        if ns.CouncilRoundStarted then ns.CouncilRoundStarted(current) end
+    end
     changed()
     return true
 end
@@ -383,15 +425,25 @@ local SAME_ROUND = 3   -- seconds: the lead started the item with both addons, i
 -- RollWatch.lua: the loot lead started a round with Gargul (by: the starter). Amisia watches it
 -- silently: reads the rolls, ranks them, never announces. Its own running round goes first (D-38:
 -- never two rounds); the same item started with both addons within 3 s is that round.
-function ns.WatchForeignRoll(link, seconds, by)
+function ns.WatchForeignRoll(link, seconds, by, ranges)
     local id = ns.ItemID(link)
     if not id or type(by) ~= "string" then return nil end
+    -- the same round seen twice (its chat line and its addon message, D-209): one round, with the ranges
+    -- of the addon message when they came second
+    if current and not current.done and current.foreign and current.item == id and ns.SameName(current.foreign, by) then
+        if type(ranges) == "table" and not current.ranges then current.ranges = ranges end
+        return true
+    end
+    -- a practice round (F-279) gives way to a real round
+    if current and not current.done and current.practice then finish() end
     if current and not current.done and not current.foreign then
         if current.item == id and time() - (current.started or 0) <= SAME_ROUND then return nil end
         ns.msg(L["Gargul-Runde von %s auf %s erkannt, während eine Amisia-Runde läuft."]:format(by, link))
         return nil
     end
     local ok = ns.StartRoll(link, seconds, nil, { foreign = by })
+    -- the ranges of the other addon's round (D-209): its rolls count by them
+    if ok and type(ranges) == "table" then current.ranges = ranges end
     if ok and ns.ShowRollFrame then ns.ShowRollFrame() end
     return ok
 end
@@ -415,10 +467,10 @@ function ns.RollHistory() return history end
 function ns.RoundsOf(item)
     local out = {}
     if not item then return out end
-    if current and not current.done and current.item == item then out[1] = current end
+    if current and not current.done and current.item == item and not current.practice then out[1] = current end
     local now = time()
     for _, r in ipairs(history) do
-        if r.item == item and now - (r.ended or r.started or 0) <= KEEP then out[#out + 1] = r end
+        if r.item == item and not r.practice and now - (r.ended or r.started or 0) <= KEEP then out[#out + 1] = r end
     end
     return out
 end
@@ -428,6 +480,7 @@ function ns.RerollTie()
     local r = current or last
     if not r or not r.tie then return nil, L["Kein Gleichstand."] end
     if r.foreign then return nil, FOREIGN end
+    if r.practice and ns.PracticeTieBreak then return ns.PracticeTieBreak(r) end
     -- F-274: the tie of a round with copies is for the places it left
     return ns.StartRoll(r.link, 10, r.tie, { copies = r.tiePlaces })
 end
@@ -438,7 +491,7 @@ local function nextSeq(r)
 end
 
 local function onSystem(text)
-    if not current or current.done or not matcher or current.mode then return end
+    if not current or current.done or not matcher or current.mode or current.practice then return end
     -- a secret line (boss fight on the Forever client) cannot be read: counted, so the window can
     -- say that rolls may be missing and are to be entered by hand
     text = ns.Plain(text)
@@ -461,13 +514,13 @@ local function onSystem(text)
         why = L["nicht im Stechen"]
     elseif keyIn(current, current.rolls, name) then
         why = L["schon gewürfelt"]
-    elseif not kindOf(low, high) then
+    elseif not kindOf(low, high, current) then
         why = L["Bereich %d-%d"]:format(low or 0, high or 0)
     end
     if why then
         current.ignored[#current.ignored + 1] = { name = name, value = value, low = low, high = high, why = why }
     else
-        current.rolls[name] = { name = name, value = value, low = low, high = high, kind = kindOf(low, high), t = nextSeq(current), class = class }
+        current.rolls[name] = { name = name, value = value, low = low, high = high, kind = kindOf(low, high, current), t = nextSeq(current), class = class }
         current.order[#current.order + 1] = name
         plusOf(current, name)
     end
@@ -572,7 +625,15 @@ function ns.AddManualRoll(name, value, kind)
     if not r.mode and (not high or not value or value % 1 ~= 0 or value < 1 or value > high) then return nil, RANGE end
     local typed = ns.FullName(ns.Plain(name))
     if not typed then return nil, L["Kein Name."] end
-    local full, class, ambiguous = knownName(typed)
+    local full, class, ambiguous
+    if r.practice then
+        -- a practice round knows only its practice raiders and the player
+        for _, n in ipairs(r.roster or {}) do
+            if ns.SameName(n, typed) then full, class = n, r.classes and r.classes[n] end
+        end
+    else
+        full, class, ambiguous = knownName(typed)
+    end
     if not full then return nil, ambiguous or L["%s ist nicht in der Gruppe."]:format(typed) end
     -- one player, one entry: a roll from the chat or a tie-break name in another spelling keeps its key
     local key = keyIn(r, r.rolls, full)
@@ -599,6 +660,40 @@ function ns.AddManualRoll(name, value, kind)
     end
     changed()
     return e
+end
+
+-- D-209: a roll a raider of the loot council addon reported by addon message (ForeignCouncil.lua) into the
+-- running own round r: counted as mainspec 1-100 unless the chat already brought it; readable in a boss fight.
+function ns.CouncilRoll(r, name, value)
+    if not r or r ~= current or r.done or r.practice or r.foreign or r.mode or not name then return nil end
+    local ok, class = inGroup(name)
+    if not ok then return nil end
+    if r.only and not keyIn(r, r.only, name) then return nil end
+    if keyIn(r, r.rolls, name) then return nil end
+    value = tonumber(value)
+    if not value or value < 1 or value > 100 or value % 1 ~= 0 then return nil end
+    r.rolls[name] = { name = name, value = value, low = 1, high = 100, kind = "MS", t = nextSeq(r), class = class }
+    r.order[#r.order + 1] = name
+    plusOf(r, name)
+    changed()
+    return r.rolls[name]
+end
+
+-- F-279: a roll of a practice raider (or the player's own, drawn on this client) into the running
+-- practice round r; kind "MS" or "OS". No chat, no check against the group.
+function ns.PracticeRoll(r, name, value, kind, class)
+    if not r or r ~= current or r.done or not r.practice or not name then return nil end
+    if r.only and not keyIn(r, r.only, name) then return nil end
+    local key = keyIn(r, r.rolls, name)
+    if key then return nil end
+    local high = HIGH[kind]
+    value = tonumber(value)
+    if not high or not value then return nil end
+    r.rolls[name] = { name = name, value = value, low = 1, high = high, kind = kind, t = nextSeq(r),
+                      class = class or (r.classes and r.classes[name]) }
+    r.order[#r.order + 1] = name
+    changed()
+    return r.rolls[name]
 end
 
 -- Hand rolls of a round.
@@ -670,10 +765,10 @@ local function saveRounds()
     if type(AmisiaDB) ~= "table" then return end
     AmisiaDB.rollSave = nil
     local at, list = time(), {}
-    if current and not current.done then list[1] = current end
+    if current and not current.done and not current.practice then list[1] = current end
     for _, r in ipairs(history) do
         if #list >= SAVE_ROUNDS then break end
-        if at - (r.ended or r.started or 0) <= KEEP then list[#list + 1] = r end
+        if not r.practice and at - (r.ended or r.started or 0) <= KEEP then list[#list + 1] = r end
     end
     local rounds = {}
     for _, r in ipairs(list) do rounds[#rounds + 1] = plain(r, 1) end
@@ -782,6 +877,10 @@ ns.RegisterSettings{ key = "rolls", label = L["Roll-Runden"], order = 20, group 
       tip = L["Auf einem deutschen Client eine zweite Zeile auf Englisch, damit Raider mit einem anderen Loot-Addon oder englischem Client sie verstehen: /roll für Mainspec, /roll 99 für Offspec. Die Ansage der Soft-Reserves bekommt ihre Zeilen ebenso auf Englisch."] },
     { key = "rolls.foreignWatch", type = "toggle", label = L["Runden anderer Loot-Addons erkennen"], default = true,
       tip = L["Startet die Lootleitung eine Runde mit einem anderen Loot-Addon, schreibt Amisia die Würfe still mit (keine Ansage). Den Gewinner sagt das andere Addon an."] },
+    { key = "rolls.foreignRoll", type = "toggle", label = L["Runden mit Gargul-Raidern teilen"], default = true,
+      tip = L["Startest du eine Runde, bekommen Raider mit Gargul ihr Gargul-Fenster (Mainspec 1-100, Offspec 1-99), und deine Vergabe steht in ihrer Gargul-Liste. Startet eine Gargul-Leitung eine Runde, öffnet sich dein Würfel-Fenster mit ihren Knöpfen, auch im Bosskampf. Nichts davon, wenn du Gargul selbst an hast."] },
+    { key = "rolls.foreignCouncil", type = "toggle", label = L["Runden mit RCLootCouncil-Raidern teilen"], default = true,
+      tip = L["Startest du als Leiter oder Plündermeister eine Runde, bekommen Raider mit RCLootCouncil dessen Fenster: \"Würfeln\" in einer Würfelrunde, Bedarf und Gier in einer Bedarf/Gier-Runde. Leitet jemand mit RCLootCouncil, antwortest du im Würfel-Fenster, und die Antwort landet in seinem Ratsfenster. Nichts davon, wenn du RCLootCouncil selbst an hast."] },
     { key = "rolls.altClick", type = "toggle", label = L["Alt-Klick im Lootfenster startet einen Roll"], default = true,
       tip = L["Ausschalten, wenn ein anderes Loot-Addon Alt-Klick selbst benutzt."] },
     { key = "rolls.lookHint", type = "choice", label = L["Hinweis im Roll-Fenster: Aussehen schon vergeben"], default = "dungeon",
@@ -793,7 +892,14 @@ ns.RegisterSettings{ key = "rolls", label = L["Roll-Runden"], order = 20, group 
     { key = "rolls.plusOrder", type = "toggle", label = L["Plus-Eins in der Roll-Reihenfolge"], default = false, officer = true,
       tip = L["Weniger Plus-Eins gewinnt vor dem höheren Wurf, nur bei Mainspec."] },
 }}
-ns.RegisterSlash("roll", { officer = true, args = L["<Item-Link> [Sekunden]"], desc = L["Roll-Runde starten"], run = function(rest)
+ns.RegisterSlash("roll", { officer = true, args = L["<Item-Link> [Sekunden] | probe [Item-Link]"], desc = L["Roll-Runde starten"], run = function(rest)
+    -- F-279: "probe" (English "practice") starts a practice round only on this client
+    local word, tail = rest:match("^(%a+)%s*(.-)$")
+    word = word and word:lower()
+    if (word == "probe" or word == "practice") and ns.StartPracticeRoll then -- l10n-ok: typed sub-words
+        ns.StartPracticeRoll(tail)
+        return
+    end
     local link, secs = rest:match("^(.-)%s*(%d*)$")
     local ok, why = ns.StartRoll(link, tonumber(secs))
     if not ok then ns.msg(why or L["Aufruf: /amisia roll <Item-Link> [Sekunden]"]) elseif ns.ShowRollFrame then ns.ShowRollFrame() end

@@ -76,10 +76,12 @@ function ns.IsForeignRollStop(text)
     return false
 end
 
+-- A round of the other addon started by name (a chat line here, or its addon message, ForeignRoll.lua);
+-- s = { link, item, secs, note, ranges }. Also ns.ForeignRollStarted.
 local function started(s, name, sender, arrived)
     -- the loot lead's Amisia (officer view, the elected lead) watches the round
     if ns.Get("rolls.foreignWatch") and ns.IsOfficerView() and ns.IsLootLead and ns.IsLootLead() and ns.WatchForeignRoll then
-        ns.WatchForeignRoll(s.link, s.secs, name)
+        ns.WatchForeignRoll(s.link, s.secs, name, s.ranges)
     end
     -- the starter has Gargul's own window; everyone else gets Amisia's
     local me = ns.UnitFullName("player")
@@ -91,6 +93,7 @@ local function stopped(name)
     if ns.StopForeignRoll then ns.StopForeignRoll(name) end
     if ns.RollWindowForeignEnd then ns.RollWindowForeignEnd(name) end
 end
+ns.ForeignRollStarted, ns.ForeignRollStopped = started, stopped
 
 -- A raid (or party) chat line or raid warning: a start or an end of a Gargul round from the trusted
 -- loot lead. sender is the server's sender, never a part of the text.

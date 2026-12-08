@@ -5,6 +5,22 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(rolls): practice round for the loot lead (F-279)
+
+    "Probe" on the Rolls page starts a round only on your client: six made-up raiders roll over the round's time,
+    one reserved, one with a plus-one, one with full bags, one passes, one never answers. The roll frame and your roll
+    window open as in a real round, the announcement and the result show only in your own chat with "[Probe]", and
+    "Vergeben" only tells who would have got the item. Each click shows the next of three cases: a plain round, a
+    tie with its tie-break, a reservation. Also /amisia roll probe [item].
+
+- feat(rolls): rounds shared with raiders of other roll and loot council addons (F-280, F-281)
+
+    A raider who only runs the other roll addon now gets that addon's own roll window when you start a round, and
+    the award lands in its award list; when its lead starts a round, your roll window opens with its buttons, even
+    in a boss fight, and shows the winner. With the loot council addon you answer its lead's session in your roll
+    window, and as leader or master looter your rounds open its window for its raiders, whose rolls and answers come
+    back into your roll frame. Two switches under Roll-Runden, both on.
+
 ## [v2.132.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.132.0) (2026-12-07)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.131.3...v2.132.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

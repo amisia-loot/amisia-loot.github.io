@@ -179,6 +179,9 @@ def test_two_prefixes_and_one_sender(comm):
         assert 'RegisterAddonMessagePrefix' not in text, f'{rel} registers a prefix of its own'
         # D-195: the third prefix in plain text (D-145, the other layer addon's) went with the layer part
         assert 'CommSendPlain' not in text and 'CommPlainPrefix' not in text, f'{rel} speaks the other layer addon\'s format'
+        # D-209: the other loot addons' prefixes only from their two files
+        if rel not in ('Raid/ForeignRoll.lua', 'Raid/ForeignCouncil.lua'):
+            assert 'CommSendForeign' not in text and 'CommForeign(' not in text, f'{rel} speaks another loot addon\'s format'
 
 
 # ---------------------------------------------------------------- export
@@ -693,6 +696,11 @@ NAMED_IN_CODE = {
     'fojji': ('Gear/DungeonBar.lua', 'local OTHER_DUNGEON_ADDONS = {'),
     'foreverdungeonjournal': ('Gear/DungeonBar.lua', 'local OTHER_DUNGEON_ADDONS = {'),
 }
+# D-209: the prefix and folder of the other roll addon and of the loot council addon, one line of code each
+NAMED_IN_CODE_TOO = {
+    'gargul': ('Raid/ForeignRoll.lua', 'local PREFIX, ADDON_NAME = "GargulComm2", "Gargul"'),
+    'rclootcouncil': ('Raid/ForeignCouncil.lua', 'local PREFIX, ADDON_NAME = "RCLC", "RCLootCouncil"'),
+}
 
 
 # D-05, exception of 2026-10-11 (spec docs/specs/2026-10-11-softres-gargul.md): "Gargul" only in these
@@ -700,7 +708,10 @@ NAMED_IN_CODE = {
 # the roll window mark "(Gargul)", the lead's hint); never in code, a setting key or a chat line sent.
 NAMED_HERE = {
     'gargul': {'Raid/SoftRes.lua', 'Raid/Rolls.lua', 'Raid/RollWindow.lua', 'Raid/RollWatch.lua', 'Raid/RollFrame.lua',
-               'UI/Pages/SoftRes.lua', 'UI/SoftResImport.lua', 'Locales/enUS_raid.lua', 'Locales/enUS_raid2.lua'},
+               'UI/Pages/SoftRes.lua', 'UI/SoftResImport.lua', 'Locales/enUS_raid.lua', 'Locales/enUS_raid2.lua',
+               'Raid/ForeignRoll.lua'},
+    # D-209: the window mark, the setting and the lead's chat line; comments of its file
+    'rclootcouncil': {'Raid/Rolls.lua', 'Raid/RollWindow.lua', 'Raid/ForeignCouncil.lua', 'Locales/enUS_raid2.lua'},
 }
 
 
@@ -723,6 +734,10 @@ def _comment_start(line):
 
 
 def _named_where_allowed(rel, line, name):
+    if name in NAMED_IN_CODE_TOO:
+        where, start = NAMED_IN_CODE_TOO[name]
+        if rel == where and line.startswith(start):
+            return True
     if name in NAMED_IN_CODE:
         where, start = NAMED_IN_CODE[name]
         return rel == where and line.startswith(start)
@@ -748,8 +763,11 @@ def test_other_addons_are_not_named_in_the_addon():
 
 
 def test_the_named_exception_stays_narrow():
-    assert set(NAMED_HERE) == {'gargul'}
+    assert set(NAMED_HERE) == {'gargul', 'rclootcouncil'}
     assert set(NAMED_IN_CODE) == {'fojji', 'foreverdungeonjournal'}
+    assert set(NAMED_IN_CODE_TOO) == {'gargul', 'rclootcouncil'}
+    assert not _named_where_allowed('Raid/ForeignRoll.lua', 'local x = "Gargul"', 'gargul')
+    assert _named_where_allowed('Raid/ForeignRoll.lua', 'local PREFIX, ADDON_NAME = "GargulComm2", "Gargul"', 'gargul')
     assert not _named_where_allowed('Gear/LayerForeign.lua', 'local OTHER_PREFIX = "X"', 'layerswap')
     # no line names the other layer addon any more, and no document either (D-05, D-195)
     lines = [ln for rel, text in addon_files(exts=('.lua', '.toc', '.xml'), skip=('Data/',))

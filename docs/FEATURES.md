@@ -1149,6 +1149,30 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: D-189 (2026-12-02): wieder von A bis Z nach dem Namen; von D-166 bis 2.123.0 in der Reihenfolge des Hauptfensters.
 
 ## Addon: Raid und Loot
+### F-279 Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung
+- Version: -
+- Status: geplant
+- Prüfung: Wenn du allein auf der Seite Rolls "Probe" klickst, dann öffnen sich Roll-Fenster und Würfel-Fenster, sechs Probe-Raider würfeln nacheinander, nach der Zeit steht "[Probe] Stopp! …" nur in deinem Chat, und "Vergeben" sagt "Probe: [Item] wäre an X gegangen. Nichts vergeben, nichts eingetragen.".
+- Prüfung: Wenn du "Probe" ein zweites Mal klickst, dann endet die Runde im Gleichstand, und "Nochmal" startet ein Stechen, das die Probe-Raider auswürfeln; beim dritten Mal gewinnt die Reservierung.
+- Prüfung: Wenn du im Würfel-Fenster der Probe "Mainspec" klickst, dann steht dein Wurf im Roll-Fenster, ohne dass im Chat "würfelt" steht.
+- Notiz: Spec docs/specs/2026-12-08-probe-und-fremde-loot-addons.md, Teil A; DECISIONS D-209. Auch `/amisia roll probe [Item]`. Die Seite Vergaben bleibt unverändert.
+
+### F-280 Gargul-Runden über Gargul's Addon-Nachrichten, in beide Richtungen
+- Version: -
+- Status: geplant
+- Prüfung: Wenn eine Gargul-Leitung (Plündermeister oder Leiter) eine Runde startet, auch im Bosskampf, dann öffnet sich dein Würfel-Fenster mit "Runde von X (Gargul)" und ihren Knöpfen, und ein Klick auf "MS" würfelt 1-100. (braucht: Gruppe mit Gargul-Leitung)
+- Prüfung: Wenn du mit Amisia eine Runde startest, dann öffnet sich bei einem Raider, der nur Gargul hat, Gargul's Würfel-Fenster; sein Wurf steht in deinem Roll-Fenster, und nach dem Vergeben steht das Item in seiner Gargul-Vergabeliste. (braucht: Gruppe)
+- Prüfung: Wenn die Gargul-Leitung das Item vergibt, dann zeigt dein Würfel-Fenster "Gewinner: X". (braucht: Gruppe mit Gargul-Leitung)
+- Notiz: Spec Teil B und C; DECISIONS D-209. Schalter: Roll-Runden, "Runden mit Gargul-Raidern teilen" (an). Das Format ist aus Gargul 8.1.5 abgelesen und im Spiel noch nicht gegen Gargul geprüft.
+
+### F-281 RCLootCouncil: als Raider antworten, als Leitung deren Raider erreichen
+- Version: -
+- Status: geplant
+- Prüfung: Wenn eine RCLootCouncil-Leitung eine Sitzung startet, dann zeigt dein Würfel-Fenster je Item "Runde von X (RCLootCouncil)" mit Bedarf, Gier, Kleines Upgrade und Passen, und deine Antwort steht im Ratsfenster der Leitung. (braucht: Gruppe mit RCLootCouncil-Leitung)
+- Prüfung: Wenn du als Leiter oder Plündermeister mit Amisia eine Runde startest, dann öffnet sich bei einem Raider, der nur RCLootCouncil hat, dessen Fenster mit "Würfeln"; sein Wurf steht in deinem Roll-Fenster. (braucht: Gruppe)
+- Prüfung: Wenn du ohne Leiter- oder Plündermeisterrolle eine Runde startest, dann sagt dein Chat einmal "RCLootCouncil-Raider bekommen die Runde nicht: nur Leiter oder Plündermeister.". (braucht: Gruppe)
+- Notiz: Spec Teil D und E; DECISIONS D-209. Schalter: Roll-Runden, "Runden mit RCLootCouncil-Raidern teilen" (an). Das Format ist aus RCLootCouncil 3.26.1 (Forever) abgelesen und im Spiel noch nicht geprüft.
+
 ### F-276 Lootregeln: Ziel "Zufall" und eine Regel für Rezepte
 - Version: 2.130.0
 - Status: gebaut

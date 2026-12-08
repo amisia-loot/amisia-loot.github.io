@@ -33,6 +33,7 @@ local function roundLine(r)
     local hand = ns.ManualRollCount and ns.ManualRollCount(r) or 0
     if hand > 0 then extra = extra .. L["  %d von Hand"]:format(hand) end
     if r.dirty then extra = extra .. L["  |cffe0a344Ergebnis nicht angesagt|r"] end
+    if r.practice then extra = extra .. "  " .. L["(Probe)"] end
     return ("%s  %s%s  %s%s"):format(date("%H:%M", r.started or 0), r.name or "?", r.copies and (" (%dx)"):format(r.copies) or "", who, extra)
 end
 ns.RoundLine = roundLine
@@ -52,9 +53,12 @@ ns.RegisterPanel{ key = "rolls", label = "Rolls", sub = L["Die laufende Würfelr
         W.Tooltip(f.addRoll, L["Wurf eintragen"], L["Trägt einen Wurf von Hand in die Runde ein, etwa wenn der Chat im Bosskampf nicht lesbar ist."])
         f.again = W.Link(f, L["Erneut ansagen"], function() if ns.LootAnnounceAgain then ns.LootAnnounceAgain() end end)
         W.Tooltip(f.again, L["Erneut ansagen"], L["Sagt die Items des offenen Lootfensters noch einmal im Schlachtzugschat an."])
+        -- F-279: a practice round only on this client (RollPractice.lua)
+        f.practice = W.Link(f, L["Probe"], function() if ns.StartPracticeRoll then ns.StartPracticeRoll("") end end)
+        W.Tooltip(f.practice, L["Probe"], L["Eine Runde nur bei dir, mit sechs erfundenen Raidern: Roll-Fenster, Würfel-Fenster, Ansage, Stechen und Vergeben zum Ausprobieren. Nichts geht in den Chat, nichts wird vergeben oder eingetragen. Jeder Klick zeigt den nächsten von drei Fällen. Auch: /amisia roll probe [Item]"])
         f.addRoll:Hide()
         f.again:Hide()
-        f.headRight = { f.addRoll, f.again, f.open }
+        f.headRight = { f.practice, f.addRoll, f.again, f.open }
         f:Place(1, { { f.current, fill = true } }, f.headRight, { shown = true })
         f:Footer({ { "hint", lines = 2, help = true } })
         f.headFrame, f.heads = f:Columns(COLS)

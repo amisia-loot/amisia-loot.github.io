@@ -184,6 +184,15 @@ function ns.AddAwardTo(s, f)
     push({ op = "add", s = s, id = a.id })
     changed()
     report("add", s, { a = a })
+    -- the raiders of other loot addons learn the award of an own round (D-209)
+    if quiet == 0 and s == ns.Active() then
+        for _, fn in ipairs({ ns.RollAddonAwarded or false, ns.CouncilAwarded or false }) do
+            if fn then
+                local ok, err = pcall(fn, a)
+                if not ok then ns.ReportError(err) end
+            end
+        end
+    end
     return a
 end
 
@@ -271,6 +280,10 @@ function ns.DeleteAward(s, id)
     push({ op = "delete", s = s, id = id })
     changed()
     report("delete", s, { id = id })
+    if quiet == 0 and ns.RollAddonAwardGone then
+        local ok, err = pcall(ns.RollAddonAwardGone, id)
+        if not ok then ns.ReportError(err) end
+    end
     return a
 end
 

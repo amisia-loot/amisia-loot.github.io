@@ -33,6 +33,7 @@ local DONE_Y = -50                        -- a finished round: the result where 
 local ROW_H, DONE_H = 108, 68             -- a running round, a finished one
 local TOP = T.TITLE_H + 6                 -- the first round under the title bar
 local MAX_ROWS = 3                        -- the running round and the results of the ones before
+local MAX_OPTIONS = 4                     -- answers of another loot addon's session (ForeignCouncil.lua)
 local MAX_ITEM = 120                      -- characters of the item string in WS
 local MAX_RESERVERS, MAX_TIE = 8, 10
 local MSG_BYTES = 250                     -- one addon message (Comm.lua)
@@ -167,7 +168,10 @@ local function hintsOf(r)
     local out, mine = {}, false
     local my = me()
     local id = ns.ItemID(r.item)
-    if r.foreign then out[#out + 1] = GREY .. L["Runde von %s (Gargul)"]:format(r.lead or "?") .. "|r" end
+    if r.foreign then
+        local mark = r.foreignAddon == "rclc" and L["Runde von %s (RCLootCouncil)"] or L["Runde von %s (Gargul)"]
+        out[#out + 1] = GREY .. mark:format(r.lead or "?") .. "|r"
+    end
     if r.fnote then out[#out + 1] = r.fnote end
     if r.tie then out[#out + 1] = ORANGE .. L["Stechen: %s"]:format(table.concat(r.tie, ", ")) .. "|r" end
     -- reservations as the loot lead sent them
@@ -304,8 +308,12 @@ local function answer(r, what, amount)
     if r.test then
         r.note = L["Probe: nichts gesendet."]
     elseif r.foreign then
-        -- a round of another loot addon: its "Pass" sends nothing either
+        -- a round of another loot addon: its own answer (ForeignCouncil.lua), else nothing (a pass there sends nothing)
         r.note = nil
+        if r.answerFn then
+            local ok, why = r.answerFn(r, what)
+            if not ok then r.choice, r.note = nil, why end
+        end
     elseif r.own then
         local cur = ownRound(r)
         local my = me()
@@ -324,9 +332,29 @@ end
 
 local function roll(r, kind)
     if not canAct(r) then return end
+    if r.practice then
+        -- F-279: a practice round draws the number here; no /roll reaches the chat
+        local value = math.random(1, kind == "MS" and 100 or 99)
+        r.choice, r.rolled = kind, value
+        local cur = ownRound(r)
+        local my = me()
+        if cur and my then ns.PracticeRoll(cur, my, value, kind, select(2, UnitClass("player"))) end
+        refresh()
+        return
+    end
     if type(RandomRoll) ~= "function" then return end
     r.choice, r.rolled = kind, nil
-    if kind == "MS" then RandomRoll(1, 100) else RandomRoll(1, 99) end
+    -- the own chat line goes to the row that asked for it first (several rows of a session can roll)
+    r.awaitRoll = now()
+    -- another loot addon's round rolls in its own ranges (D-209)
+    local g = r.ranges and r.ranges[kind]
+    if g then
+        RandomRoll(g.min, g.max)
+    elseif kind == "MS" then
+        RandomRoll(1, 100)
+    else
+        RandomRoll(1, 99)
+    end
     refresh()
 end
 
@@ -402,6 +430,9 @@ local function buildRow(i)
     row.bidEdit:SetMaxLetters(6)   -- a bid is at most 999999 (Points.lua MAX_AMOUNT)
     row.bidEdit:SetScript("OnEnterPressed", function() bid(row) end)
     row.bidBtn = button(row, L["Bieten##Knopf"], function() bid(row) end)
+    -- the answers of another loot addon's session (ForeignCouncil.lua): up to MAX_OPTIONS, labelled by it
+    row.opts = {}
+    for k = 1, MAX_OPTIONS do row.opts[k] = button(row, "", function(r) answer(r, k) end) end
     row.pass = button(row, L["Passen"], function(r) answer(r, "P") end)
     row.status = W.Text(row, T.FONT.text, WIDTH - 2 * PAD)
     row.status:SetPoint("TOPLEFT", PAD, STATUS_Y)
@@ -431,7 +462,8 @@ local function statusOf(r)
     if r.done then return GOLD .. (r.result or L["Runde vorbei."]) .. "|r" end
     local parts = {}
     if r.choice == "MS" or r.choice == "OS" then
-        local word = r.choice == "MS" and L["Mainspec"] or L["Offspec"]
+        local g = r.ranges and r.ranges[r.choice]
+        local word = g and g.label or (r.choice == "MS" and L["Mainspec"] or L["Offspec"])
         parts[#parts + 1] = r.rolled and L["Gewürfelt: %s %d"]:format(word, r.rolled) or L["Gewürfelt: %s"]:format(word)
     elseif r.choice == "P" then
         parts[#parts + 1] = L["Gepasst."]
@@ -441,6 +473,8 @@ local function statusOf(r)
         parts[#parts + 1] = L["Gesagt: Gier."]
     elseif r.choice == "B" then
         parts[#parts + 1] = L["Geboten: %d."]:format(r.amount or 0)
+    elseif type(r.choice) == "number" and r.options and r.options[r.choice] then
+        parts[#parts + 1] = L["Geantwortet: %s."]:format(r.options[r.choice])
     end
     if r.note then parts[#parts + 1] = r.note end
     local text = table.concat(parts, " ")
@@ -481,8 +515,31 @@ local function fillRow(row, r)
     local rolling = r.art == "R" or r.tie ~= nil
     local act = canAct(r)
     local rolled = r.choice == "MS" or r.choice == "OS"
-    row.ms:SetShown(rolling and not r.done)
-    row.os:SetShown(rolling and not r.done)
+    local ranges = r.ranges
+    row.ms:SetShown(rolling and not r.done and (not ranges or ranges.MS ~= nil))
+    row.os:SetShown(rolling and not r.done and (not ranges or ranges.OS ~= nil))
+    if row.ranged ~= r or row.rangedRev ~= r.rev then
+        -- another loot addon's labels and ranges, else Mainspec and Offspec
+        row.ranged, row.rangedRev = r, r.rev
+        row.ms:SetText(ranges and ranges.MS and ranges.MS.label or L["Mainspec"])
+        row.os:SetText(ranges and ranges.OS and ranges.OS.label or L["Offspec"])
+        W.FitChip(row.ms, 60, 140)
+        W.FitChip(row.os, 60, 140)
+        -- the answers and Passen share the row's width
+        local n = r.options and #r.options or 0
+        local each = n > 0 and math.floor((WIDTH - 2 * PAD - 6 * n) / (n + 1)) or 140
+        for i, b in ipairs(row.opts) do
+            local text = r.options and r.options[i]
+            if text then
+                b:SetText(text)
+                W.FitChip(b, math.min(50, each), each)
+            end
+        end
+    end
+    for i, b in ipairs(row.opts) do
+        b:SetShown(r.art == "C" and r.options ~= nil and r.options[i] ~= nil and not r.done)
+        b:SetEnabled(act and r.choice ~= "P")
+    end
     row.need:SetShown(r.art == "N" and not r.tie and not r.done)
     row.greed:SetShown(r.art == "N" and not r.tie and not r.done)
     row.bidEdit:SetShown(r.art == "B" and not r.tie and not r.done)
@@ -503,7 +560,8 @@ local function fillRow(row, r)
     row.need:SetEnabled(act)
     row.greed:SetEnabled(act)
     row.bidBtn:SetEnabled(act)
-    W.Row(row, { row.ms, row.os, row.need, row.greed, row.bidEdit, row.bidBtn, row.pass }, 6, PAD, BUTTON_Y, { shown = true })
+    W.Row(row, { row.ms, row.os, row.need, row.greed, row.bidEdit, row.bidBtn, row.opts[1], row.opts[2], row.opts[3], row.opts[4],
+                 row.pass }, 6, PAD, BUTTON_Y, { shown = true })
     -- a finished round: the result in the bar's place, the row shorter
     row.bar:SetShown(not r.done)
     row.status:ClearAllPoints()
@@ -558,7 +616,7 @@ end
 local function dropRunning()
     local keep = {}
     for _, r in ipairs(rounds) do
-        if r.done then keep[#keep + 1] = r end
+        if r.done then keep[#keep + 1] = r else r.dropped = true end
     end
     rounds = keep
 end
@@ -572,7 +630,7 @@ local function startRound(f, lead, leadRaw, opts, arrived)
     local r = { rid = f[1], item = f[2], secs = tonumber(f[3]) or 20, art = f[4], reservers = splitNames(f[6]),
                 min = tonumber(f[7]), cost = f[4] == "N" and tonumber(f[7]) or nil, costOS = tonumber(f[8]),
                 sealed = flags:find("S", 1, true) and true or nil, lead = lead, leadRaw = leadRaw,
-                own = opts.own, test = opts.test, foreign = opts.foreign, fnote = opts.note }
+                own = opts.own, test = opts.test, foreign = opts.foreign, fnote = opts.note, practice = opts.practice }
     if r.art ~= "B" then r.min = nil end
     if flags:find("T", 1, true) then r.tie = splitNames(f[9]) end
     -- F-274: the copies of the item (field 10, 2-5)
@@ -580,7 +638,11 @@ local function startRound(f, lead, leadRaw, opts, arrived)
     if copies and copies >= 2 and copies <= 5 then r.copies = math.floor(copies) end
     r.startAt = arrived or now()
     r.endsAt = r.startAt + r.secs
-    dropRunning()
+    -- another loot addon's round (D-209): its name, ranges, answers and how an answer goes back
+    r.foreignAddon, r.ranges, r.options, r.answerFn, r.onRolled = opts.addon, opts.ranges, opts.options, opts.answerFn, opts.onRolled
+    r.key = opts.key
+    -- the items of one session of another loot addon stand side by side; anything else replaces the running round
+    if not opts.keep then dropRunning() end
     -- a tie-break shows only to those tied
     if r.tie and not among(r.tie, me()) then
         refresh()
@@ -588,7 +650,7 @@ local function startRound(f, lead, leadRaw, opts, arrived)
     end
     -- F-247: full bags are told to the loot lead at the start (a won item could not reach them), even when
     -- the window then stays shut (rollwin.onlyMine): a roll typed in the chat counts as well
-    if not opts.test and not opts.foreign and bagsFull() then
+    if not opts.test and not opts.foreign and not opts.practice and bagsFull() then
         if opts.own then
             local cur = ownRound(r)
             if cur and markFull then markFull(cur, me()) end
@@ -604,7 +666,21 @@ local function startRound(f, lead, leadRaw, opts, arrived)
         return nil
     end
     table.insert(rounds, 1, r)
-    while #rounds > MAX_ROWS do table.remove(rounds) end
+    -- too many rows: a finished one goes first, else the oldest (marked, so its session sends no answer for it)
+    while #rounds > MAX_ROWS do
+        local drop
+        for i = #rounds, 1, -1 do
+            if rounds[i].done then drop = i break end
+        end
+        -- then one this client has answered already
+        for i = #rounds, 1, -1 do
+            if drop then break end
+            if rounds[i].choice ~= nil then drop = i end
+        end
+        drop = drop or #rounds
+        rounds[drop].dropped = true
+        table.remove(rounds, drop)
+    end
     if ns.Get("rollwin.sound") and type(PlaySound) == "function" and SOUNDKIT then
         local kit = SOUNDKIT.UI_BONUS_LOOT_ROLL_START or SOUNDKIT.RAID_WARNING
         if kit then pcall(PlaySound, kit) end
@@ -773,6 +849,14 @@ function ns.RollWindowStarted(r)
     if ns.Get("rollwin.enabled") and ns.Get("rollwin.self") then startRound(fields, me(), nil, { own = true }) end
 end
 
+-- F-279: a practice round (Rolls.lua) opens only the lead's own window; nothing is sent.
+function ns.RollWindowPractice(r)
+    if not r or r.done then return end
+    r.wid = ("%04x"):format(math.random(0, 65535))
+    r.passed = r.passed or {}
+    startRound(wsFields(r), me(), nil, { own = true, practice = true })
+end
+
 -- The result field of WE for finished round r.
 local function resultField(r)
     if r.tie and not r.winner then return "T" end
@@ -794,16 +878,67 @@ function ns.RollWindowForeign(s, lead, leadRaw, arrived)
     if not ns.Get("rollwin.enabled") or not ns.Get("rollwin.foreign") or inPvP() then return nil end
     if type(s) ~= "table" or not lead then return nil end
     local t = now()
-    for _, r in ipairs(rounds) do
-        if not r.done and not r.foreign and t < r.endsAt then return nil end
-    end
     local item = itemString(s.link)
     if not item then return nil end
+    local roster = ns.GroupRoster()
+    for _, r in ipairs(rounds) do
+        if not r.done and not r.foreign and t < r.endsAt then return nil end
+        -- the same round from its chat line and its addon message (D-209): one row; a key (a session's
+        -- item) is the same round too
+        if not r.done and r.foreign and t < r.endsAt and r.lead and ns.SameNameIn(r.lead, lead, roster)
+            and ((s.key and r.key == s.key) or (not s.key and ns.ItemID(r.item) == ns.ItemID(item))) then
+            -- what the second sight brings (the addon message after the chat line, a reroll of a session's
+            -- item): its ranges, answers and callbacks; the row redraws its buttons
+            if s.ranges then r.ranges, r.art = s.ranges, "R" end
+            if s.options then r.options, r.art = s.options, "C" end
+            if s.answerFn then r.answerFn = s.answerFn end
+            if s.onRolled then r.onRolled = s.onRolled end
+            r.rev = (r.rev or 0) + 1
+            refresh()
+            return r
+        end
+    end
     local secs = math.max(5, math.min(120, math.floor(tonumber(s.secs) or 20)))
     local reserved = ns.ReservedBy and ns.ReservedBy(ns.ItemID(item)) or {}
     local f = { ("%04x"):format(math.random(0, 65535)), item, tostring(secs), "R", "-",
                 nameList(reserved, MAX_RESERVERS, 200), "-", "-", "-" }
-    return startRound(f, lead, leadRaw, { foreign = true, note = s.note }, arrived)
+    if s.art == "C" then f[4] = "C" end
+    return startRound(f, lead, leadRaw, { foreign = true, note = s.note, addon = s.addon, ranges = s.ranges, options = s.options,
+                                          answerFn = s.answerFn, onRolled = s.onRolled, key = s.key, keep = s.keep }, arrived)
+end
+
+-- ForeignRoll.lua, ForeignCouncil.lua: lead's award of item to winner: the row of that round says so
+-- (also a finished one, until it closes). key: the round of a session's item instead of the item.
+function ns.RollWindowForeignWinner(lead, item, winner, key)
+    local roster = ns.GroupRoster()
+    local hit
+    for _, r in ipairs(rounds) do
+        if r.foreign and r.lead and ns.SameNameIn(r.lead, lead, roster)
+            and ((key and r.key == key) or (not key and ns.ItemID(r.item) == item)) then
+            r.done = true
+            r.result = L["Gewinner: %s"]:format(winner)
+            r.closeAt = now() + WINNER_FOR
+            hit = r
+        end
+    end
+    if hit then refresh() end
+    return hit
+end
+
+-- ForeignCouncil.lua: the session of lead ended: its rows end ("Runde vorbei.") unless a winner is shown.
+function ns.RollWindowForeignSessionEnd(lead)
+    local roster = ns.GroupRoster()
+    local hit
+    for _, r in ipairs(rounds) do
+        if r.foreign and r.key and not r.done and r.lead and ns.SameNameIn(r.lead, lead, roster) then
+            r.done = true
+            r.result = L["Runde vorbei."]
+            r.closeAt = now() + WINNER_FOR
+            hit = r
+        end
+    end
+    if hit then refresh() end
+    return hit
 end
 
 -- RollWatch.lua: lead said "Stop your rolls!": its rounds end ("Runde vorbei.", the winner comes from
@@ -825,7 +960,7 @@ end
 
 -- Rolls.lua: round r ended (time or Stopp); the raiders' windows show the winner.
 function ns.RollWindowEnded(r)
-    if not r or not r.wsSent or r.weSent then return end
+    if not r or r.weSent or not (r.wsSent or r.practice) then return end
     r.weSent = true
     local winner = okName(r.winner) and r.winner or "-"
     local res = resultField(r)
@@ -836,7 +971,7 @@ function ns.RollWindowEnded(r)
     if more == "-" then more = nil end
     local fields = { r.wid, "D", winner, res }
     if more then fields[5] = more end
-    ns.CommSend("WE", fields, "RAID", nil, { ttl = END_TTL, key = "WE:" .. r.wid })
+    if not r.practice then ns.CommSend("WE", fields, "RAID", nil, { ttl = END_TTL, key = "WE:" .. r.wid }) end
     endRound(r.wid, nil, winner, res, true, "D", more)
     for _, w in ipairs(r.winners or (winner ~= "-" and { winner }) or {}) do
         if fullOne(r, w) then
@@ -849,7 +984,7 @@ end
 -- round r; nil otherwise. Without an answer: raiders with Amisia (from this version on) in the
 -- group, among the tied in a tie-break, that neither rolled, bid, said need or greed nor passed.
 function ns.RollWindowTally(r)
-    if not r or not r.wsSent then return nil end
+    if not r or not (r.wsSent or r.practice) then return nil end
     local roster = r.roster or ns.GroupRoster()
     -- the keys of a set by their lower first name, once per call: ns.SameNameIn matches no key
     -- with another first name
@@ -885,7 +1020,8 @@ function ns.RollWindowTally(r)
         if not inSet(r.rolls, name) then passed = passed + 1 end
     end
     local missing = 0
-    for _, name in ipairs(ns.AmisiaInGroup and ns.AmisiaInGroup(SINCE) or {}) do
+    -- a practice round (F-279): its practice raiders and the player are the group with Amisia
+    for _, name in ipairs(r.practice and r.roster or (ns.AmisiaInGroup and ns.AmisiaInGroup(SINCE)) or {}) do
         if tiedIn(r, name) and not inSet(r.rolls, name) and not inSet(r.passed, name) then missing = missing + 1 end
     end
     local line = L["passt: %d · ohne Antwort: %d"]:format(passed, missing)
@@ -962,14 +1098,42 @@ ns.OnEvent("CHAT_MSG_SYSTEM", function(text)
     -- raider's number never shows as the own, nor closes the own buttons)
     if not a or not ns.SameNameInGroup(a[1], me()) then return end
     local value, low, high = tonumber(a[2]), tonumber(a[3]), tonumber(a[4])
-    local kind = (low == 1 and high == 100 and "MS") or (low == 1 and high == 99 and "OS") or nil
-    if not kind or not value then return end
-    for _, r in ipairs(rounds) do
-        if not r.done and (r.art == "R" or r.tie) and not r.rolled then
-            if r.choice ~= "MS" and r.choice ~= "OS" then r.choice = kind end
-            if r.choice == kind then r.rolled = value end
-            refresh()
-            return
+    if not value then return end
+    -- the rows that may take it: the one that asked first (its button), else the newest as before
+    local cands = {}
+    for i, r in ipairs(rounds) do
+        if not r.done and (r.art == "R" or r.tie) and not r.rolled then cands[#cands + 1] = { r = r, i = i } end
+    end
+    table.sort(cands, function(p, q)
+        local x, y = p.r.awaitRoll or math.huge, q.r.awaitRoll or math.huge
+        if x ~= y then return x < y end
+        return p.i < q.i
+    end)
+    for _, c in ipairs(cands) do
+        local r = c.r
+        do
+            -- the round's own ranges (another loot addon, D-209), else 1-100 and 1-99
+            local kind
+            if r.ranges then
+                for _, k in ipairs({ "MS", "OS" }) do
+                    local g = r.ranges[k]
+                    if g and low == g.min and high == g.max then kind = k break end
+                end
+            else
+                kind = (low == 1 and high == 100 and "MS") or (low == 1 and high == 99 and "OS") or nil
+            end
+            if kind then
+                if r.choice ~= "MS" and r.choice ~= "OS" then r.choice = kind end
+                if r.choice == kind then
+                    r.rolled = value
+                    if r.onRolled then
+                        local ok, err = pcall(r.onRolled, r, value)
+                        if not ok then report(err) end
+                    end
+                end
+                refresh()
+                return
+            end
         end
     end
 end)

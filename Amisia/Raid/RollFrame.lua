@@ -127,9 +127,39 @@ local function confirmGive(name)
         return
     end
     -- F-273: the question warns when the winner said at the start that the bags are full
-    local which = (ns.RollBagsFull and ns.RollBagsFull(r, name)) and "AMISIA_GIVE_FULL" or "AMISIA_GIVE"
+    local full = ns.RollBagsFull and ns.RollBagsFull(r, name)
+    -- F-279: a practice round asks the same and hands out nothing
+    local which = r.practice and (full and "AMISIA_GIVE_PRACTICE_FULL" or "AMISIA_GIVE_PRACTICE")
+        or (full and "AMISIA_GIVE_FULL" or "AMISIA_GIVE")
     StaticPopup_Show(which, r.link or r.name, name, { name = name, item = r.item, link = r.link })
 end
+
+local function practiceGiven(_, data)
+    if not data then return end
+    ns.msg(L["Probe: %s wäre an %s gegangen. Nichts vergeben, nichts eingetragen."]:format(data.link or ("Item " .. tostring(data.item)), data.name))
+end
+
+StaticPopupDialogs["AMISIA_GIVE_PRACTICE"] = {
+    text = L["[Probe] %s an %s vergeben?"],
+    button1 = L["Vergeben"],
+    button2 = L["Abbrechen"],
+    OnAccept = practiceGiven,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+StaticPopupDialogs["AMISIA_GIVE_PRACTICE_FULL"] = {
+    text = L["[Probe] %s an %s vergeben? Volle Taschen bei Rundenbeginn."],
+    button1 = L["Vergeben"],
+    button2 = L["Abbrechen"],
+    OnAccept = practiceGiven,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
 
 StaticPopupDialogs["AMISIA_GIVE"] = {
     text = L["%s an %s vergeben?"],
@@ -178,6 +208,8 @@ local function showHint(r)
     local line
     if F.reason then
         line = "|cffe05050" .. F.reason .. "|r"
+    elseif r and r.practice then
+        line = "|cffe0a344" .. L["Probe: nur bei dir, nichts geht in den Chat, nichts wird vergeben."] .. "|r"
     elseif r and r.foreign then
         -- a round the lead started with Gargul: watched, Gargul decides (RollWatch.lua)
         line = "|cffe0a344" .. L["Gargul-Runde: Gargul sagt den Gewinner an."] .. "|r"
@@ -220,7 +252,8 @@ end
 -- Asks the raid once per round who needs the item, unless it was asked in the last 30 minutes
 -- (the loot announcement asks too) or this client may not ask.
 local function askFor(r)
-    if not r or r.done or r.needAsked or not compareOn() then return end
+    -- a practice round (F-279) asks nobody; a watched round of another addon neither asks twice
+    if not r or r.done or r.needAsked or r.practice or not compareOn() then return end
     r.needAsked = true
     if ns.Get("need.ask") == false or not ns.NeedAsk or not ns.NeedCanAsk or not ns.NeedCanAsk() then return end
     if ns.NeedOf and ns.NeedOf(r.item) then return end
@@ -405,7 +438,7 @@ refresh = function()
         showPrio(nil)
         return
     end
-    header:SetText((r.link or r.name) .. (r.copies and (" (%dx)"):format(r.copies) or ""))
+    header:SetText((r.practice and L["Probe: "] or "") .. (r.link or r.name) .. (r.copies and (" (%dx)"):format(r.copies) or ""))
     local info = showUpgrades(r)
     local hasPrio = showPrio(r)
     if r.done then

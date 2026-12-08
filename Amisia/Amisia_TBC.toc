@@ -55,6 +55,7 @@ Core\SelfTestData.lua
 Raid\Record.lua
 Raid\Mats.lua
 Raid\Awards.lua
+Raid\ForeignWire.lua
 Raid\Rolls.lua
 Raid\RollFrame.lua
 Raid\AwardDialog.lua
@@ -80,8 +81,11 @@ Raid\BankShare.lua
 Raid\Need.lua
 Raid\LootRules.lua
 Raid\RollWindow.lua
+Raid\RollPractice.lua
 Raid\RaidNoteWindow.lua
 Raid\RollWatch.lua
+Raid\ForeignRoll.lua
+Raid\ForeignCouncil.lua
 Raid\Calendar.lua
 Raid\CalendarWrite.lua
 Raid\CalendarCreate.lua

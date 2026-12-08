@@ -6284,3 +6284,58 @@ sehen kann?", dann "Passt")
 - **Nur Ansehen:** Der Planer zeigt Modell, Teile und Wertung des Mitglieds. Vorschläge für das Mitglied kommen
   vielleicht später.
 **Durchgesetzt durch:** `tests/test_member_gear.lua`, `tests/test_member_gear_view.lua`.
+
+## D-209 Probe-Verteilung; Runden mit Gargul und RCLootCouncil über deren Addon-Nachrichten
+
+**Datum:** 2026-12-08
+**Entscheidung:** (F-279, F-280, F-281, Spec `docs/specs/2026-12-08-probe-und-fremde-loot-addons.md`, Nutzer 2026-12-08:
+"können wir beim raid so ein test button für das rollen von items machen und für den der die itemsverrollt … und können
+wir es mit der aktuellen version von gargul und lootcouncil kompatibel machen", dann "Lesen und senden" und "Beide Seiten")
+- **Probe (F-279):** Eine Runde nur auf dem eigenen Client mit sechs erfundenen Raidern (`Raid/RollPractice.lua`).
+  - Ihre Zeilen gehen nur in den eigenen Chat ("[Probe] ...").
+  - Der eigene Wurf wird gezogen, ohne `/roll`.
+  - "Vergeben" sagt nur, wer es bekommen hätte.
+  - Keine Vergabe, keine Lootregel, kein Speichern (`rollSave`), kein `ns.RoundsOf` sieht sie.
+  - Eine echte Runde geht vor.
+- **Ändert D-44 ("lesen, nie senden") und D-19 ("genau zwei Präfixe"):**
+  - Amisia meldet die Präfixe `GargulComm2` und `RCLC` an, nur solange `rolls.foreignRoll` bzw.
+    `rolls.foreignCouncil` an ist (beide an).
+  - Es liest und sendet darauf nur, was die Spec nennt. Alles geht durch die Warteschlange von `Core/Comm.lua`
+    (`ns.CommForeign`, `ns.CommSendForeign`): Sperre, Drossel je Präfix, nie GUILD.
+  - Die Formate baut `Raid/ForeignWire.lua` selbst nach. D-19's "keine fremden Bibliotheken" bleibt.
+- **Gargul (F-280):**
+  - **Lesen:** Start (10), Stopp (11) und Vergabe (35) vom Plündermeister, ohne Master Loot vom Leiter, der eigenen
+    Gruppe. Ein Offiziersrang ist dafür nicht nötig (anders als die Chatzeilen von D-44), weil nur ein Würfel-Fenster
+    aufgeht.
+  - **Senden:** Für die eigene Würfelrunde der geprüften Lootleitung gehen Start (MS 1-100, OS 1-99, Notiz "Amisia"),
+    Stopp und die Vergabe des Items (op 1, bei Löschen op 3).
+  - **Nie:** Version, Absendername, andere Aktionen. Nichts, wenn die Lootleitung Gargul selbst geladen hat.
+- **RCLootCouncil (F-281):**
+  - **Als Raider:** von dessen Leitung (Plündermeister, sonst Leiter) `mldb`, `lootTable`, `reroll`, `awarded` und
+    `session_end`. Zurück gehen `lootAck`, `response` (Knopf, PASS, TIMEOUT) und `roll`.
+  - **Als Leitung:** nur als Plündermeister oder Leiter, sonst einmal je Sitzung eine Chatzeile. Es gehen `mldb`,
+    `lootTable` mit einem Item (Würfelrunde: isRoll; Bedarf/Gier-Runde: zwei Knöpfe), `session_end` und `history`.
+    Zurück kommen `response` und `roll`; ein `roll` zählt als Mainspec, auch im Bosskampf.
+  - **Nie:** Versionsprüfung, `StartHandleLoot` (sonst passen dessen Raider im Gruppenplündern), Rat, Stimmen.
+    Gebotsrunden gehen nicht hinaus.
+- **D-05:** Die Ordner- und Präfixnamen stehen je in einer Codezeile (`local PREFIX, ADDON_NAME = ...` in
+  `Raid/ForeignRoll.lua` und `Raid/ForeignCouncil.lua`). "Gargul" und "RCLootCouncil" stehen zusätzlich in
+  Kommentaren dieser Dateien, in den Texten der Fenstermarke, der zwei Schalter und der Chatzeile der Lootleitung
+  ("RCLootCouncil-Raider bekommen die Runde nicht: ...").
+- **Nachtrag nach der Prüfung (2026-12-08):** Ein Stechen geht an keines der beiden Addons (sie würden es allen
+  öffnen). Gargul's Stopp geht nur bei einem vorzeitigen Ende hinaus, sein Start wartet höchstens 5 s in der
+  Warteschlange. Eine RCLootCouncil-Sitzung zeigt höchstens 3 Items zugleich, die übrigen nach jeder Antwort; eine
+  nie gezeigte Zeile sendet kein TIMEOUT. Ein `roll` mit "-" ist ein Passen. Ein Wurf geht an die Zeile, deren
+  Knopf ihn verlangt hat. Fremde Nachrichten werden nur aus der eigenen Gruppe zusammengesetzt. Die Probe fragt
+  niemanden "Wer braucht das?", weicht einer echten Gargul-Runde und startet nicht, solange die letzte echte Runde
+  im laufenden Raid noch nicht vergeben ist. Eine geänderte Vergabe geht nicht an die anderen Addons, eine gelöschte
+  nach einem /reload auch nicht (die Prüfsumme lebt nur im Speicher).
+**Grund:** Wunsch des Nutzers. Gemischte Raids sollen mit jedem dieser Addons mitmachen können. Die Addon-Nachrichten
+sind im Bosskampf nicht geheim, die Chatzeilen schon.
+**Folge:** Gargul ist "All Rights Reserved": Amisia baut nur das Format nach, kein Code wird übernommen. Ändert eines
+der Addons sein Format, bricht nur dieser Teil; die Chat-Erkennung von D-44 bleibt als Rückfall. Gesendetes ist ohne
+Prüfung im Spiel nur aus dem Lesen der Quellen abgeleitet (byte-genau geprüft gegen die eigenen Leser, nicht gegen die
+Originale).
+**Durchgesetzt durch:** `tests/test_roll_practice.lua`, `tests/test_foreign_wire.lua`, `tests/test_foreign_roll.lua`,
+`tests/test_foreign_council.lua`, `tools/tests/test_contracts.py::test_two_prefixes_and_one_sender`,
+`tools/tests/test_contracts.py::test_the_named_exception_stays_narrow`.

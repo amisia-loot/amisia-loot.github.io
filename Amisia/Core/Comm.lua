@@ -802,6 +802,7 @@ function ns.CommHeld() return held or lockedNow() end
 -- The send queue
 ---------------------------------------------------------------------------
 local queue = {}          -- { prefix, text, chan, target, key, expires, ready, tries, kind, desc }
+local foreign = {}        -- D-209: another loot addon's prefix -> { on, registered, handler = fn(text, chan, sender) }
 local msgTokens = { [PREFIX_CTRL] = MSG_BURST, [PREFIX_DATA] = MSG_BURST }
 local byteTokens, refilledAt = BYTE_BURST, nil
 local pausedUntil = 0
@@ -840,6 +841,8 @@ end
 local function attempt(i)
     local e = queue[i]
     local ok = channelOk(e.chan, e.target, e.anyone)
+    -- a part of another loot addon's message whose switch went off meanwhile
+    if ok and e.prefix ~= PREFIX_CTRL and e.prefix ~= PREFIX_DATA and not (foreign[e.prefix] and foreign[e.prefix].on) then ok = false end
     if not ok then
         stats.dropped = stats.dropped + 1
         removeAt(i)
@@ -911,8 +914,10 @@ local function pick()
     local ctrl, data
     for i, e in ipairs(queue) do
         if e.ready <= t and (not e.low or not urgent) and free(e) then
-            if e.prefix == PREFIX_CTRL then
-                if not ctrl then ctrl = i end
+            -- the parts of another loot addon's message (D-209) go in the control lane, in their order; a
+            -- prefix without tokens left does not hold up the others
+            if e.prefix ~= PREFIX_DATA then
+                if not ctrl and (e.prefix == PREFIX_CTRL or (msgTokens[e.prefix] or 0) >= 1) then ctrl = i end
             elseif not data then
                 data = i
             end
@@ -921,7 +926,7 @@ local function pick()
     end
     if ctrl then
         local e = queue[ctrl]
-        if msgTokens[PREFIX_CTRL] >= 1 and byteTokens >= cost(e) then return ctrl end
+        if (msgTokens[e.prefix] or 0) >= 1 and byteTokens >= cost(e) then return ctrl end
     end
     if data then
         local e = queue[data]
@@ -1033,6 +1038,56 @@ function ns.CommSend(kind, fields, chan, target, opts)
     local ok, why = channelOk(chan, target, opts and opts.anyone)
     if not ok then return nil, why end
     enqueue({ entry(kind, text, chan, target, opts or {}, describe(kind, parts)) }, opts and opts.key)
+    return true
+end
+
+---------------------------------------------------------------------------
+-- Other loot addons' prefixes (D-209, spec docs/specs/2026-12-08-probe-und-fremde-loot-addons.md): read and
+-- written only by ForeignRoll.lua and ForeignCouncil.lua, registered only while their switch is on. Their
+-- parts go through this queue (its lockdown hold, throttle and channel checks), one token bucket each.
+---------------------------------------------------------------------------
+
+-- Registers prefix for reading and writing (on) or stops reading it (off; the client keeps a registered
+-- prefix until the next /reload). Returns true when the client took it.
+function ns.CommForeign(prefix, on, handler)
+    if type(prefix) ~= "string" or prefix == PREFIX_CTRL or prefix == PREFIX_DATA then return nil end
+    local f = foreign[prefix] or {}
+    foreign[prefix] = f
+    if handler then f.handler = handler end
+    if not on then f.on = nil return true end
+    if not available then return nil end
+    if not f.registered then
+        local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, prefix)
+        result = ns.Plain(result)
+        prefixResults[#prefixResults + 1] = { prefix = prefix, ok = ok, result = result }
+        if not ok or (result ~= 0 and result ~= 1 and result ~= true) then return nil end
+        f.registered = true
+    end
+    f.on = true
+    msgTokens[prefix] = msgTokens[prefix] or MSG_BURST
+    return true
+end
+
+-- Queues the parts of one message of another loot addon on prefix (registered with ns.CommForeign): chan
+-- "RAID", "PARTY" or "WHISPER" with target; opts.ttl, opts.key as CommSend. Every part keeps its place.
+function ns.CommSendForeign(prefix, parts, chan, target, opts)
+    local f = foreign[prefix]
+    if not available or not f or not f.on then return nil, L["Addon-Nachrichten sind nicht verfügbar."] end
+    if type(parts) ~= "table" or #parts == 0 or #parts > 40 then return nil, L["Nachricht zu lang."] end
+    if chan == "GUILD" then return nil, L["Dieser Kanal wird nicht benutzt."] end
+    local ok, why = channelOk(chan, target)
+    if not ok then return nil, why end
+    opts = opts or {}
+    local entries = {}
+    for i, text in ipairs(parts) do
+        if type(text) ~= "string" or #text > 255 then return nil, L["Nachricht zu lang."] end
+        local e = entry("XX", text, chan, target, opts, ("%s %d/%d"):format(prefix, i, #parts))
+        e.prefix, e.key = prefix, nil
+        entries[i] = e
+    end
+    if opts.key then ns.CommCancel(opts.key) end
+    for _, e in ipairs(entries) do e.key = opts.key end
+    enqueue(entries, nil)
     return true
 end
 
@@ -1290,7 +1345,19 @@ local function onPart(s, sender, name, f, chan)
 end
 
 local function onMessage(prefix, text, chan, sender)
-    if prefix ~= PREFIX_CTRL and prefix ~= PREFIX_DATA then return end
+    if prefix ~= PREFIX_CTRL and prefix ~= PREFIX_DATA then
+        local f = foreign[prefix]
+        if not (f and f.on and f.handler and available) then return end
+        text, chan, sender = ns.Plain(text), ns.Plain(chan), ns.Plain(sender)
+        if type(text) ~= "string" or type(chan) ~= "string" or type(sender) ~= "string" or sender == "" then return end
+        if chan ~= "RAID" and chan ~= "PARTY" and chan ~= "WHISPER" then return end
+        -- the own messages echo back from the group channel
+        if isSelf(sender) then return end
+        stats.foreign = (stats.foreign or 0) + 1
+        local ok, err = pcall(f.handler, text, chan, sender)
+        if not ok then report(err) end
+        return
+    end
     if not available then return end
     text, chan, sender = ns.Plain(text), ns.Plain(chan), ns.Plain(sender)
     if type(text) ~= "string" or type(chan) ~= "string" or type(sender) ~= "string" or sender == "" then
