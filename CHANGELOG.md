@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.133.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.1) (2026-12-08)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.0...v2.133.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(rolls): the roll frame shows the winner's name whole; practice round fixes (F-279)
 
     The top right corner of the roll frame no longer cuts the winner off ("Gewinner: Ka..."): the text gets
