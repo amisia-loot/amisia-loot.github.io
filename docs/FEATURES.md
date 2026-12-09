@@ -1832,12 +1832,11 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Version: 2.133.2
 - Status: gebaut
 - Braucht: Gilde
-- Prüfung: Wenn du dich für ein Schlachtfeld anmeldest, dann geht das schmale Fenster "Gilden-Warteschlange" auf und zeigt das Schlachtfeld mit dem Symbol seines Ehrenabzeichens, links goldenem Rand und deiner Wartezeit wie "0:12 / 5:30" (die Schätzung grau), die jede Sekunde weiterzählt; das Zahnrad oben links vom "-" öffnet seine Einstellungen.
+- Prüfung: Wenn du dich für ein Schlachtfeld anmeldest, dann geht das schmale Fenster "Gilden-Warteschlange" auf und zeigt das Schlachtfeld mit dem Symbol seines Ehrenabzeichens, links goldenem Rand und deiner Wartezeit wie "0:12 / 5:30" (die Schätzung grau), die jede Sekunde weiterzählt; das Zahnrad oben links vom "-" öffnet seine Einstellungen; auch ohne wartendes Gildenmitglied ist der Rahmen ganz (keine Seitenkante über der Titelleiste, die Ecke hinter "-" und x ist da).
 - Prüfung: Wenn ein Gildenmitglied mit Amisia für dasselbe Schlachtfeld wartet, dann steht es binnen 75 Sekunden unter dem Balken mit seiner Wartezeit.
 - Prüfung: Wenn bei ihm die Warteschlange aufgeht und es "Betreten" klickt, dann steht bei dir erst grün "Aufgegangen", dann 10 Sekunden "Beigetreten".
 - Prüfung: Wenn du die Warteschlange verlässt oder das Schlachtfeld betrittst, dann geht das Fenster zu.
 - Prüfung: Wenn du unter Einstellungen > Gilde "Eigene Warteschlange mit der Gilde teilen" ausschaltest, dann sehen die anderen dich spätestens nach 180 Sekunden nicht mehr, und du siehst sie weiter.
-- Prüfung: Wenn du allein für ein einziges Schlachtfeld wartest und kein Gildenmitglied mit dir wartet, dann ist der Rahmen des Fensters ganz: die Seitenkanten stehen nicht über der Titelleiste, und hinter "-" und x ist die Ecke da.
 - Notiz: Spec docs/specs/2026-11-19-gilden-warteschlange.md (freigegeben 2026-11-19).
 - Notiz: Nachtrag 2026-12-05 (Wunsch mit Bild, D-166 Nachtrag): Symbol je Schlachtfeld (Ehrenabzeichen des Clients, sonst das PvP-Banner), Schätzung als Uhrzeit, 232 statt 250 breit, das Zahnrad in der Titelleiste statt der Zeile "Einstellungen" darunter.
 - Notiz: Nachtrag 2026-11-19 (D-155): der Kampf hält den eigenen Stand nicht mehr auf (wer sich im Kampf anmeldet, steht binnen Sekunden unter dem Balken); es warten nur Kampfsperre, Bosskampf und Schlachtfeld.
