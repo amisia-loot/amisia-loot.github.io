@@ -601,7 +601,7 @@ L["ruft einen Boss"] = "summons a boss"
 L["Vergisst die getöteten Bosse dieses Laufs."] = "Forgets the bosses killed in this run."
 L["Was du dir aus dieser Instanz wünschst und was deine Ausrüstungsplanung empfiehlt, nach Boss."] = "What you wish for from this instance and what your gear plan recommends, by boss."
 L["Zugang"] = "Access"
-L["Amisia kennt die Karte dieser Instanz noch nicht. Betritt sie einmal, dann merkt sich Amisia ihre Ebenen."] = "Amisia does not know this instance's map yet. Enter it once and Amisia remembers its floors."
+L["Amisia kennt die Karte dieser Instanz noch nicht."] = "Amisia does not know the map of this instance yet."
 
 -- the journal's table (F-148, D-74)
 L["%d Dungeons"] = "%d dungeons"

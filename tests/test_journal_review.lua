@@ -107,7 +107,7 @@ local keepTiles = NS.Data("DUNGEON_MAPS")
 NS.DUNGEON_MAPS = {}
 NS.ShowDungeon("thanes")
 B.parts.map:Click()
-assert(B.mapView.none:IsShown() and B.mapView.none:GetText():find("Betritt sie einmal", 1, true), B.mapView.none:GetText())
+assert(B.mapView.none:IsShown() and B.mapView.none:GetText():find("Amisia kennt die Karte dieser Instanz noch nicht.", 1, true), B.mapView.none:GetText())
 B.parts.bosses:Click()
 NS.DUNGEON_MAPS = keepTiles
 

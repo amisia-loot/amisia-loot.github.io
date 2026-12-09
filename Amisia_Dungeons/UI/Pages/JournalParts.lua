@@ -165,7 +165,7 @@ end
 ---------------------------------------------------------------------------
 local MTEXT = {
     none = L["Für diese Instanz hat das Spiel keine Karte."],
-    unknown = L["Amisia kennt die Karte dieser Instanz noch nicht. Betritt sie einmal, dann merkt sich Amisia ihre Ebenen."],
+    unknown = L["Amisia kennt die Karte dieser Instanz noch nicht."],
     floor = L["Ebene %d von %d"],
     hint = L["Mausrad: zoomen · Ziehen: verschieben"],
     hidden = L["Das Spiel zeigt deine Position hier nicht."],
@@ -472,6 +472,24 @@ function P.Floors(dkey)
     return f and ns.Runs.Floors(f.inst) or {}
 end
 
+-- Whether the client keeps the map from addons now (Enum.AddOnRestrictionType.Map, 4; on in instances since
+-- the game update of 2026-12-05, self-test 2026-12-09; D-210).
+local function mapLocked()
+    local E = _G.Enum and Enum.AddOnRestrictionType
+    return ns.AddOnRestricted(E and E.Map or 4)
+end
+
+-- Whether the character stands in the instance of key (one of the keys of its map, D-106).
+local function standsIn(key)
+    if not (key and ns.Runs and ns.Runs.Here) then return false end
+    local k, _, keys = ns.Runs.Here()
+    if k == key then return true end
+    for _, x in ipairs(keys or {}) do
+        if x == key then return true end
+    end
+    return false
+end
+
 -- Whether the client has the art of any of these floors (uiMap ids).
 local function anyArt(floors)
     for _, id in ipairs(floors) do
@@ -532,15 +550,16 @@ function P.FillMap(B, e)
         end
     end
     fillSpots(v, art and tm or nil, v.floor, key)
-    -- the player on this floor (inside the instance; the client may keep the place to itself: since the game
-    -- update of 2026-12-05 it may give none in instances, D-210). Standing on this floor without a place, the
-    -- hint says so instead of the zoom hint.
+    -- the player on this floor (inside the instance; since the game update of 2026-12-05 the client's map
+    -- restriction keeps the place, the map and the facing from addons in instances, D-210). Standing in this
+    -- instance without a place while the restriction is on, or on this floor without a place, the hint says so
+    -- instead of the zoom hint.
     v.pin.x, v.pin.y = nil, nil
-    local onFloor = false
+    local onFloor = mapLocked() and standsIn(key)
     if art and uiMap and C_Map then
         if C_Map.GetBestMapForUnit then
             local ok, m = pcall(C_Map.GetBestMapForUnit, "player")
-            onFloor = ok and tonumber(ns.Plain(m)) == uiMap
+            onFloor = onFloor or (ok and tonumber(ns.Plain(m)) == uiMap)
         end
         if C_Map.GetPlayerMapPosition then
             local ok, pos = pcall(C_Map.GetPlayerMapPosition, uiMap, "player")
@@ -558,7 +577,7 @@ function P.FillMap(B, e)
         end
     end
     v.pin:SetShown(v.pin.x ~= nil)
-    v.hint:SetText(onFloor and v.pin.x == nil and MTEXT.hidden or MTEXT.hint)
+    v.hint:SetText(onFloor and v.pin.x == nil and art and MTEXT.hidden or MTEXT.hint)
     layoutMap(v)
 end
 

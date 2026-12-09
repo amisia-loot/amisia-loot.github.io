@@ -6364,4 +6364,13 @@ mehr sehen)
   ohnehin keinen Ort; der Sammler speichert dann nur die Karte.
 - **Nicht gemacht:** Den Pfeil entfernen. Gibt das Spiel den Ort wieder her (oder nur in manchen Instanzen), zeigt
   Amisia ihn ohne Änderung.
-**Durchgesetzt durch:** `tests/test_journal_parts.lua` (Abschnitt Karte).
+- **Nachtrag 2026-12-09 (Selbsttest des Nutzers in Ragefireabgrund, 2.133.3):** Belegt. `IsAddOnRestrictionActive(4 Map)`
+  ist `true`, `C_Map.GetBestMapForUnit` gibt nil, `GetPlayerFacing` nil, also weder Ort noch Karte noch Blickrichtung.
+  Der Hinweis von 2.133.3 erschien darum nie (er wartete auf `GetBestMapForUnit`). Jetzt reicht: die Kartensperre ist an
+  und der Spieler steht laut `Runs.Here()` (aus `GetInstanceInfo`) in der gezeigten Instanz; auch auf einer Kachelkarte
+  (F-270).
+  - **Ebenen lernen** (`Runs.learnFloors`, aus `GetBestMapForUnit`) geht unter der Sperre nicht mehr. Der Text ohne
+    Karte verspricht darum nicht mehr "Betritt sie einmal, dann merkt sich Amisia ihre Ebenen.", er sagt nur "Amisia
+    kennt die Karte dieser Instanz noch nicht.". Schon gelernte Ebenen bleiben.
+  - Die anderen Leser der Karte in Instanzen (Ausrüstung, Quests, Karte, Routen) nehmen dort schon `GetInstanceInfo`.
+**Durchgesetzt durch:** `tests/test_journal_parts.lua` (Abschnitt Karte), `tests/test_journal_review.lua`.

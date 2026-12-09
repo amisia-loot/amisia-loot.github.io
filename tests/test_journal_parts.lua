@@ -124,6 +124,23 @@ M.GetBestMapForUnit = function() return 1429 end
 M.GetPlayerMapPosition = function() return nil end
 NS.Refresh()
 assert(not v.pin:IsShown() and v.hint:GetText() == "Mausrad: zoomen · Ziehen: verschieben", "elsewhere: the zoom hint")
+-- the client's map restriction (Enum.AddOnRestrictionType.Map, self-test 2026-12-09 in Ragefire Chasm: no map,
+-- no place, no facing): standing in this instance, the note even without GetBestMapForUnit; elsewhere the zoom hint
+M.GetBestMapForUnit = function() return nil end
+M.GetPlayerMapPosition = function() return nil end
+local keepLock, keepHere = C_RestrictedActions.IsAddOnRestrictionActive, R.Here
+C_RestrictedActions.IsAddOnRestrictionActive = function(kind) return kind == 4 end
+R.Here = function() return "thanes", true, { "thanes" } end
+NS.Refresh()
+assert(not v.pin:IsShown() and v.hint:GetText() == "Das Spiel zeigt deine Position hier nicht.", "locked inside: the note")
+R.Here = function() return "rfc", true, { "rfc" } end
+NS.Refresh()
+assert(v.hint:GetText() == "Mausrad: zoomen · Ziehen: verschieben", "locked in another instance: the zoom hint")
+R.Here = function() return "thanes", true, { "thanes" } end
+C_RestrictedActions.IsAddOnRestrictionActive = function() return false end
+NS.Refresh()
+assert(v.hint:GetText() == "Mausrad: zoomen · Ziehen: verschieben", "inside, no lock, no floor: the zoom hint")
+C_RestrictedActions.IsAddOnRestrictionActive, R.Here = keepLock, keepHere
 M.GetBestMapForUnit = keepBest
 M.GetPlayerMapPosition = function(id)
     if id == 9001 then return { GetXY = function() return 0.5, 0.25 end } end

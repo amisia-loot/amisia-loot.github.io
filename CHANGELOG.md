@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(dungeons): the dungeon map note shows inside dungeons (F-146)
+
+    The self-test in Ragefire Chasm showed that the game now hides the map, the position and the facing from addons
+    inside instances. The note "Das Spiel zeigt deine Position hier nicht." of 2.133.3 waited for the map and so never
+    showed; it now shows whenever you open the map of the dungeon you stand in. A map Amisia does not know no longer
+    promises to learn its floors on your next visit, which the game no longer allows.
+
 ## [v2.133.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.3) (2026-12-09)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.2...v2.133.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
