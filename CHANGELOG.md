@@ -12,6 +12,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
     Maul), Jarien and Sothos (Stratholme) and Mor Grayhoof (Lower Blackrock Spire). Twelve items changed price or
     binding, twelve talents their values.
 
+- fix(ui): the window "Gilden-Warteschlange" keeps its frame whole (F-227)
+
+    With one battleground and no guild member waiting, the window was lower than the corners of its frame: the
+    side edges stood out above the title bar and the corner behind the "-" and the x was missing. The window is
+    now always as high as its frame needs.
+
 ## [v2.133.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.1) (2026-12-08)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.0...v2.133.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

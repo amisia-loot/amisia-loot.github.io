@@ -640,8 +640,9 @@ T.RAIDNOTE = { W = 300, H = 220, EDGE_X = 220, MIN_W = 180, MIN_H = 90, MAX_W = 
 -- MINE_W wide at its left. Folded only its title bar, FOLD_H high; the client's "-" MIN square (MIN_OLD on a client
 -- without the template's minimize corner). D-166 (Nachtrag 2026-12-05): its settings behind the gear GEAR square in
 -- the title bar, GEAR_GAP left of the "-". Folded, the title FOLD_TEXT_X from the left, the "-" and the x FOLD_PAD
--- from the right edge, both centred in the bar's height.
-T.BGQUEUE = { W = 232, EDGE_X = -360, TOP = 30, PAD = 8, BOTTOM = 8, BAR_H = 20, BAR_SHADE = 0.08, ROW_H = 16,
+-- from the right edge, both centred in the bar's height. Open, never lower than the client frame's corners together
+-- (else its side edges turn over above the title bar and the corner of the two buttons is gone), at least MIN_H.
+T.BGQUEUE = { W = 232, MIN_H = 90, EDGE_X = -360, TOP = 30, PAD = 8, BOTTOM = 8, BAR_H = 20, BAR_SHADE = 0.08, ROW_H = 16,
     INDENT = 25, FOOT_H = 18, RIGHT_W = 82, ROWS = 40, FOLD_H = 30, MIN = 24, MIN_OLD = 32, ICON = 16, ICON_X = 3,
     ICON_GAP = 6, MINE_W = 2, GEAR = 16, GEAR_GAP = 2, FOLD_TEXT_X = 10, FOLD_PAD = 4 }
 

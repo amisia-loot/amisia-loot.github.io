@@ -141,6 +141,8 @@ assert(C(V, [[local F = AmisiaGuildQueue
 C(V, "NS.GuildQueue.Fold(false)")
 assert(C(V, "AmisiaGuildQueue:GetHeight() > 30 and not AmisiaGuildQueue.foldBack:IsShown() and AmisiaGuildQueue.NineSlice:IsShown()"),
     "open: the frame again")
+-- open, never lower than the frame's corners: a lower window turns the client frame's side edges over its title
+assert(C(V, "AmisiaGuildQueue:GetHeight() >= NS.Theme.BGQUEUE.MIN_H"), "open: at least the frame's corners high")
 assert(C(V, [[local F = AmisiaGuildQueue
     local p = F.CloseButton:GetPoint(1)
     return p == "TOPRIGHT" and F.TitleContainer.TitleText.justifyH ~= "LEFT"]]), "open: the client's places again")

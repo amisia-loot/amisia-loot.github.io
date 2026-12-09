@@ -679,6 +679,24 @@ local function foldLook(on)
     end
 end
 
+-- Open, the window's height at least its frame's corners on each side (a corner's height less what it stands
+-- out over the window's edge), never under MIN_H: lower, the client's frame turns its side edges over (2026-12-09).
+local function frameMinH()
+    local h = S.MIN_H
+    local nine = F.NineSlice
+    if not nine then return h end
+    for _, side in ipairs({ "Left", "Right" }) do
+        local top, bot = nine["Top" .. side .. "Corner"], nine["Bottom" .. side .. "Corner"]
+        if top and bot and top.GetHeight and bot.GetHeight and top.GetPoint and bot.GetPoint then
+            local _, _, _, _, ty = top:GetPoint(1)
+            local _, _, _, _, by = bot:GetPoint(1)
+            local need = (top:GetHeight() or 0) + (bot:GetHeight() or 0) - (tonumber(ty) or 0) + (tonumber(by) or 0)
+            if need > h then h = need end
+        end
+    end
+    return math.ceil(h)
+end
+
 local function refresh()
     if not F or not F:IsShown() then return end
     readOwn()
@@ -714,7 +732,7 @@ local function refresh()
     end
     local bottom = W.Column(F, items, 0, S.PAD, -S.TOP, { right = S.PAD })
     -- bottom is the offset under the last row from the window's top (it holds S.TOP already)
-    F:SetHeight(-bottom + S.BOTTOM)
+    F:SetHeight(math.max(-bottom + S.BOTTOM, frameMinH()))
 end
 GQ.Refresh = refresh
 
