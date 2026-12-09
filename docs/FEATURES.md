@@ -590,11 +590,12 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: DECISIONS D-101 (2026-11-10, "nimm alle Quellen die du bekommen kannst"): die Client-Tabellen jetzt auch als CSV-Export von wago.tools (Build 1.60.1.70888, `build.py tables`), je Tabelle die neueste und vollste Kopie (`tools/client_tables.py`). Damit haben die fünf neuen Forever-Dungeons die Reihenfolge und Begegnungen des Spiels (die Handreihenfolge der Drowned City und die Reihenfolge aus AllTheThings sind weg), ihre Stufe aus dem Client und ihren Ladebildschirm; 231 von 234 Bossen haben ein NPC (neu ohne: Overseer Wrex, King Op). Items und Werte unverändert. Etagenkarten der Dungeons hat auch der neue Build nicht.
 
 ### F-249 Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart
-- Version: 2.120.0
+- Version: 2.133.2
 - Status: gebaut
 - Prüfung: Wenn du unter Dungeons & Raids > Raids Hyjal Summit öffnest, dann stehen bei den Bossen 13 Namen von Bandalar bis The Wild King (Reihenfolge des Erfolgs "Conqueror of the Wilds").
 - Prüfung: Wenn du dort Barrow Deeps öffnest, dann stehen 8 Bosse von Chillhowl bis Sonya Darkhallow.
 - Prüfung: Wenn du in der Suche oben "Gloomlurker" eingibst, dann steht Old Gloomlurker als Treffer, und ein Klick darauf öffnet Hyjal Summit.
+- Prüfung: Wenn du unter Dungeons & Raids Stratholme öffnest, dann stehen die beschworenen Bosse Jarien und Sothos unter den Bossen; in Düsterbruch steht Isalien, in der Schwarzfelstiefe Theldren.
 - Notiz: DECISIONS D-181. Keine Spec (neue Daten aus dem Client). Quelle sind die Erfolge der Raids (Achievement, CriteriaTree, Criteria); die Kampfreihenfolge kennt der Client noch nicht. Porträts zeigt das Spiel erst, wenn es das Modell kennt (vorher Totenkopf). Hyjal ohne Kampfnummern, bis ein Build die Begegnungen bringt; Time-Lost Battalion ohne NPC.
 
 ### F-169 Spieler-Tooltip: Gearscore, Itemstufe und Berufe
@@ -1828,7 +1829,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec docs/specs/2026-11-23-gildenauftraege.md (freigegeben 2026-11-23).
 
 ### F-227 Gilden-Warteschlange für Schlachtfelder
-- Version: 2.127.2
+- Version: 2.133.2
 - Status: gebaut
 - Braucht: Gilde
 - Prüfung: Wenn du dich für ein Schlachtfeld anmeldest, dann geht das schmale Fenster "Gilden-Warteschlange" auf und zeigt das Schlachtfeld mit dem Symbol seines Ehrenabzeichens, links goldenem Rand und deiner Wartezeit wie "0:12 / 5:30" (die Schätzung grau), die jede Sekunde weiterzählt; das Zahnrad oben links vom "-" öffnet seine Einstellungen.
@@ -1836,6 +1837,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn bei ihm die Warteschlange aufgeht und es "Betreten" klickt, dann steht bei dir erst grün "Aufgegangen", dann 10 Sekunden "Beigetreten".
 - Prüfung: Wenn du die Warteschlange verlässt oder das Schlachtfeld betrittst, dann geht das Fenster zu.
 - Prüfung: Wenn du unter Einstellungen > Gilde "Eigene Warteschlange mit der Gilde teilen" ausschaltest, dann sehen die anderen dich spätestens nach 180 Sekunden nicht mehr, und du siehst sie weiter.
+- Prüfung: Wenn du allein für ein einziges Schlachtfeld wartest und kein Gildenmitglied mit dir wartet, dann ist der Rahmen des Fensters ganz: die Seitenkanten stehen nicht über der Titelleiste, und hinter "-" und x ist die Ecke da.
 - Notiz: Spec docs/specs/2026-11-19-gilden-warteschlange.md (freigegeben 2026-11-19).
 - Notiz: Nachtrag 2026-12-05 (Wunsch mit Bild, D-166 Nachtrag): Symbol je Schlachtfeld (Ehrenabzeichen des Clients, sonst das PvP-Banner), Schätzung als Uhrzeit, 232 statt 250 breit, das Zahnrad in der Titelleiste statt der Zeile "Einstellungen" darunter.
 - Notiz: Nachtrag 2026-11-19 (D-155): der Kampf hält den eigenen Stand nicht mehr auf (wer sich im Kampf anmeldet, steht binnen Sekunden unter dem Balken); es warten nur Kampfsperre, Bosskampf und Schlachtfeld.
