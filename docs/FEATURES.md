@@ -906,13 +906,13 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Spec docs/specs/2026-11-08-hub-reiter.md, Schritt 1; D-73. Ersetzt die Leiste mit allen Gruppen von F-145.
 
 ### F-146 Dungeon- und Raid-Journal nach dem Vorbild: Filter, Reiter, Lauf, Karte
-- Version: 2.133.3
+- Version: 2.133.4
 - Status: gebaut
 - Prüfung: Wenn du eine Instanz betrittst, dann öffnet die Seite Dungeons bzw. Raids deren Detailseite, und ein Boss-Kill setzt den Haken und zählt "x/y Bosse" hoch.
 - Prüfung: Wenn du auf der Startseite suchst oder Passend/Quests wählst, dann bleiben nur passende Zeilen.
 - Prüfung: Wenn ein Teil aus deiner Wunschliste fällt, dann kommt eine Meldung mit Ton.
 - Prüfung: Wenn der Client eine Karte für die Instanz hat, dann zeigt der Reiter Karte sie mit Ebenen und Zoom.
-- Prüfung: Wenn du in einem Dungeon stehst und dort den Reiter Karte auf deiner Ebene öffnest, dann zeigt ein Pfeil, wo du stehst; gibt das Spiel deine Position nicht her (seit dem Update vom 2026-12-05 möglich), dann steht oben rechts "Das Spiel zeigt deine Position hier nicht." statt des Mausrad-Hinweises.
+- Prüfung: Wenn du in Ragefireabgrund stehst und dort unter Dungeons & Raids den Reiter Karte öffnest, dann steht oben rechts "Das Spiel zeigt deine Position hier nicht." statt des Mausrad-Hinweises (die Kartensperre des Spiels seit dem 2026-12-05, D-210); die Karte eines anderen Dungeons zeigt den Mausrad-Hinweis.
 - Notiz: Spec docs/specs/2026-11-07-hauptfenster-journal.md, Schritte 3 bis 5.
 
 ### F-145 Hauptfenster nach dem Vorbild: Kopf mit Logo, Symbolzeilen, Breite, Minimieren
