@@ -5,12 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
-- data(dungeons): client build 1.60.1.71346 and the save file of 2026-12-08 22:09 (F-249)
+- data(dungeons): client build 1.60.1.71346 and the save files of 2026-12-08 and 2026-12-09 (F-249)
 
     The client now has the maps of Hyjal Summit and The Barrow Deeps, so both raids carry the game's instance id.
     Four summoned bosses join their dungeons with creature and portrait: Theldren (Blackrock Depths), Isalien (Dire
     Maul), Jarien and Sothos (Stratholme) and Mor Grayhoof (Lower Blackrock Spire). Twelve items changed price or
-    binding, twelve talents their values.
+    binding, twelve talents their values; the save file of 2026-12-09 adds eleven item sources from kills.
 
 - fix(ui): the window "Gilden-Warteschlange" keeps its frame whole (F-227)
 
