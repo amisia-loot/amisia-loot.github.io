@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.133.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.2) (2026-12-09)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.1...v2.133.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - data(dungeons): client build 1.60.1.71346 and the save files of 2026-12-08 and 2026-12-09 (F-249)
 
     The client now has the maps of Hyjal Summit and The Barrow Deeps, so both raids carry the game's instance id.
