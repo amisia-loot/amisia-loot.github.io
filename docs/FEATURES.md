@@ -912,6 +912,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du auf der Startseite suchst oder Passend/Quests wählst, dann bleiben nur passende Zeilen.
 - Prüfung: Wenn ein Teil aus deiner Wunschliste fällt, dann kommt eine Meldung mit Ton.
 - Prüfung: Wenn der Client eine Karte für die Instanz hat, dann zeigt der Reiter Karte sie mit Ebenen und Zoom.
+- Prüfung: Wenn du in einem Dungeon stehst und dort den Reiter Karte auf deiner Ebene öffnest, dann zeigt ein Pfeil, wo du stehst; gibt das Spiel deine Position nicht her (seit dem Update vom 2026-12-05 möglich), dann steht oben rechts "Das Spiel zeigt deine Position hier nicht." statt des Mausrad-Hinweises.
 - Notiz: Spec docs/specs/2026-11-07-hauptfenster-journal.md, Schritte 3 bis 5.
 
 ### F-145 Hauptfenster nach dem Vorbild: Kopf mit Logo, Symbolzeilen, Breite, Minimieren

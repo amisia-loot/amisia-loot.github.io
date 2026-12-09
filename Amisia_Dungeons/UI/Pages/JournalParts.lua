@@ -168,6 +168,7 @@ local MTEXT = {
     unknown = L["Amisia kennt die Karte dieser Instanz noch nicht. Betritt sie einmal, dann merkt sich Amisia ihre Ebenen."],
     floor = L["Ebene %d von %d"],
     hint = L["Mausrad: zoomen · Ziehen: verschieben"],
+    hidden = L["Das Spiel zeigt deine Position hier nicht."],
     prev = L["Ebene darüber"], next = L["Ebene darunter"],
     entrance = L["Eingang"],
     spot = L["Ort nach Classic-Daten, in Forever kann er abweichen."],
@@ -531,17 +532,33 @@ function P.FillMap(B, e)
         end
     end
     fillSpots(v, art and tm or nil, v.floor, key)
-    -- the player on this floor (inside the instance; the client may keep the place to itself)
+    -- the player on this floor (inside the instance; the client may keep the place to itself: since the game
+    -- update of 2026-12-05 it may give none in instances, D-210). Standing on this floor without a place, the
+    -- hint says so instead of the zoom hint.
     v.pin.x, v.pin.y = nil, nil
-    if art and uiMap and C_Map and C_Map.GetPlayerMapPosition then
-        local ok, pos = pcall(C_Map.GetPlayerMapPosition, uiMap, "player")
-        if ok and pos and pos.GetXY then
-            local x, y = pos:GetXY()
-            x, y = tonumber(ns.Plain(x)), tonumber(ns.Plain(y))
-            if x and y and x > 0 and y > 0 then v.pin.x, v.pin.y = x, y end
+    local onFloor = false
+    if art and uiMap and C_Map then
+        if C_Map.GetBestMapForUnit then
+            local ok, m = pcall(C_Map.GetBestMapForUnit, "player")
+            onFloor = ok and tonumber(ns.Plain(m)) == uiMap
+        end
+        if C_Map.GetPlayerMapPosition then
+            local ok, pos = pcall(C_Map.GetPlayerMapPosition, uiMap, "player")
+            if ok and type(pos) == "table" then
+                local x, y
+                if type(pos.GetXY) == "function" then
+                    local okXY, px, py = pcall(pos.GetXY, pos)
+                    if okXY then x, y = px, py end
+                else
+                    x, y = pos.x, pos.y
+                end
+                x, y = tonumber(ns.Plain(x)), tonumber(ns.Plain(y))
+                if x and y and x > 0 and y > 0 and x < 1 and y < 1 then v.pin.x, v.pin.y = x, y end
+            end
         end
     end
     v.pin:SetShown(v.pin.x ~= nil)
+    v.hint:SetText(onFloor and v.pin.x == nil and MTEXT.hidden or MTEXT.hint)
     layoutMap(v)
 end
 

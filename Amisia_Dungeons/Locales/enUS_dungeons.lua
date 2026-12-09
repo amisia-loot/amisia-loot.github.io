@@ -593,6 +593,7 @@ L["Gewünscht und empfohlen, nach Boss. Wünsche setzt und streichst du mit Rech
 L["Lauf zurücksetzen"] = "Reset run"
 L["Markieren geht nur in der Instanz oder für ihren laufenden Lauf."] = "Marking works only inside the instance or for its current run."
 L["Mausrad: zoomen · Ziehen: verschieben"] = "Mouse wheel: zoom · drag: move"
+L["Das Spiel zeigt deine Position hier nicht."] = "The game does not show your position here."
 L["nötig"] = "required"
 L["öffnet die Instanz"] = "opens the instance"
 L["öffnet einen Teil"] = "opens a part"

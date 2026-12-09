@@ -6345,3 +6345,23 @@ Originale).
 **Durchgesetzt durch:** `tests/test_roll_practice.lua`, `tests/test_foreign_wire.lua`, `tests/test_foreign_roll.lua`,
 `tests/test_foreign_council.lua`, `tools/tests/test_contracts.py::test_two_prefixes_and_one_sender`,
 `tools/tests/test_contracts.py::test_the_named_exception_stays_narrow`.
+
+## D-210 Position in Instanzen: Hinweis statt stummem Fehlen
+
+**Datum:** 2026-12-09
+**Entscheidung:** (F-146, Nutzer 2026-12-09: "Kümmer dich um die Position in Dungeons", nach dem Addon-Vergleich vom
+2026-12-07: ein anderes Addon meldet, dass Addons seit dem Spielupdate vom 2026-12-05 die Position in Dungeons nicht
+mehr sehen)
+- **Belegt ist es nicht:** Der Spielstand hat keinen Beweis, Amisia speichert in Instanzen schon immer keine Koordinaten
+  (`Collect/Collector.lua` `here()`: Drops in Instanzen ohne Ort). Ob `C_Map.GetPlayerMapPosition` dort nil, 0/0,
+  geheime Werte oder einen Fehler gibt, zeigt erst ein Test im Spiel (`/amisia selbsttest` in einem Dungeon, Zeile
+  `C_Map.GetPlayerMapPosition`).
+- **Die Karte (F-146):** Der Pfeil des Spielers steht nur bei einem echten Ort (beide Werte über 0 und unter 1, ohne
+  Geheimwert, Fehler abgefangen, `GetXY` oder `x`/`y`). Steht der Spieler laut `GetBestMapForUnit` auf der gezeigten
+  Ebene und es kommt kein Ort, sagt die Hinweiszeile "Das Spiel zeigt deine Position hier nicht." statt "Mausrad:
+  zoomen · Ziehen: verschieben". Auf einer anderen Ebene bleibt der Mausrad-Hinweis.
+- **Sonst nichts betroffen:** Weltkarte, Routen und Orte (`Gear/Map.lua`, `Gear/MapPlaces.lua`) lesen in Instanzen
+  ohnehin keinen Ort; der Sammler speichert dann nur die Karte.
+- **Nicht gemacht:** Den Pfeil entfernen. Gibt das Spiel den Ort wieder her (oder nur in manchen Instanzen), zeigt
+  Amisia ihn ohne Änderung.
+**Durchgesetzt durch:** `tests/test_journal_parts.lua` (Abschnitt Karte).

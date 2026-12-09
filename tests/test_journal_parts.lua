@@ -101,6 +101,34 @@ for _, t in ipairs(v.tiles) do if t:IsShown() then shownTiles = shownTiles + 1 e
 assert(shownTiles == 12 and v.tiles[1].texture == 101, "its twelve tiles")
 assert(v.label:GetText():find("Upper Hall", 1, true) and v.label:GetText():find("Ebene 1 von 2", 1, true), v.label:GetText())
 assert(v.pin:IsShown(), "the player on this floor")
+assert(v.hint:GetText() == "Mausrad: zoomen · Ziehen: verschieben", "the zoom hint with a place")
+-- since the game update of 2026-12-05 the client may give no place inside (D-210): standing on this floor, the hint
+-- says so; a secret, empty or failing place the same; on another map the zoom hint stays
+local keepBest = M.GetBestMapForUnit
+M.GetBestMapForUnit = function() return 9001 end
+for _, give in ipairs({
+    function() return nil end,
+    function() return { GetXY = function() return 0, 0 end } end,
+    function() return { GetXY = function() error("blocked") end } end,
+    function() error("blocked") end,
+    function() return { x = 0.5, y = 1.5 } end,
+}) do
+    M.GetPlayerMapPosition = give
+    NS.Refresh()
+    assert(not v.pin:IsShown() and v.hint:GetText() == "Das Spiel zeigt deine Position hier nicht.", "no place, the note")
+end
+M.GetPlayerMapPosition = function() return { x = 0.4, y = 0.6 } end
+NS.Refresh()
+assert(v.pin:IsShown() and v.pin.x == 0.4 and v.hint:GetText() == "Mausrad: zoomen · Ziehen: verschieben", "a place as x, y")
+M.GetBestMapForUnit = function() return 1429 end
+M.GetPlayerMapPosition = function() return nil end
+NS.Refresh()
+assert(not v.pin:IsShown() and v.hint:GetText() == "Mausrad: zoomen · Ziehen: verschieben", "elsewhere: the zoom hint")
+M.GetBestMapForUnit = keepBest
+M.GetPlayerMapPosition = function(id)
+    if id == 9001 then return { GetXY = function() return 0.5, 0.25 end } end
+end
+NS.Refresh()
 -- the tiles in four columns, at the scale that fits the room
 local s = v.scale
 assert(s and s > 0 and v.tiles[5].points.TOPLEFT.y == -256 * s and v.tiles[2].points.TOPLEFT.x == 256 * s, "a grid of tiles")
