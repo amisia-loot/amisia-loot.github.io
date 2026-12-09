@@ -1,5 +1,5 @@
 {
- "build": "1.60.1.71309",
+ "build": "1.60.1.71346",
  "dungeons": {
   "alcaz": [
    7963734,
@@ -153,7 +153,7 @@
   ]
  },
  "tables": {
-  "LoadingScreens": "LoadingScreens.1.60.1.71309.csv",
-  "Map": "Map.1.60.1.71309.csv"
+  "LoadingScreens": "LoadingScreens.1.60.1.71346.csv",
+  "Map": "Map.1.60.1.71346.csv"
  }
 }

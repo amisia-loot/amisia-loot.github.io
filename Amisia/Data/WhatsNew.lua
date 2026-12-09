@@ -9,6 +9,9 @@ ns.LazyData("WHATSNEW", [=[
 return {
 version="2.133.1",
 versions={
+{"2.133.1",{
+{"F-279","Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung","The roll frame shows the winner's name whole; practice round fixes","all"},
+}},
 {"2.133.0",{
 {"F-279","Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung","Practice round for the loot lead","all"},
 {"F-280","Gargul-Runden über Gargul's Addon-Nachrichten, in beide Richtungen","Rounds shared with raiders of other roll and loot council addons","all"},
@@ -26,10 +29,6 @@ versions={
 {"F-275","Fehlerbericht mit Umfeld: Build, Gruppe, Instanz, Fehlerzahl","Bug reports carry the sender's context","all"},
 {"F-276","Lootregeln: Ziel \"Zufall\" und eine Regel für Rezepte","\"Zufall\" target and \"Rezepte\" rule kind","all"},
 {"F-271","Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf","A boss's loot no longer lists grey items","dungeons"},
-}},
-{"2.129.1",{
-{"F-271","Beute nach Spec im Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Kopf","Choose \"Alle\" or a spec in the spec menu to filter a boss's loot, sorted by drop chance","dungeons"},
-{"F-272","Quellenlücken: PvP-Rang, Quests, Dungeon- und Mob-Drops aus ForeverDB","Sources for 434 more items: PvP rank gear, quest rewards, dungeon, rare and mob drops","gear"},
 }},
 },
 }

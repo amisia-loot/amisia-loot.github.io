@@ -245,13 +245,13 @@ RT.Stop()
 ---------------------------------------------------------------------------
 enter(BRD)
 fight()
-assert(NS.RunTimer.Shown() == "brd" and #W.bosses == 21, "21 bosses")
+assert(NS.RunTimer.Shown() == "brd" and #W.bosses == 22, "22 bosses (Theldren since build 1.60.1.71346)")
 local S = NS.Theme.RUNTIMER
 local function at(p) local _, _, _, px, py = p:GetPoint(1) return px, py end
 local x1, y1 = at(W.bosses[1])
 local x7 = at(W.bosses[S.COLS])
 local x8, y8 = at(W.bosses[S.COLS + 1])
-local _, y21 = at(W.bosses[21])
+local _, y21 = at(W.bosses[22])
 assert(x8 == x1 and y8 < y1 and y21 < y8, "a new row after " .. S.COLS)
 assert(x7 + S.PORT <= S.W - S.PAD, "a row stays inside the window")
 assert(W:GetHeight() > thanesH + 2 * S.PORT, "the window grows with the rows")

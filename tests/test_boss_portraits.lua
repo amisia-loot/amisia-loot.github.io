@@ -74,7 +74,8 @@ local learned = Dn.JournalBosses("lbrs", {})
 assert(#learned == #lower + 1 and learned[#learned].npc == 99001 and learned[#learned].name == "Gelernter Rarer"
     and learned[#learned].rare, names(learned))
 AmisiaDB.rares = nil
-assert(#Dn.BossOrder("lbrs") == 9 and #Dn.BossOrder("ubrs") == 5, "9 below, 5 above")
+-- Mor Grayhoof (build 1.60.1.71346) joins the lower half
+assert(#Dn.BossOrder("lbrs") == 10 and #Dn.BossOrder("ubrs") == 5, "10 below, 5 above")
 -- the Scarlet Monastery: four wings, each its own bosses in the game's order, every boss with its NPC
 local wings = { smgy = "Interrogator Vishas,Bloodmage Thalnos", smlib = "Houndmaster Loksey,Arcanist Doan",
     smarm = "Herod", smcath = "High Inquisitor Fairbanks,High Inquisitor Whitemane" }
