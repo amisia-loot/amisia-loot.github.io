@@ -124,10 +124,11 @@ def test_blackrock_spire_hosts_two_dungeons():
                      r'(npcs = \{[^}]*\}, )?)?part = "Blackrock Spire"( \}|, rares = |, keys = \{ \{ item = 12344, )', text)
     # each half only its own bosses of the instance's order (att_wing, D-106; before: one shared order with false)
     c = client()['dungeons']
-    assert c['lbrs']['order'][0] == 'Highlord Omokk' and c['lbrs']['order'][-1] == 'Overlord Wyrmthalak'
+    # Mor Grayhoof (encounter 3761, build 1.60.1.71346) is summoned in Halycon's den: ATT files him under the lower half
+    assert c['lbrs']['order'][0] == 'Highlord Omokk' and c['lbrs']['order'][-2:] == ['Overlord Wyrmthalak', 'Mor Grayhoof']
     assert c['ubrs']['order'] == ['Pyroguard Emberseer', 'Warchief Rend Blackhand', 'The Beast', 'General Drakkisath', 'Lord Valthalak']
     assert not set(c['lbrs']['order']) & set(c['ubrs']['order']) and not set(c['lbrs']['enc']) & set(c['ubrs']['enc'])
-    assert ', npcs = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568 }, ' in text
+    assert ', npcs = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568, 16080 }, ' in text
     assert 'false' not in text.replace('one = false', ''), 'no false among the NPCs (only an attunement\'s one = false)'
     assert '_src' not in text, 'the labels stay in the JSON'
 
