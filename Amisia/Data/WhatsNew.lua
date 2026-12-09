@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.133.2",
+version="2.133.3",
 versions={
+{"2.133.3",{
+{"F-146","Dungeon- und Raid-Journal nach dem Vorbild: Filter, Reiter, Lauf, Karte","The dungeon map says when the game hides your position","dungeons"},
+}},
 {"2.133.2",{
 {"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Client build 1.60.1.71346 and the save files of 2026-12-08 and 2026-12-09","dungeons"},
 {"F-227","Gilden-Warteschlange für Schlachtfelder","The window \"Gilden-Warteschlange\" keeps its frame whole","all"},
@@ -23,9 +26,6 @@ versions={
 }},
 {"2.132.0",{
 {"F-278","Abfahrtszeiten beim Mitfahren messen, auch wenn man an Deck herumläuft","Departure times measured on the ride even while walking on deck","dungeons"},
-}},
-{"2.131.0",{
-{"F-277","Ausrüstung eines Gildenmitglieds im Ausrüstungsplaner ansehen","View a guild member's gear in the gear planner","all"},
 }},
 },
 }

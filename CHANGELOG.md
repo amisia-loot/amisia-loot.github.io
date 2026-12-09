@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.133.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.3) (2026-12-09)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.2...v2.133.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(dungeons): the dungeon map says when the game hides your position (F-146)
 
     Since the game update of 5 December addons may no longer see where you stand inside a dungeon. When you open
