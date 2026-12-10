@@ -137,6 +137,15 @@ python3 tools/build.py perf [--sv FILE] [--rows N]
   crash. `--force-sv` takes it over now; off: `~/addons/_auto/amisia-sv.off` or `AMISIA_AUTO_SV=0`; `--sv FILE`
   for another file. Before the triggers, a report about a client build whose data main has by now is replaced
   by one line saying so.
+- Trigger D (D-211), before C and under the same conditions (A and B built nothing, no client build waits): at most
+  once a day (`DAILY`; state in `~/addons/_auto/amisia-sources.json`) `build.py sources` in the main checkout (it
+  writes only to `~/addons/_cache`). Its summary lines say per source how many files came new and the revision.
+  No file new and every revision that of the last build: one line "nichts Neues". Otherwise (a first run and caches
+  refreshed by hand build once) `build.py data` in the worktree detached at main, `build.py check`, a commit (red
+  too) and branch `auto/sources-<YYYY-MM-DD>` (the newest 5 stay); no generated file changed: one line. A block
+  `Offene Quellen (täglich, ...)` at the end of `amisia-data.txt`, kept under every later build report, names the
+  branch, the check and the new files per source. `--sources-now` runs it now; off: `~/addons/_auto/amisia-sources.off`
+  or `AMISIA_AUTO_SOURCES=0`.
 - After every automatic build `tools/build_diff.py` compares main's build with the new one: its first lines
   ("new in this build") go to the end of `amisia-data.txt`, the whole report to
   `~/addons/_auto/amisia-data-diff.txt`. Not into the branch: the report is rebuilt any time with

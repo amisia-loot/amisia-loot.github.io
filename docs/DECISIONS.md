@@ -6374,3 +6374,22 @@ mehr sehen)
     kennt die Karte dieser Instanz noch nicht.". Schon gelernte Ebenen bleiben.
   - Die anderen Leser der Karte in Instanzen (Ausrüstung, Quests, Karte, Routen) nehmen dort schon `GetInstanceInfo`.
 **Durchgesetzt durch:** `tests/test_journal_parts.lua` (Abschnitt Karte), `tests/test_journal_review.lua`.
+
+## D-211 Offene Quellen täglich automatisch prüfen und bauen
+
+**Datum:** 2026-12-10
+**Entscheidung:** (Nutzer 2026-12-10 auf die Frage, ob die offenen Quellen künftig täglich automatisch mitgeprüft
+werden sollen: "Ja, täglich prüfen". Anlass: die ersten Raids (Hyjal Summit, Barrow Deeps, Onyxia's Lair) sind seit
+2026-12-09 offen, keine erlaubte Quelle hat ihre Beute schon, ForeverDB hat die Bosse mit leerer Beute angelegt.)
+- **Trigger D von `tools/auto_data.py`:** Höchstens einmal am Tag, wenn A und B nichts bauen und kein Client-Build
+  wartet, vor C: `build.py sources` (die vier Quellen von D-201, mit allen Regeln von `tools/open_sources.py`; kein
+  zweiter Weg ins Netz). Kam keine Datei neu und hat jede Quelle die Revision des letzten Baus, eine Zeile "nichts
+  Neues". Sonst `build.py data` im Arbeitsbaum auf main, `build.py check`, ein Commit (auch rot) auf
+  `auto/sources-<Datum>`, wie C (D-122). Der erste Lauf baut einmal, auch ohne Download (die Caches können von Hand
+  aufgefrischt sein).
+- **Nie main, nie Push, nie Release:** wie D-51 und D-122. Der Bericht steht als Block "Offene Quellen (täglich, ...)"
+  in `~/addons/_auto/amisia-data.txt`; Claude nennt ihn zu Beginn einer Sitzung (CLAUDE.md).
+- **Abschaltbar:** `~/addons/_auto/amisia-sources.off` oder `AMISIA_AUTO_SOURCES=0`; `--sources-now` sofort.
+- **Nicht gemacht:** Daten von Addons ohne offene Lizenz. Ein anderes Addon, das am 2026-12-10 schon Raid-Beute
+  hatte, steht unter "All Rights Reserved" (CurseForge, eigene Seite); seine Daten kommen nicht in Amisia (D-04, D-05).
+**Durchgesetzt durch:** `tools/tests/test_auto_data.py` (Abschnitt "trigger D").

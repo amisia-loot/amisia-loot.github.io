@@ -259,7 +259,12 @@ def load(rel):
     with open(p(rel), encoding='utf-8') as fh: return json.load(fh)
 def save(rel, data):
     with open(p(rel), 'w', encoding='utf-8') as fh: fh.write(json.dumps(data, indent=1, sort_keys=True) + '\n')
-if sys.argv[1] == 'data':
+if sys.argv[1] == 'data' and '--sv' not in sys.argv:
+    # a build from the source caches alone (trigger D): FAKE_SOURCES is what the new files change
+    if os.environ.get('FAKE_SOURCES'):
+        with open(p('Amisia/Data/Sources.lua'), 'w') as fh: fh.write('-- ' + os.environ['FAKE_SOURCES'] + '\n')
+    print('built: sources')
+elif sys.argv[1] == 'data':
     sv = sys.argv[sys.argv.index('--sv') + 1]
     text = open(sv, encoding='utf-8').read()
     if 'BROKEN' in text:
@@ -542,7 +547,7 @@ def test_a_stale_report_is_replaced_when_main_has_the_build(tmp_path):
 
 
 def run_main(args, monkeypatch, look_builds=False):
-    """main() of the temporary repository with A's build, B and C recorded."""
+    """main() of the temporary repository with A's build, B, D and C recorded."""
     calls = []
     monkeypatch.setattr(auto_data, 'build_branch', lambda a, b, m, t: calls.append(('build', b, t)) or 0)
 
@@ -550,6 +555,7 @@ def run_main(args, monkeypatch, look_builds=False):
         calls.append(('look',))
         return build(a, NEW, on_main, 'wago.tools') if look_builds else 0
     monkeypatch.setattr(auto_data, 'daily_look', look)
+    monkeypatch.setattr(auto_data, 'sources_trigger', lambda a, on_main=None: calls.append(('sources', on_main)) or 0)
     monkeypatch.setattr(auto_data, 'sv_trigger', lambda a, on_main: calls.append(('sv', on_main)) or 0)
     argv = ['--state-dir', args.state_dir, '--wago', args.wago, '--worktree', args.worktree, '--sv', args.sv]
     assert auto_data.main(argv) == 0
@@ -559,7 +565,7 @@ def run_main(args, monkeypatch, look_builds=False):
 def test_a_new_client_build_comes_before_the_savedvariables(repo, tmp_path, monkeypatch):
     args = sv_args(tmp_path)
     # nothing for A and B: C runs, with main's build
-    assert run_main(args, monkeypatch) == [('look',), ('sv', OLD)]
+    assert run_main(args, monkeypatch) == [('look',), ('sources', OLD), ('sv', OLD)]
     # B builds a new client build: C waits for the next run
     assert run_main(args, monkeypatch, look_builds=True) == [('look',), ('build', NEW, 'wago.tools')]
     # A has a complete, settled export: A builds, neither B nor C runs
@@ -574,7 +580,7 @@ def test_a_new_client_build_comes_before_the_savedvariables(repo, tmp_path, monk
     # tried already (A's state): C runs again
     with open(os.path.join(args.state_dir, 'amisia-data.json'), 'w', encoding='utf-8') as fh:
         json.dump({'build': NEW, 'result': 'failed'}, fh)
-    assert run_main(args, monkeypatch) == [('look',), ('sv', OLD)]
+    assert run_main(args, monkeypatch) == [('look',), ('sources', OLD), ('sv', OLD)]
     # a wago.tools fetch that came back incomplete for a newer build: C waits too
     os.remove(os.path.join(args.wago, f'_export.{NEW}.txt'))
     os.remove(os.path.join(args.state_dir, 'amisia-data.json'))
@@ -613,3 +619,145 @@ def test_the_pc_scripts_go_out_as_committed(tmp_path):
         ['git', 'show', 'HEAD:tools/export_db2.ps1'], cwd=ad.ROOT, stdout=ad.subprocess.PIPE).stdout
     assert ad.publish_pc_scripts('HEAD', out=str(out)) == [], 'unchanged: nothing written'
     assert ad.publish_pc_scripts('HEAD', out=str(out), files=('tools/no_such_file.ps1',)) == []
+
+
+# ---------------------------------------------------------------- trigger D: the open sources (D-211)
+SRC_OUT = """foreverdb: GPL-3.0 ...; revision r1; 19 files, 10 bytes ({fdb} downloaded, 4 unchanged)
+droptables: data CC BY-SA 4.0 ...; revision r2; 5 files, 9 bytes (0 downloaded, 5 unchanged)
+eglink: CC BY 4.0 (LICENSE); revision {rev}; 155 files, 8 bytes ({eg} downloaded, 114 unchanged)
+spf: GPL-3.0-or-later (LICENSE); revision r4; 5 files, 7 bytes (0 downloaded, 5 unchanged)
+69 requests; then: python3 tools/build.py data (it reads the cache, never the network)
+"""
+
+
+def run_d(args, now, fetched=(0, 0), rc=0, build=None, on_main=OLD, rev='r3'):
+    out, calls = [], []
+
+    def fetch():
+        calls.append('fetch')
+        return rc, SRC_OUT.format(fdb=fetched[0], eg=fetched[1], rev=rev) if rc == 0 else 'urlopen error timed out\n'
+
+    def fake_build(*a):
+        calls.append(('build',) + a[1:])
+        return build(*a) if build else ('ok', [a[1] + ': gebaut.'], a[3], 'abc1234')
+    code = auto_data.sources_trigger(args, now=now, fetch=fetch, build=fake_build, on_main=on_main, log=out.append)
+    return code, '\n'.join(out), calls
+
+
+def src_block(args):
+    return auto_data.split_parts(args.state_dir)[3]
+
+
+def test_the_sources_are_looked_at_once_a_day(tmp_path):
+    args = sv_args(tmp_path, sources_now=False)
+    # the first run builds once even without a download: the caches may have been refreshed by hand
+    rc, out, calls = run_d(args, now=1000 - auto_data.DAILY)
+    assert rc == 0 and len(calls) == 2 and 'Neue Dateien der Quellen: keine, neuer Stand im Cache.' in src_block(args)
+    rc, out, calls = run_d(args, now=1000)
+    assert rc == 0 and calls == ['fetch'], 'nothing new, the same revisions: no build'
+    assert src_block(args)[0].endswith('nichts Neues (droptables, eglink, foreverdb, spf unverändert).')
+    assert run_d(args, now=1000 + auto_data.DAILY - 1)[2] == [], 'once a day'
+    args.sources_now = True
+    assert run_d(args, now=1000 + 10)[2] == ['fetch'], '--sources-now runs it at once'
+    args.sources_now = False
+    assert run_d(args, now=1000 + 10 + auto_data.DAILY)[2] == ['fetch']
+
+
+def test_new_files_build_a_branch_of_their_own(tmp_path):
+    args = sv_args(tmp_path, sources_now=False)
+    day = time.strftime('%Y-%m-%d', time.localtime(5000))
+    rc, out, calls = run_d(args, now=5000, fetched=(3, 41))
+    head = auto_data.SRC_HEAD + ', ' + auto_data.stamp(5000) + ')'
+    assert rc == 0 and calls == ['fetch', ('build', head, [], f'auto/sources-{day}',
+                                           f'Offene Quellen vom {day} eingebaut', OLD, 'auto/sources-')]
+    assert src_block(args) == [head + ': gebaut.', 'Neue Dateien der Quellen: eglink 41, foreverdb 3.']
+    with open(os.path.join(args.state_dir, auto_data.SRC_STATE), encoding='utf-8') as fh:
+        rec = json.load(fh)
+    assert rec['result'] == 'ok' and rec['branch'] == f'auto/sources-{day}' and rec['got']['eglink'] == 41
+    assert rec['lines'] == src_block(args), 'kept for the next build report'
+    # a source with a new revision but no download (refreshed by hand): built once
+    rc, out, calls = run_d(args, now=5000 + auto_data.DAILY // 2, rev='r9', build=lambda *a: ('ok', ['b'], 'x', 'y'))
+    assert calls == [] , 'the same day: not yet'
+    args.sources_now = True
+    assert len(run_d(args, now=5001, rev='r9')[2]) == 2
+    assert run_d(args, now=5002, rev='r9')[2] == ['fetch'], 'that revision is built'
+    args.sources_now = False
+    # new files that change no generated file: one line
+    rc, out, calls = run_d(args, now=5002 + auto_data.DAILY, fetched=(1, 0),
+                           build=lambda *a: ('nothing new', ['x'], None, None))
+    assert rc == 0 and src_block(args) == [auto_data.SRC_HEAD + ', ' + auto_data.stamp(5002 + auto_data.DAILY)
+                                           + '): neue Dateien (foreverdb 1), aber keine Änderung an den Daten.']
+
+
+def test_a_failed_download_is_a_line_and_counts_for_the_day(tmp_path):
+    args = sv_args(tmp_path, sources_now=False)
+    rc, out, calls = run_d(args, now=100, rc=1)
+    assert rc == 1 and calls == ['fetch'] and 'Laden fehlgeschlagen, nichts gebaut:' in src_block(args)[0]
+    assert '  urlopen error timed out' in src_block(args)
+    assert run_d(args, now=200)[2] == [], 'not again the same day'
+
+    def broken(*a):
+        raise RuntimeError('git worktree add failed')
+    args.sources_now = True
+    rc, out, calls = run_d(args, now=300, fetched=(2, 0), build=broken)
+    assert rc == 1 and src_block(args)[0].endswith('abgebrochen (RuntimeError: git worktree add failed).')
+
+
+def test_the_switch_and_dry_run_of_the_sources(tmp_path, monkeypatch):
+    args = sv_args(tmp_path, sources_now=False, dry_run=True)
+    rc, out, calls = run_d(args, now=100)
+    assert rc == 0 and calls == [] and 'would run build.py sources' in out
+    assert not os.path.exists(os.path.join(args.state_dir, auto_data.SRC_STATE))
+    args.dry_run = False
+    monkeypatch.setenv(auto_data.SRC_OFF_ENV, 'off')
+    assert run_d(args, now=100)[2] == [] and 'trigger off' in run_d(args, now=100)[1]
+    monkeypatch.delenv(auto_data.SRC_OFF_ENV)
+    put(os.path.join(args.state_dir, auto_data.SRC_OFF_FILE), '')
+    assert run_d(args, now=100)[2] == []
+    os.remove(os.path.join(args.state_dir, auto_data.SRC_OFF_FILE))
+    assert run_d(args, now=100)[2][0] == 'fetch'
+
+
+def test_the_sources_block_keeps_the_other_parts(tmp_path):
+    d = str(tmp_path)
+    auto_data.write_report(d, {}, ['Amisia-Daten für Client-Build X: bereit', 'Prüfung grün.'])
+    auto_data.set_sv_block(d, ['Spielstand vom 2026-12-10 12:00: nichts Neues gegenüber main.'])
+    auto_data.set_status_line(d, auto_data.WAGO_LINE + ', 2026-12-10 10:53): nichts Neues.')
+    auto_data.set_src_block(d, [auto_data.SRC_HEAD + ', 2026-12-10 11:00): gebaut.', 'Neue Dateien der Quellen: foreverdb 3.'])
+    # the other parts written again keep the block of the sources
+    auto_data.set_status_line(d, auto_data.WAGO_LINE + ', 2026-12-11 10:53): nichts Neues.')
+    auto_data.set_sv_block(d, ['Spielstand vom 2026-12-11 12:00: nichts Neues gegenüber main.'])
+    # a new build report keeps them from their state files (as build_branch does)
+    auto_data.write_report(d, {}, ['Amisia-Daten für Client-Build Y: bereit'])
+    with open(os.path.join(d, auto_data.SV_STATE), 'w', encoding='utf-8') as fh:
+        json.dump({'lines': ['Spielstand vom 2026-12-11 12:00: nichts Neues gegenüber main.']}, fh)
+    with open(os.path.join(d, auto_data.WAGO_STATE), 'w', encoding='utf-8') as fh:
+        json.dump({'line': auto_data.WAGO_LINE + ', 2026-12-11 10:53): nichts Neues.'}, fh)
+    with open(os.path.join(d, auto_data.SRC_STATE), 'w', encoding='utf-8') as fh:
+        json.dump({'lines': [auto_data.SRC_HEAD + ', 2026-12-10 11:00): gebaut.', 'Neue Dateien der Quellen: foreverdb 3.']}, fh)
+    auto_data.keep_parts(d)
+    with open(os.path.join(d, 'amisia-data.txt'), encoding='utf-8') as fh:
+        lines = fh.read().splitlines()
+    assert lines == ['Amisia-Daten für Client-Build Y: bereit', '',
+                     'Spielstand vom 2026-12-11 12:00: nichts Neues gegenüber main.', '',
+                     'wago.tools (täglich, 2026-12-11 10:53): nichts Neues.', '',
+                     'Offene Quellen (täglich, 2026-12-10 11:00): gebaut.', 'Neue Dateien der Quellen: foreverdb 3.']
+
+
+def test_a_sources_build_on_the_real_worktree(repo, tmp_path, monkeypatch):
+    """data_on_branch without --sv: the branch auto/sources-<day> from main, the check, main untouched."""
+    args = sv_args(tmp_path)
+    before = main_state(repo)
+    monkeypatch.setenv('FAKE_SOURCES', 'raid loot')
+    day = time.strftime('%Y-%m-%d')
+    result, lines, branch, commit = auto_data.data_on_branch(
+        args, 'Offene Quellen (täglich, x)', [], f'auto/sources-{day}', f'Offene Quellen vom {day} eingebaut', OLD,
+        auto_data.SRC_BRANCH)
+    assert result == 'ok' and branch == f'auto/sources-{day}' and branches(repo) == [branch]
+    assert lines[0] == f'Offene Quellen (täglich, x): übernommen auf Branch {branch} ({commit}), Prüfung grün.'
+    assert 'raid loot' in sh('git', 'show', f'{branch}:Amisia/Data/Sources.lua', cwd=repo)
+    assert f'Offene Quellen vom {day} eingebaut (automatisch gebaut, Prüfung grün)' in sh('git', 'log', '-1', branch, cwd=repo)
+    assert main_state(repo) == before and not os.path.exists(args.worktree)
+    monkeypatch.delenv('FAKE_SOURCES')
+    assert auto_data.data_on_branch(args, 'h', [], f'auto/sources-{day}', 't', OLD, auto_data.SRC_BRANCH)[0] == 'nothing new'
+

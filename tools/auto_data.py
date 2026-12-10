@@ -43,6 +43,16 @@ C. the user's SavedVariables (D-122), when A and B have nothing to build and no 
    ~/addons/_auto/amisia-sv.off or AMISIA_AUTO_SV=0; `--force-sv` takes the file over now (no gap, even
    when it was taken over already).
 
+D. the open community sources (D-211), when no client build was built or waits, before C: at most once a day (the
+   time and the outcome of the last run in ~/addons/_auto/amisia-sources.json) `build.py sources` (tools/open_sources.py:
+   ForeverDB, Drop Tables, EG Link, Shortest Path Forever; its rules: one request at a time, a file never downloaded
+   twice). When no file came new and every source has the revision of the last build, one line "nichts Neues"
+   (a first run, or caches refreshed by hand, build once); otherwise in the worktree, detached at main, `build.py data`
+   (it reads the caches); when no generated file changed, one line; otherwise `build.py check`, a commit and branch
+   auto/sources-<YYYY-MM-DD>, like C. The outcome is the block "Offene Quellen (täglich ..." of amisia-data.txt,
+   below the look. Only the newest SV_KEEP auto/sources-* branches stay. Off with ~/addons/_auto/amisia-sources.off or
+   AMISIA_AUTO_SOURCES=0; `--sources-now` runs it even when the last run is less than a day old.
+
 Before the triggers: a report about a client build whose data main has by now (merged, or built by hand)
 is replaced by one line that says so.
 
@@ -91,6 +101,14 @@ SV_GAP = 6 * 3600               # seconds between two runs of trigger C: one eve
 SV_KEEP = 5                     # auto/sv-* branches kept; older ones are deleted
 SV_BRANCH = 'auto/sv-'
 SV_HEAD = 'Spielstand vom '     # first line of the block in amisia-data.txt
+# trigger D, the open community sources (D-211)
+SRC_STATE = 'amisia-sources.json'
+SRC_OFF_FILE = 'amisia-sources.off'
+SRC_OFF_ENV = 'AMISIA_AUTO_SOURCES'
+SRC_BRANCH = 'auto/sources-'
+SRC_HEAD = 'Offene Quellen (täglich'   # first line of its block in amisia-data.txt
+SRC_GOT = re.compile(r'^(\w+): .*\((\d+) downloaded, (\d+) unchanged\)', re.M)
+SRC_REV = re.compile(r'^(\w+): .*?; revision ([^;]+);', re.M)
 TALENT_DATA = 'Amisia_Talents/Data/TalentData.lua'   # its build line names the client build (F-228: the module Talente's)
 SV_PATHS = ('Amisia/Data', 'Amisia_Gear/Data', 'Amisia_Dungeons/Data', 'Amisia_Talents/Data', 'Amisia_Quests/Data', 'tools',
             'Amisia-Website')   # what a data build may change (F-228: every part's Data/)
@@ -210,6 +228,15 @@ def write_report(state_dir, state, lines):
         fh.write('\n'.join(lines) + '\n')
 
 
+def keep_parts(state_dir):
+    """After a new build report: the block of the last SavedVariables, the line of the last look and the block of
+    the last open sources stay in the status file (from their state files)."""
+    write_status(state_dir, split_status(state_dir)[0],
+                 load_state(os.path.join(state_dir, SV_STATE)).get('lines') or [],
+                 load_state(os.path.join(state_dir, WAGO_STATE)).get('line'),
+                 load_state(os.path.join(state_dir, SRC_STATE)).get('lines') or [])
+
+
 def remove_worktree(path):
     if os.path.exists(path):
         git('worktree', 'remove', '--force', path, check=False)
@@ -282,35 +309,47 @@ def branch_exists(branch):
     return bool(git('rev-parse', '--verify', '--quiet', f'refs/heads/{branch}', check=False).strip())
 
 
-def split_status(state_dir):
-    """amisia-data.txt in its three parts: (the build report's lines, the lines of the block "Spielstand
-    vom ..." (D-122; it holds no empty line), the line of the daily look or None)."""
+def split_parts(state_dir):
+    """amisia-data.txt in its four parts: (the build report's lines, the lines of the block "Spielstand
+    vom ..." (D-122; it holds no empty line), the line of the daily look or None, the lines of the block
+    "Offene Quellen ..." (D-211; no empty line either))."""
     try:
         with open(os.path.join(state_dir, 'amisia-data.txt'), encoding='utf-8') as fh:
             lines = fh.read().splitlines()
     except OSError:
         lines = []
-    rest, block, look, inside = [], [], None, False
+    rest, block, look, src, inside = [], [], None, [], None
     for ln in lines:
         if ln.startswith(WAGO_LINE):
-            look, inside = ln, False
+            look, inside = ln, None
         elif ln.startswith(SV_HEAD):
-            block, inside = [ln], True
-        elif inside and ln.strip():
-            block.append(ln)
+            block = [ln]
+            inside = block
+        elif ln.startswith(SRC_HEAD):
+            src = [ln]
+            inside = src
+        elif inside is not None and ln.strip():
+            inside.append(ln)
         else:
-            inside = False
+            inside = None
             rest.append(ln)
     while rest and not rest[-1].strip():
         rest.pop()
-    return rest, block, look
+    return rest, block, look, src
 
 
-def write_status(state_dir, rest, block, look):
-    """The build report, then the block of the SavedVariables, then the line of the look, an empty line
-    between them."""
+def split_status(state_dir):
+    """amisia-data.txt in three parts: (the build report's lines, the block "Spielstand vom ...", the look)."""
+    return split_parts(state_dir)[:3]
+
+
+def write_status(state_dir, rest, block, look, src=None):
+    """The build report, then the block of the SavedVariables, then the line of the look, then the block of
+    the open sources (kept from the file when src is None), an empty line between them."""
+    if src is None:
+        src = split_parts(state_dir)[3]
     out = list(rest)
-    for part in (block, [look] if look else []):
+    for part in (block, [look] if look else [], src):
         if part:
             out += ([''] if out else []) + list(part)
     os.makedirs(state_dir, exist_ok=True)
@@ -440,10 +479,7 @@ def build_branch(args, newest, on_main, trigger):
     head = f'Amisia-Daten für Client-Build {newest} ({started}): ' + ('bereit' if result == 'ok' else 'FEHLER')
     source = 'Export des PCs' if trigger == 'export' else 'von wago.tools geladen'
     write_report(args.state_dir, state, [head, f'{args.base} hat Daten von {on_main}. Tabellen: {source}.'] + lines)
-    # the block of the last SavedVariables and the line of the last look stay in the status file
-    write_status(args.state_dir, split_status(args.state_dir)[0],
-                 load_state(os.path.join(args.state_dir, SV_STATE)).get('lines') or [],
-                 load_state(os.path.join(args.state_dir, WAGO_STATE)).get('line'))
+    keep_parts(args.state_dir)
     print(head)
     return 0 if result == 'ok' else 1
 
@@ -597,12 +633,21 @@ def take_over_sv(args, sv, on_main, now=None):
     if 'AmisiaDB' not in text:   # a cheap look before a worktree; the build's own parser decides the rest
         return 'unreadable', [f'{head}: nicht lesbar (keine Tabelle AmisiaDB in {sv}); nichts übernommen.'], None, None
     branch = SV_BRANCH + datetime.datetime.fromtimestamp(now).strftime('%Y-%m-%d')
+    return data_on_branch(args, head, ['--sv', sv], branch, f'Spielstand vom {stamp(os.path.getmtime(sv))} übernommen',
+                          on_main, SV_BRANCH)
+
+
+def data_on_branch(args, head, data_args, branch, title, on_main, prefix):
+    """`build.py data <data_args>` in the worktree (detached at args.base) and, when something is new, `build.py
+    check`, a commit "<title> (automatisch gebaut, Prüfung grün|rot)" and branch set to it. Returns (result,
+    lines of the report, each starting with head, branch or None, commit or None); result is 'ok', 'failed' or
+    'nothing new'. The worktree is removed again and the <prefix>* branches pruned in any case."""
     py = sys.executable
     remove_worktree(args.worktree)
     git('worktree', 'add', '--force', '--detach', args.worktree, args.base)
     commit = None
     try:
-        rc, out = run([py, 'tools/build.py', 'data', '--sv', sv], args.worktree)
+        rc, out = run([py, 'tools/build.py', 'data', *data_args], args.worktree)
         if rc != 0:
             return ('failed', [f'{head}: build.py data ist damit fehlgeschlagen, nichts übernommen:']
                     + ['  ' + ln for ln in tail(out, 8)], None, None)
@@ -612,8 +657,7 @@ def take_over_sv(args, sv, on_main, now=None):
         tables = data_build(read(os.path.join(args.worktree, TALENT_DATA)))
         rc, out = run([py, 'tools/build.py', 'check'], args.worktree)
         git('add', '-A', *present(args.worktree, SV_PATHS), cwd=args.worktree)
-        msg = (f'Spielstand vom {stamp(os.path.getmtime(sv))} übernommen (automatisch gebaut, Prüfung '
-               f'{"grün" if rc == 0 else "rot"})\n\n{TRAILER}\n')
+        msg = f'{title} (automatisch gebaut, Prüfung {"grün" if rc == 0 else "rot"})\n\n{TRAILER}\n'
         subprocess.run(['git', 'commit', '-q', '--allow-empty', '-F', '-'], cwd=args.worktree, input=msg, text=True,
                        check=True)
         commit = git('rev-parse', '--short', 'HEAD', cwd=args.worktree).strip()
@@ -631,7 +675,7 @@ def take_over_sv(args, sv, on_main, now=None):
         return ('ok' if rc == 0 else 'failed'), lines, branch, commit
     finally:
         remove_worktree(args.worktree)
-        prune_sv_branches()
+        prune_sv_branches(prefix=prefix)
 
 
 def read(path):
@@ -642,9 +686,9 @@ def read(path):
         return ''
 
 
-def prune_sv_branches(keep=SV_KEEP):
-    """Deletes the local auto/sv-* branches but the newest keep (the names sort by date)."""
-    names = sorted(git('for-each-ref', '--format=%(refname:short)', f'refs/heads/{SV_BRANCH}*', check=False).split())
+def prune_sv_branches(keep=SV_KEEP, prefix=SV_BRANCH):
+    """Deletes the local <prefix>* branches (auto/sv-*, auto/sources-*) but the newest keep (the names sort by date)."""
+    names = sorted(git('for-each-ref', '--format=%(refname:short)', f'refs/heads/{prefix}*', check=False).split())
     for name in names[:-keep] if keep else names:
         git('branch', '-D', name, check=False)
 
@@ -703,6 +747,82 @@ def sv_trigger(args, on_main, now=None, take=take_over_sv, log=print):
     return 0 if result in ('ok', 'nothing new') else 1
 
 
+# ---------------------------------------------------------------- trigger D: the open community sources (D-211)
+def sources_on(state_dir, env=None):
+    """Trigger D is on unless ~/addons/_auto/amisia-sources.off exists or AMISIA_AUTO_SOURCES is 0/off/no."""
+    env = os.environ if env is None else env
+    if str(env.get(SRC_OFF_ENV, '')).strip().lower() in ('0', 'off', 'no', 'false'):
+        return False
+    return not os.path.exists(os.path.join(state_dir, SRC_OFF_FILE))
+
+
+def fetch_sources(py=None):
+    """`build.py sources` in the main checkout (it writes only to the caches outside the repo): (exit code, output)."""
+    return run([py or sys.executable, os.path.join(ROOT, 'tools', 'build.py'), 'sources'], ROOT)
+
+
+def set_src_block(state_dir, lines):
+    """Puts the block of the open sources into amisia-data.txt, keeping the other parts."""
+    rest, block, look, _ = split_parts(state_dir)
+    write_status(state_dir, rest, block, look, lines)
+
+
+def sources_trigger(args, now=None, fetch=fetch_sources, build=data_on_branch, on_main=None, log=print):
+    """Trigger D (see the module's text). Returns the exit code: 1 when the download or the check failed."""
+    now = time.time() if now is None else now
+    if not sources_on(args.state_dir):
+        log(f'open sources trigger off ({SRC_OFF_FILE} in {args.state_dir} or {SRC_OFF_ENV}=0)')
+        return 0
+    path = os.path.join(args.state_dir, SRC_STATE)
+    last = load_state(path)
+    at = last.get('at')
+    if not getattr(args, 'sources_now', False) and isinstance(at, (int, float)) and now - at < DAILY:
+        log(f'open sources looked at {last.get("when")}; next from {stamp(at + DAILY)} (--sources-now: now)')
+        return 0
+    if args.dry_run:
+        log(f'would run build.py sources and, with new files, build on {SRC_BRANCH}{stamp(now)[:10]}')
+        return 0
+    head = f'{SRC_HEAD}, {stamp(now)})'
+    rec = {'at': now, 'when': stamp(now), 'result': None, 'got': None, 'branch': None, 'commit': None,
+           'revisions': last.get('revisions')}
+
+    def save():
+        os.makedirs(args.state_dir, exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(rec, fh, indent=1)
+    save()          # counts for the day even when what follows breaks off
+    try:
+        rc, out = fetch()
+        got = {m.group(1): int(m.group(2)) for m in SRC_GOT.finditer(out or '')}
+        revs = {m.group(1): m.group(2).strip() for m in SRC_REV.finditer(out or '')}
+        if rc != 0 or not got:
+            result = 'fetch failed'
+            lines = [f'{head}: Laden fehlgeschlagen, nichts gebaut:'] + ['  ' + ln for ln in tail(out or '', 6)]
+        elif not sum(got.values()) and revs == last.get('revisions'):
+            result = 'nothing new'
+            lines = [f'{head}: nichts Neues ({", ".join(sorted(got))} unverändert).']
+        else:
+            news = ', '.join(f'{k} {v}' for k, v in sorted(got.items()) if v) or 'keine, neuer Stand im Cache'
+            rec['revisions'] = revs     # built once per revision, red or green
+            branch = SRC_BRANCH + datetime.datetime.fromtimestamp(now).strftime('%Y-%m-%d')
+            result, lines, rec['branch'], rec['commit'] = build(
+                args, head, [], branch, f'Offene Quellen vom {stamp(now)[:10]} eingebaut', on_main, SRC_BRANCH)
+            if result == 'nothing new':
+                lines = [f'{head}: neue Dateien ({news}), aber keine Änderung an den Daten.']
+            else:
+                lines.insert(1, f'Neue Dateien der Quellen: {news}.')
+        rec['got'] = got
+    except Exception as e:      # git or the tool: a status line, not a crash of the timer
+        result = 'error'
+        lines = [f'{head}: abgebrochen ({type(e).__name__}: {str(e).splitlines()[0][:160] if str(e) else ""}).']
+    rec['result'], rec['lines'] = result, lines
+    save()
+    set_src_block(args.state_dir, lines)
+    for ln in lines:
+        log(ln)
+    return 0 if result in ('ok', 'nothing new') else 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--wago', default=WAGO)
@@ -715,6 +835,7 @@ def main(argv=None):
     ap.add_argument('--look-now', action='store_true', help='look at wago.tools even when the last look is not a day old')
     ap.add_argument('--sv', default=SV_FILE, help=f'the SavedVariables of trigger C (default {SV_FILE}; only read)')
     ap.add_argument('--force-sv', action='store_true', help='take the SavedVariables over now: no gap, even unchanged')
+    ap.add_argument('--sources-now', action='store_true', help='run the open sources now, even when the last run is not a day old')
     args = ap.parse_args(argv)
 
     os.makedirs(args.state_dir, exist_ok=True)
@@ -758,6 +879,8 @@ def main(argv=None):
     if why:
         print(f'SavedVariables wait: {why}')
         return rc
+    # trigger D: the open sources, once a day (D-211)
+    rc = sources_trigger(args, on_main=on_main) or rc
     return sv_trigger(args, on_main) or rc
 
 
