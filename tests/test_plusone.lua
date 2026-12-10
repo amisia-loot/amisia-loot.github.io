@@ -11,8 +11,10 @@ local link = STUB.item(32235, "Cursed Vision of Sargeras", 4)
 STUB.item(32837, "Warglaive of Azzinoth", 5)
 
 ---------------------------------------------------------------------------
--- counting: only living MS awards to players
+-- counting: only living MS awards to players (rolls.plusOS off; with it on OS counts too, below)
 ---------------------------------------------------------------------------
+assert(NS.Get("rolls.plusOS") == true, "off spec counts by default")
+NS.Set("rolls.plusOS", false)
 assert(NS.PlusCount("Fraktur") == 0)
 local m1 = NS.AddAwardTo(s, { name = "Fraktur", item = 32235, kind = "MS", src = "Illidan Stormrage" })
 local m2 = NS.AddAwardTo(s, { name = "Fraktur", item = 32837, kind = "MS", src = "Illidan Stormrage" })
@@ -30,6 +32,16 @@ assert(NS.PlusCount(nil) == 0 and NS.PlusCount("") == 0)
 -- editing the kind moves the count
 NS.EditAward(s, m1.id, { kind = "OS" }); assert(NS.PlusCount("Fraktur") == 0)
 NS.EditAward(s, m1.id, { kind = "MS" }); assert(NS.PlusCount("Fraktur") == 1)
+-- with rolls.plusOS the OS win counts as well; SR, bank and disenchant still not
+NS.Set("rolls.plusOS", true); STUB.tick(1)
+assert(NS.PlusCount("Fraktur") == 2, "MS and OS: " .. NS.PlusCount("Fraktur"))
+assert(NS.PlusAward(m1) and NS.PlusAward({ kind = "OS" }) and not NS.PlusAward({ kind = "SR" })
+    and not NS.PlusAward({ kind = "OS", to = "bank" }) and not NS.PlusAward(nil))
+local listed
+for _, e in ipairs(NS.PlusList()) do if e.name == "Fraktur" then listed = e.n end end
+assert(listed == 2, "the plus list counts the OS win too: " .. tostring(listed))
+NS.Set("rolls.plusOS", false); STUB.tick(1)
+assert(NS.PlusCount("Fraktur") == 1 and not NS.PlusAward({ kind = "OS" }))
 
 ---------------------------------------------------------------------------
 -- scope: raid and ID week

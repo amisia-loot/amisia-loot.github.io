@@ -1118,7 +1118,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du vor dem Update eine der umgezogenen Einstellungen geändert hattest (z. B. "Plus-Eins in der Roll-Reihenfolge" an oder "Gewichtung" auf Hardcore), dann steht sie nach dem Update am neuen Ort unverändert.
 - Prüfung: Wenn du in der Offiziersansicht die Einstellungen öffnest, dann gibt es die Abschnitte "Wer braucht das?", "Ersatzbank", "Discord-Text" und "Gildenwünsche", aber keinen Abschnitt "Ausrüstung" mehr; "Gewichtung" und "Upgrade-Punkt in der Tabelle" stehen unter "Ausrüstung und Wünsche".
 - Prüfung: Wenn du `/amisia einstellungen ersatzbank` eingibst, dann öffnet sich der Abschnitt "Ersatzbank".
-- Prüfung: Wenn du unter "Sync und Version" nachsiehst, dann stehen dort nur noch Sync- und Versionsschalter; "Roll-Runden" hat die beiden Plus-Eins-Einstellungen.
+- Prüfung: Wenn du unter "Sync und Version" nachsiehst, dann stehen dort nur noch Sync- und Versionsschalter; "Roll-Runden" hat die Plus-Eins-Einstellungen.
 - Notiz: Spec `docs/specs/2026-10-13-einstellungen-abschnitte.md`, Migrationsschritt 2 (D-48).
 
 ### F-130 Feedback-Seite: Bugs und Wünsche an den Autor
@@ -1259,18 +1259,19 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn an einem Abend zwei Raids laufen, dann zählt die Verspätung nur im ersten.
 
 ### F-015 Vergaben, Vergabe-Dialog und Rückgängig
-- Version: 1.5.0
+- Version: 2.135.0
 - Status: gebaut
 - Braucht: Raid
 - Prüfung: Wenn du als Offizier im Raid `/amisia award` ohne Angaben eingibst, dann öffnet sich der Vergabe-Dialog; eine Vergabe an einen Spieler, die Bank oder Entzaubern steht danach auf der Seite Vergaben.
 - Prüfung: Wenn du `/amisia rueckgaengig` eingibst, dann meldet der Chat "Rückgängig: ..." und die letzte Änderung ist zurückgenommen.
 - Prüfung: Wenn du als Raider die Seite Vergaben öffnest, dann siehst du "Deine Items" und dein Plus-Eins.
+- Prüfung: Wenn du auf der Seite Vergaben eine Zeile anklickst und unten bei "Gewinner" einen anderen Spieler wählst, dann fragt ein Fenster "<Name> bekommt <Item> statt <Name>?"; "Abbrechen" lässt den alten Gewinner stehen, "Ja, ändern" trägt den neuen ein (Notiz 2026-12-10: Nutzer "bekommt man beim spieler ändern ... eine warnung ... ob man sich sicher ist?").
 
 ### F-016 Plus-Eins
-- Version: 1.5.0
+- Version: 2.135.0
 - Status: gebaut
 - Braucht: Raid
-- Prüfung: Wenn ein Spieler ein Item mit MS gewinnt, dann zählt `/amisia plus <Name>` "Plus-Eins von <Name> (...): 1."; SR-, OS-, Bank- und Entzaubern-Vergaben zählen nicht.
+- Prüfung: Wenn ein Spieler ein Item mit MS und eins mit OS gewinnt, dann zählt `/amisia plus <Name>` "Plus-Eins von <Name> (...): 2." und auf der Seite Vergaben steht in beiden Zeilen 2; SR-, Bank- und Entzaubern-Vergaben zählen nicht. Mit "Plus-Eins zählt auch Offspec" aus (Einstellungen, Roll-Runden) zählt nur das MS-Item (Notiz 2026-12-10: Nutzer "bei OS auch hoch zählen", D-214).
 - Prüfung: Wenn unter Einstellungen, Vergaben "Plus-Eins in der Roll-Reihenfolge" an ist, dann steht im Roll-Fenster der MS-Wurf mit weniger Plus-Eins vor dem höheren.
 
 ### F-017 Export für die Website

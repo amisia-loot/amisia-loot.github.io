@@ -219,7 +219,8 @@ assert(r.raid == S(KIM, "s.id") and r.values == 1, "the running raid is chosen")
 assert(#r.rows == 2 and not r.empty, "two awards")
 assert(r.rows[1].item:find("Fluchsicht", 1, true) and r.rows[1].name:find("Kim Eisherz", 1, true) and r.rows[1].name:find("e2b857", 1, true),
     "the own name in gold: " .. r.rows[1].name)
-assert(r.rows[1].kind == "OS" and r.rows[1].plus == "", r.rows[1].kind)
+-- the keeper counts the OS win (rolls.plusOS on by default, D-214), so the row shows his number
+assert(r.rows[1].kind == "OS" and r.rows[1].plus == "1", r.rows[1].kind .. " " .. tostring(r.rows[1].plus))
 assert(r.rows[2].name:find("Kim Eisherz", 1, true) and r.rows[2].kind == "SR")
 assert(r.rows[1].time:match("^%d%d:%d%d$"))
 for _, row in ipairs(r.rows) do assert(not row.name:find("Tausch", 1, true) and not row.item:find("Tausch", 1, true), "no notes") end

@@ -178,6 +178,8 @@ local function refPlus(name)
 end
 local s = NS.Active()
 assert(s, "a recording runs")
+-- mainspec only, so an edit to OS moves the count (off spec counts by default, test_plusone)
+NS.Set("rolls.plusOS", false)
 AmisiaDB.alts = { list = { { alt = "Ida Licht", main = "Bob Hammer" }, { alt = "Zed Twink", main = "Mira" } }, n = 2 }
 for i, w in ipairs({ "Bob Hammer", "Ida Licht", "Mira Stein", "Mira", "Vulo", "Vulo Sturmwind", "Zed Twink", "Kim", "Bob Hammer" }) do
     s.awards[#s.awards + 1] = { id = 500 + i, name = w, item = 30000 + i, t = time(), kind = (i == 9) and "OS" or "MS", src = "Boss" }

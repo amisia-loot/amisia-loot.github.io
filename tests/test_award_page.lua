@@ -63,7 +63,7 @@ assert(rows[1].item.a == a1 and rows[5].item.a == a5 and not rows[6]:IsShown(), 
 assert(rows[1].time:GetText() == date("%H:%M", a1.t), rows[1].time:GetText())
 assert(rows[1].name:GetText():find("Fraktur", 1, true) and rows[1].name:GetText():find("ff0070de", 1, true), "class colour from the members")
 assert(rows[1].kind:GetText() == "MS" and rows[1].plus:GetText() == "2", "plus-one of the winner on MS awards: " .. tostring(rows[1].plus:GetText()))
-assert(rows[2].plus:GetText() == "" and rows[3].plus:GetText() == "", "no plus-one on OS or bank")
+assert(rows[2].kind:GetText() == "OS" and rows[2].plus:GetText() ~= "" and rows[3].plus:GetText() == "", "plus-one on OS (counted by default), not on bank")
 assert(rows[1].itemText:GetText():find("Cursed Vision", 1, true) and rows[1].itemText:GetText():find("a335ee", 1, true), "item in its quality colour")
 assert(rows[3].name:GetText():find("Bank (Vulobank)", 1, true) and rows[3].name:GetText():find("8f86a3", 1, true), rows[3].name:GetText())
 assert(rows[4].name:GetText():find("Entzaubern", 1, true) and not rows[4].name:GetText():find("(", 1, true), rows[4].name:GetText())
@@ -140,10 +140,21 @@ local names = {}
 for _, v in ipairs(O.edit.winner.values) do names[#names + 1] = v.value end
 assert(table.concat(names, ",") == "Fraktur,Vuloo", table.concat(names, ","))
 assert(O.edit.winner.freeText == "Anderer Name")
+-- another player asks first: cancelled nothing changes, the picker shows the winner again
 O.edit.winner.onPick("Fraktur")
+assert(AmisiaConfirmFrame:IsShown() and a2.name == "Vuloo", "a question before another winner")
+assert(AmisiaConfirmFrame.text:GetText():find("Fraktur bekommt", 1, true), AmisiaConfirmFrame.text:GetText())
+AmisiaConfirmFrame.cancel:Click()
+assert(a2.name == "Vuloo" and not a2.orig and O.edit.winner:GetValue() == "Vuloo")
+O.edit.winner.onPick("Fraktur")
+AmisiaConfirmFrame.ok:Click()
 assert(a2.name == "Fraktur" and a2.orig == "Vuloo" and O.edit.winner:GetValue() == "Fraktur")
 assert(O.edit.status:GetText():find("zuerst an Vuloo", 1, true), O.edit.status:GetText())
-O.edit.winner.onPick("Vuloo")
+-- the same player again changes nothing and asks nothing
+O.edit.winner.onPick("Fraktur")
+assert(not AmisiaConfirmFrame:IsShown() and a2.name == "Fraktur")
+O.edit.winner.onPick("Vuloo"); AmisiaConfirmFrame.ok:Click()
+assert(a2.name == "Vuloo")
 -- bank and back to a player
 assert(O.edit.bank:GetText() == "Bank" and O.edit.de:GetText() == "Entzaubern")
 O.edit.bank:Click()

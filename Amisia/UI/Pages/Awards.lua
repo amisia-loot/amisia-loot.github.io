@@ -283,7 +283,7 @@ local function buildOfficer(parent)
             local c = ns.AwardPoints(e.s, a.id)
             r.plus:SetText(c and tostring(c.n) or "")
         else
-            r.plus:SetText((a.kind == "MS" and (a.to == nil or a.to == "player")) and tostring(ns.PlusCount(a.name)) or "")
+            r.plus:SetText(ns.PlusAward(a) and tostring(ns.PlusCount(a.name)) or "")
         end
         r.src:SetText(a.src or "?")
         if a.id == chosenId then r.sel:Show() else r.sel:Hide() end
@@ -300,8 +300,25 @@ local function buildOfficer(parent)
     local lab = W.Text(E, T.FONT.text, 60)
     lab:SetPoint("TOPLEFT", 6, -26)
     lab:SetText(L["Gewinner"])
+    -- another player for a player's award asks first (the item may already be traded); the same
+    -- player again, or a receiver for the bank or the disenchanter, changes at once
     E.winner = W.Picker(E, 150, function(v)
-        edit({ name = v, to = "player" })
+        local s, a = editTarget()
+        if not s then return end
+        if a.to ~= "player" or not a.name or a.name == "-" or ns.SameName(a.name, v) then
+            edit({ name = v, to = "player" })
+            return
+        end
+        local id = a.id
+        W.Confirm(L["Gewinner ändern"], L["%s bekommt %s statt %s?"]:format(v, itemText(a.item), a.name), L["Ja, ändern"],
+            function()
+                -- the award the question was asked for, whichever row is chosen by now
+                local ok, why = ns.EditAward(s, id, { name = v, to = "player" })
+                if not ok and why then ns.msg(why) end
+                ns.Refresh()
+            end,
+            -- cancelled: the picker shows the winner again
+            function() ns.Refresh() end)
     end)
     E.winner:SetPoint("LEFT", lab, "RIGHT", 4, 0)
     local artLab = W.Text(E, T.FONT.text, 24)
@@ -805,7 +822,8 @@ local function buildAll(R)
         r.itemText:SetText(itemText(a.item))
         r.name:SetText(raiderWinner(e.s, a) .. ((ns.HandedOver and ns.HandedOver(e.s, a)) and (GREY .. L[" · übergeben|r"]) or ""))
         r.kind:SetText((a.kind and a.kind ~= "-") and a.kind or "")
-        local plus = (a.kind == "MS" and (a.to == nil or a.to == "player")) and keeperPlus(e.s, a.name) or nil
+        -- the keeper's number on a player's MS and OS rows (which kinds it counts is the keeper's setting)
+        local plus = ((a.kind == "MS" or a.kind == "OS") and (a.to == nil or a.to == "player")) and keeperPlus(e.s, a.name) or nil
         r.plus:SetText(plus and tostring(plus) or "")
     end)
     A.empty = A:Empty()

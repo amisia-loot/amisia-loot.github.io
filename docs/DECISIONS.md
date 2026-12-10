@@ -398,6 +398,8 @@ weniger MS-Gewinne zuerst unter den MS-Würfen.
 
 ## D-22 Plus-Eins zählt nur Mainspec-Gewinne
 
+*Geändert durch D-214 (2026-12-10): OS-Gewinne zählen mit, abschaltbar.*
+
 **Datum:** 2026-10-05
 **Entscheidung:** Plus-Eins zählt nur lebende MS-Vergaben an Spieler; SR, OS, Bank und Entzaubern
 zählen nicht (SR-Gewinne als +1: bewusst nein). Twinks zählen für ihren Main.
@@ -6439,3 +6441,18 @@ Adresse: "können wir das in amisia in aufstellung planer importieren ohne fehle
 **Durchgesetzt durch:** `tests/test_calendar_bot.lua` (Abschnitt Raidplan: Aufbau wie der echte Plan mit erfundenen
 Namen, Gruppen und Ersatzbank, Rolle und Klasse, Discord-Namen, Reihenfolge, die Nacht, Baumkopie, leere und kaputte
 Pläne).
+
+## D-214 Plus-Eins zählt auch Offspec-Gewinne; Rückfrage vor einem anderen Gewinner
+
+**Datum:** 2026-12-10
+**Entscheidung:** (F-016, F-015; Nutzer 2026-12-10: "bei OS auch hoch zählen", danach "bekommt man beim spieler ändern
+wer das item bekommt noch eine warnung machen ob man sich sicher ist?"; ändert D-22)
+- **Plus-Eins:** lebende MS- und OS-Vergaben an Spieler zählen; SR, Bank und Entzaubern weiter nicht. Die
+  Offiziers-Einstellung `rolls.plusOS` ("Plus-Eins zählt auch Offspec", an) schaltet auf nur MS zurück, für Gilden, die
+  es wie bisher wollen. Die Regel steht an einer Stelle (`plusAward`, `ns.PlusAward` in `Raid/Awards.lua`); die Seite
+  Vergaben zeigt die Zahl auf jeder Zeile, die zählt. Raider folgen weiter der Zahl des Hüters und sehen sie auf ihren
+  MS- und OS-Zeilen. Die Roll-Reihenfolge mit Plus-Eins ordnet weiter nur die MS-Würfe (D-21).
+- **Rückfrage:** Ein anderer Spieler für die Vergabe an einen Spieler fragt erst ("<Name> bekommt <Item> statt
+  <Name>?", `W.Confirm`), denn das Item kann schon gehandelt sein; derselbe Spieler oder ein Empfänger für Bank oder
+  Entzaubern ändert ohne Frage. Die Antwort gilt der Vergabe, für die gefragt wurde.
+**Durchgesetzt durch:** `tests/test_plusone.lua`, `tests/test_award_page.lua`, `tests/test_alts.lua`.

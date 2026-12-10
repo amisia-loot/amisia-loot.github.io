@@ -473,7 +473,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Plus-one: mainspec wins of a player in this raid or this ID week. Only living awards to a
--- player with kind MS count; SR, OS, bank and disenchant do not.
+-- player with kind MS count, with rolls.plusOS (on) offspec wins too; SR, bank and disenchant never.
 ---------------------------------------------------------------------------
 -- The raid with the latest start, the running recording included.
 local function newestSession()
@@ -518,7 +518,13 @@ function ns.PlusScope()
 end
 
 local function plusAward(a)
-    return a.kind == "MS" and (a.to == nil or a.to == "player")
+    if a.to ~= nil and a.to ~= "player" then return false end
+    return a.kind == "MS" or (a.kind == "OS" and ns.Get("rolls.plusOS") ~= false)
+end
+
+-- Whether an award raises its winner's plus-one (the award lists show the number on such rows).
+function ns.PlusAward(a)
+    return type(a) == "table" and plusAward(a) or false
 end
 
 -- The keeper's plus-one of the running raid, for a client that does not count itself: not the
@@ -592,7 +598,7 @@ local function plusTally(scope)
     return c
 end
 
--- The plus-one of a player: the mainspec wins of the character and of every character linked
+-- The plus-one of a player: the counted wins (plusAward) of the character and of every character linked
 -- to the same main (Alts.lua). The keeper's number, where it applies, is looked up by the name
 -- first, then by the main.
 function ns.PlusCount(name, scope)

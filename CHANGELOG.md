@@ -5,6 +5,18 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(awards): plus-one counts off spec wins too (F-016)
+
+    A player's plus-one now counts his OS awards as well as his MS awards, and the awards page shows the number on
+    both rows. Officers who want main spec only switch off "Plus-Eins zählt auch Offspec" under Roll-Runden.
+    Reserves, bank and disenchant still never count.
+
+- feat(awards): ask before an award goes to another player (F-015)
+
+    Choosing another winner for an award on the awards page now asks "<name> gets <item> instead of <name>?" first,
+    since the item may already have been traded. The same player again, or a receiver for bank or disenchant,
+    changes without a question.
+
 ## [v2.134.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.134.0) (2026-12-10)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.6...v2.134.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

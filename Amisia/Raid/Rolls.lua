@@ -889,7 +889,9 @@ ns.RegisterSettings{ key = "rolls", label = L["Roll-Runden"], order = 20, group 
       tip = L["Grüne und blaue Items, die beim Aufheben gebunden werden: laut Blizzards Ankündigung bekommen in Dungeons alle Berechtigten das Aussehen schon beim Plündern. Für Schlachtzüge ist das nicht angekündigt."] },
     { key = "rolls.plusScope", type = "choice", label = L["Plus-Eins zählt"], default = "raid", officer = true,
       values = { { "raid", L["Dieser Raid"] }, { "week", L["Diese ID-Woche"] } },
-      tip = L["Wie weit die Mainspec-Gewinne eines Spielers zurückgezählt werden. Kennt der Client die Zeit bis zum wöchentlichen Reset nicht, zählt nur dieser Raid."] },
+      tip = L["Wie weit die Gewinne eines Spielers zurückgezählt werden. Kennt der Client die Zeit bis zum wöchentlichen Reset nicht, zählt nur dieser Raid."] },
+    { key = "rolls.plusOS", type = "toggle", label = L["Plus-Eins zählt auch Offspec"], default = true, officer = true,
+      tip = L["Auch Offspec-Gewinne erhöhen das Plus-Eins eines Spielers. Aus: nur Mainspec. Reservierungen, Bank und Entzaubern zählen nie."] },
     { key = "rolls.plusOrder", type = "toggle", label = L["Plus-Eins in der Roll-Reihenfolge"], default = false, officer = true,
       tip = L["Weniger Plus-Eins gewinnt vor dem höheren Wurf, nur bei Mainspec."] },
 }}
