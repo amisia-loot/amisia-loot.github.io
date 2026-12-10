@@ -458,12 +458,24 @@ local function build()
 end
 
 -- The status line of a round: the result, what this client did, the lockdown, the end of the clock.
+-- The word of a roll: another loot addon's label, else Mainspec or Offspec.
+local function rollWord(r)
+    local g = r.ranges and r.ranges[r.choice]
+    return g and g.label or (r.choice == "MS" and L["Mainspec"] or L["Offspec"])
+end
+
 local function statusOf(r)
-    if r.done then return GOLD .. (r.result or L["Runde vorbei."]) .. "|r" end
+    if r.done then
+        -- the own number stays beside the result (user 2026-12-10: "anzeigen was man selbst gewürfelt")
+        local mine = ""
+        if (r.choice == "MS" or r.choice == "OS") and r.rolled then
+            mine = GREY .. L[" · Du: %s %d"]:format(rollWord(r), r.rolled) .. "|r"
+        end
+        return GOLD .. (r.result or L["Runde vorbei."]) .. "|r" .. mine
+    end
     local parts = {}
     if r.choice == "MS" or r.choice == "OS" then
-        local g = r.ranges and r.ranges[r.choice]
-        local word = g and g.label or (r.choice == "MS" and L["Mainspec"] or L["Offspec"])
+        local word = rollWord(r)
         parts[#parts + 1] = r.rolled and L["Gewürfelt: %s %d"]:format(word, r.rolled) or L["Gewürfelt: %s"]:format(word)
     elseif r.choice == "P" then
         parts[#parts + 1] = L["Gepasst."]

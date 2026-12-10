@@ -2028,6 +2028,50 @@ local function npcName(name, npc)
     return ns.NpcName and ns.NpcName(name, npc) or name
 end
 
+-- The NPC id of a raid boss of the dungeon facts by raid and boss name (order and npcs pair up), or nil.
+local function factsNpc(place, boss)
+    local F = ns.DUNGEON_FACTS
+    for _, e in ipairs(F and F.list or {}) do
+        if e.name == place and type(e.order) == "table" and type(e.npcs) == "table" then
+            for i, b in ipairs(e.order) do
+                if b == boss then return tonumber(e.npcs[i]) end
+            end
+        end
+    end
+    return nil
+end
+
+-- The boss that drops an item (F-283): the one raid or dungeon boss its sources name, in the player's
+-- language where the NPC scan read it, else nil (no boss source, trash, or several bosses). With inst (an
+-- instance id, the raid's instanceID) the sources of that instance come first. Remembered per item.
+local bossMemo = {}
+function ns.ItemBoss(item, inst)
+    item = tonumber(item)
+    if not item then return nil end
+    local key = item .. ":" .. tostring(inst or 0)
+    local hit = bossMemo[key]
+    if hit ~= nil then return hit or nil end
+    local row = Gear.Item(item)
+    local function pick(onlyInst)
+        local found, npc
+        for i = 11, type(row) == "table" and #row or 0 do
+            local rec = Gear.Source(row[i])
+            local k = type(rec) == "table" and rec[1]
+            if k == "X" or k == "D" then
+                local boss, where = rec[3], k == "X" and rec[4] or rec[5]
+                if type(boss) == "string" and boss ~= "" and boss ~= "Trash" and (not onlyInst or where == onlyInst) then
+                    if found and found ~= boss then return nil end
+                    found, npc = boss, k == "D" and rec[7] or factsNpc(rec[2], boss)
+                end
+            end
+        end
+        return found and npcName(found, npc) or nil
+    end
+    local name = (tonumber(inst) and tonumber(inst) > 0 and pick(tonumber(inst))) or pick(nil)
+    bossMemo[key] = name or false
+    return name
+end
+
 -- One line describing a source; short drops the zone.
 function Gear.SourceText(rec, short)
     local k = rec[1]

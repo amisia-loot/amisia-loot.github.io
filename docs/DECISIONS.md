@@ -6456,3 +6456,19 @@ wer das item bekommt noch eine warnung machen ob man sich sicher ist?"; ändert 
   <Name>?", `W.Confirm`), denn das Item kann schon gehandelt sein; derselbe Spieler oder ein Empfänger für Bank oder
   Entzaubern ändert ohne Frage. Die Antwort gilt der Vergabe, für die gefragt wurde.
 **Durchgesetzt durch:** `tests/test_plusone.lua`, `tests/test_award_page.lua`, `tests/test_alts.lua`.
+
+## D-215 Boss als Quelle aus den Beutedaten, gezeigt und bei neuen Vergaben gespeichert
+
+**Datum:** 2026-12-10
+**Entscheidung:** (F-283, Nutzer 2026-12-10 mit einem Bild der Vergaben des Hyjalgipfels, Quelle überall "?": "können wir
+bei quelle den boss adden?")
+- **Woher:** `ns.ItemBoss(item, inst)` (`Gear/Gear.lua`) nimmt aus den Quellen des Items in GearData die Raid- (X) und
+  Dungeon-Bosse (D, ohne Trash); die der Instanz des Raids zuerst, sonst alle. Genau ein Boss: sein Name, deutsch über
+  `ns.NpcName` (bei X die NPC-Id aus den Dungeon-Fakten, `order` und `npcs` paarweise); kein Boss oder mehrere: nil.
+- **Neue Vergaben:** `ns.AddAwardTo` setzt den Boss ein, wenn die Quelle "?" ist und die Vergabe neu auf diesem Client
+  entsteht (ohne `id`). Eine Vergabe des Syncs (mit `id`) behält die Quelle des Hüters, damit die Prüfsummen gleich
+  bleiben.
+- **Alte Vergaben mit "?":** werden nicht umgeschrieben; die Seite Vergaben zeigt (und sucht) den Boss über
+  `ns.AwardSource`. Export und Raid-Log lesen weiter die gespeicherte Quelle.
+**Durchgesetzt durch:** `tests/test_award_boss_source.lua`.
+

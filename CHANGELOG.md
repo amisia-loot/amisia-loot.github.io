@@ -5,6 +5,17 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(awards): the boss as an award's source (F-283)
+
+    An award whose source Amisia did not see (no loot window of the boss) now takes the boss that drops the item
+    from the loot data, in German where the NPC scan read the name. Older awards with "?" show the boss on the
+    awards page without being changed, so the sync stays the keeper's. Trash and items of several bosses keep "?".
+
+- feat(rolls): your own roll stays after the round ends (F-284)
+
+    The roll window keeps your number beside the winner once a round ends (" · Du: Mainspec 57"); before, the
+    result replaced it, so after a short round it was gone almost at once.
+
 ## [v2.135.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.135.0) (2026-12-10)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.134.0...v2.135.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

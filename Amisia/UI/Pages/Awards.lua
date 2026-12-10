@@ -79,7 +79,7 @@ end
 
 local function matches(s, a, q)
     if q == "" then return true end
-    local parts = { a.name, ns.ItemName(a.item), a.src, a.note }
+    local parts = { a.name, ns.ItemName(a.item), ns.AwardSource(s, a), a.note }
     for _, p in ipairs(parts) do
         if type(p) == "string" and p:lower():find(q, 1, true) then return true end
     end
@@ -285,7 +285,7 @@ local function buildOfficer(parent)
         else
             r.plus:SetText(ns.PlusAward(a) and tostring(ns.PlusCount(a.name)) or "")
         end
-        r.src:SetText(a.src or "?")
+        r.src:SetText(ns.AwardSource(e.s, a))
         if a.id == chosenId then r.sel:Show() else r.sel:Hide() end
     end)
     O.empty = O:Empty()
@@ -569,7 +569,7 @@ local function fillEdit(E)
         return
     end
     E:Show()
-    E.title:SetText(("%s · %s · %s"):format(itemText(a.item), date("%H:%M", a.t or 0), a.src or "?"))
+    E.title:SetText(("%s · %s · %s"):format(itemText(a.item), date("%H:%M", a.t or 0), ns.AwardSource(s, a)))
     E.winner:SetValues(winnerNames(s), L["Anderer Name"])
     E.winner:SetValue(a.to == "player" and a.name or ((a.name and a.name ~= "-") and a.name or nil))
     for _, k in ipairs(KINDS) do E.kinds[k]:SetOn(a.kind == k) end

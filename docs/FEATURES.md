@@ -1854,6 +1854,21 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn ein Name im Raidplan ein Discord-Name ist (z. B. "villain.within"), dann steht er trotzdem in seiner Gruppe und ist in der Liste als unbekannt markiert, bis du ihn einem Charakter zuordnest.
 - Notiz: DECISIONS D-213; erweitert F-223 (D-148) und den Planer von F-161. Kein Name und kein Link des Bots in Amisias Texten.
 
+### F-283 Boss als Quelle einer Vergabe
+- Version: 2.136.0
+- Status: gebaut
+- Braucht: Raid
+- Prüfung: Wenn du auf der Seite Vergaben den Hyjalgipfel vom 10.12. wählst, dann steht bei "Quelle" statt "?" der Boss, der das Item fallen lässt: Tuch des Schwarzdorns und Wildhüterkordel von Bandalar, Ring des Finsterläufers und Helm der Trübwache von Old Gloomlurker (deutsch, wo der NPC-Scan den Namen kennt).
+- Prüfung: Wenn du ein Item vergibst, ohne dass Amisia das Lootfenster des Bosses gesehen hat, dann steht der Boss trotzdem als Quelle in der Vergabe; ein Item vom Trash oder von mehreren Bossen behält "?".
+- Notiz: 2026-12-10, Nutzer "können wir bei quelle den boss adden?"; DECISIONS D-215.
+
+### F-284 Eigener Wurf bleibt nach dem Rundenende im Würfel-Fenster
+- Version: 2.136.0
+- Status: gebaut
+- Braucht: Raid
+- Prüfung: Wenn du im Würfel-Fenster "Mainspec" klickst und die Runde danach endet, dann steht neben dem Gewinner noch " · Du: Mainspec 57" (deine Zahl), auch in einer Gargul-Runde.
+- Notiz: 2026-12-10, Nutzer "können wir bei würfeln auch anzeigen was man selbst gewürfelt"; die Zahl stand bisher nur bis zum Ende der Runde da. Erweitert F-075.
+
 ### F-223 Termin des Anmelde-Bots aus Discord in den Kalender einfügen
 - Version: 2.100.0
 - Status: gebaut

@@ -163,6 +163,9 @@ function ns.AddAwardTo(s, f)
         src = (type(f.src) == "string" and f.src ~= "") and f.src or "?",
         to = to, note = cleanNote(f.note), manual = f.manual and true or nil,
     }
+    -- a new award of this client without a known source: the boss that drops the item (F-283); an award
+    -- of the sync (it carries its id) keeps the source the keeper sent
+    if a.src == "?" and f.id == nil and ns.ItemBoss then a.src = ns.ItemBoss(item, s.instanceID) or "?" end
     s.gone = s.gone or {}
     s.awards[#s.awards + 1] = a
     if to == "player" and not noteWinner(s, name, t) and s == ns.Active() and quiet == 0 then
@@ -596,6 +599,14 @@ local function plusTally(scope)
     end
     tallyOf = c
     return c
+end
+
+-- The source an award shows (F-283): its own, else for "?" the boss that drops the item (only shown,
+-- the award keeps "?" so the sync stays the keeper's).
+function ns.AwardSource(s, a)
+    if type(a) ~= "table" then return "?" end
+    if type(a.src) == "string" and a.src ~= "" and a.src ~= "?" then return a.src end
+    return ns.ItemBoss and ns.ItemBoss(a.item, type(s) == "table" and s.instanceID or nil) or "?"
 end
 
 -- The plus-one of a player: the counted wins (plusAward) of the character and of every character linked

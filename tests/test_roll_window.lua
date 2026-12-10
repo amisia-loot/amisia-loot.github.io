@@ -90,6 +90,7 @@ assert(has(row().status:GetText(), "Gewürfelt: Mainspec 87"), row().status:GetT
 -- a second round replaces the running one; the end message shows the winner 5 s
 recv("1WE\ta1b2\tD\tChorf\t95:MS")
 assert(has(row().status:GetText(), "Gewinner: Chorf (95, MS)"), row().status:GetText())
+assert(has(row().status:GetText(), "Du: Mainspec 87"), "the own number stays after the end: " .. row().status:GetText())
 assert(not row().ms:IsShown(), "no buttons after the end")
 STUB.tick(1.1)
 recv(ws({ "c3d4", "item:32837", "20", "R", "-", "-", "-", "-", "-" }))
