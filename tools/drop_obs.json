@@ -40,6 +40,10 @@
    "party",
    "Die Schwarzschlundfeste"
   ],
+  "2981": [
+   "raid",
+   "Hyjalgipfel"
+  ],
   "2994": [
    "party",
    "Gefängnis von Alcaz"
@@ -2159,6 +2163,19 @@
    "o": "e8210148",
    "src": "G"
   },
+  "3c77b1a5": {
+   "day": 343,
+   "diff": 242,
+   "enc": 3338,
+   "inst": 2981,
+   "it": {
+    "278417": 1,
+    "278426": 1
+   },
+   "npc": 250070,
+   "o": "e8210148",
+   "src": "G"
+  },
   "3cf682e2": {
    "day": 339,
    "diff": 1,
@@ -2454,6 +2471,19 @@
     "23200": 1
    },
    "npc": 10507,
+   "o": "e8210148",
+   "src": "G"
+  },
+  "444032d2": {
+   "day": 343,
+   "diff": 242,
+   "enc": 3345,
+   "inst": 2981,
+   "it": {
+    "278440": 1,
+    "279492": 1
+   },
+   "npc": 250075,
    "o": "e8210148",
    "src": "G"
   },
@@ -5631,6 +5661,18 @@
    "o": "e8210148",
    "src": "G"
   },
+  "aefe1a78": {
+   "day": 343,
+   "diff": 242,
+   "enc": 3344,
+   "inst": 2981,
+   "it": {
+    "278240": 1
+   },
+   "npc": 250076,
+   "o": "e8210148",
+   "src": "G"
+  },
   "afe78037": {
    "day": 318,
    "diff": 1,
@@ -6276,6 +6318,19 @@
     "18686": 1
    },
    "npc": 11622,
+   "o": "e8210148",
+   "src": "G"
+  },
+  "c274dc43": {
+   "day": 343,
+   "diff": 242,
+   "enc": 3337,
+   "inst": 2981,
+   "it": {
+    "278204": 1,
+    "278215": 1
+   },
+   "npc": 249790,
    "o": "e8210148",
    "src": "G"
   },
@@ -8200,6 +8255,10 @@
   "247209": "Schamanenältester Bloodmane",
   "247231": "Ungebundener Geist",
   "247234": "Varrox Bleakhoof",
+  "249790": "Bandalar, Hüter des Gipfels",
+  "250070": "Alter Finsterlauerer",
+  "250075": "Gharalis der Abgründige",
+  "250076": "Urtum des Verfalls",
   "253201": "Titanosaurus",
   "255262": "Katerina die Aufräumerin",
   "255276": "Der Verhörer",
