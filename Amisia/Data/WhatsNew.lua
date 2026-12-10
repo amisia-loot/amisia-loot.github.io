@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.133.6",
+version="2.134.0",
 versions={
+{"2.134.0",{
+{"F-282","Raidplan des Anmelde-Bots in die Aufstellung einfügen","Paste the sign-up bot's raid plan","all"},
+}},
 {"2.133.6",{
 {"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","The weapon picker stands beside Spielstil","gear"},
 }},
@@ -20,11 +23,6 @@ versions={
 }},
 {"2.133.1",{
 {"F-279","Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung","The roll frame shows the winner's name whole; practice round fixes","all"},
-}},
-{"2.133.0",{
-{"F-279","Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung","Practice round for the loot lead","all"},
-{"F-280","Gargul-Runden über Gargul's Addon-Nachrichten, in beide Richtungen","Rounds shared with raiders of other roll and loot council addons","all"},
-{"F-281","RCLootCouncil: als Raider antworten, als Leitung deren Raider erreichen","Rounds shared with raiders of other roll and loot council addons","all"},
 }},
 },
 }

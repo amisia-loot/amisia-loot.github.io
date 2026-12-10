@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.134.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.134.0) (2026-12-10)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.6...v2.134.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - feat(lineup): paste the sign-up bot's raid plan (F-282)
 
     The lineup's "Einfügen" now reads the raid plan of an event of the sign-up bot (its address with /api/raidplan/,
