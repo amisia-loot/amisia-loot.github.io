@@ -1133,3 +1133,17 @@ def test_the_header_carries_the_open_sources_credits(tmp_path):
     assert 'Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0' in head
     body = out.read_text(encoding='utf-8').replace(' ', '').replace('\n', '')
     assert 'VP={[10]={[907]={nil,nil,"c3469:50"}},}' in body, 'only the items of the data'
+
+
+def test_the_forever_raids_are_raid_sources_in_the_shipped_data():
+    """The bosses of Hyjal Summit and Barrow Deeps (AllTheThings' drops, D-212) are X records under the facts' boss
+    names, so the Raids chip finds them; none is a D record of a dungeon."""
+    path = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'Amisia', 'Data', 'GearData.lua')
+    with open(path, encoding='utf-8') as fh:
+        text = fh.read()
+    rows = [ln for ln in text.splitlines() if ln.startswith('{"X","') or ln.startswith('{"D","')]
+    hyjal = {ln.split('"')[5] for ln in rows if ln.startswith('{"X","Hyjal Summit"')}
+    barrow = {ln.split('"')[5] for ln in rows if ln.startswith('{"X","Barrow Deeps"')}
+    assert {'Bandalar', 'Old Gloomlurker', 'Gharalis the Abyssal'} <= hyjal, hyjal
+    assert {'Chillhowl', 'Amethrax'} <= barrow, barrow
+    assert not [ln for ln in rows if ln.startswith('{"D","Hyjal Summit"') or ln.startswith('{"D","Barrow Deeps"')]

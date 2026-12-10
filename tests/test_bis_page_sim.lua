@@ -72,7 +72,15 @@ Lay.row("sim list", S.list, S.list.bar)
 local _, sr = Lay.span(S.list.rows[1].score)
 assert(sr <= 590, "the score ends in the row: " .. sr)
 NS.ShowGear("goals")
-Lay.row("sources and plan", f.src.Q, f.src.D, f.src.C, f.src.V, f.src.W, f.src.A, f.src.P, f.plan)
+-- the source chips fill their row (the Raids chip too, once the data has a raid); the weapon plan stands
+-- beside Spielstil in the counts' row (2.133.6)
+if f.src.X:IsShown() then
+    Lay.row("sources", f.src.X, f.src.Q, f.src.D, f.src.C, f.src.V, f.src.W, f.src.A, f.src.P)
+else
+    Lay.row("sources", f.src.Q, f.src.D, f.src.C, f.src.V, f.src.W, f.src.A, f.src.P)
+end
+assert(f.plan:IsShown(), "the weapon plan on the tab Ziele")
+Lay.row("counts row", f.plan, f.style)
 Lay.row("title row", G.title, G.why, G.sim)
 S.back:Click()
 assert(AmisiaDB.settings.bis.view == "goals")

@@ -1498,12 +1498,20 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
             note(item, num, 'quest')
 
     # --- boss, rare and named mob drops
+    # a Forever raid of the facts (Hyjal Summit, Barrow Deeps): its bosses' drops are raid sources (X) under the
+    # facts' boss name, as the other sources write them, so the Raids chip finds them (D-212)
+    raid_facts = {dungeon_key(f['name']): f for f in facts or () if f.get('kind') == 'raid'}
     for item, nid, kind, iid, zone, _old, boss in att.get('drops', []):
         n = npcs.get(nid) if nid is not None else None
         name = (n or {}).get('name') or boss
         if iid is not None:
             dname, inst, area = places.split(places.of_att(iid), name, nid)
             if dname in RAIDS or not dname:
+                continue
+            rf = raid_facts.get(dungeon_key(dname))
+            if rf and name:
+                b = dict(zip(rf.get('npcs') or [], rf.get('order') or [])).get(nid) or name
+                note(item, src.add('X', dname, b, inst or 0, area or 0, 1, 0), 'raid')
                 continue
             note(item, src.add('D', dname, name or 'Trash', None, inst, area, nid if name else None), 'dungeon')
         elif not name:

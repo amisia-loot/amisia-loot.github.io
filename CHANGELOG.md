@@ -5,6 +5,17 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(gear): the weapon picker stands beside Spielstil (F-249)
+
+    With raid loot in the data the gear page shows the source filter "Raids", and the row of source filters had
+    no more room for the weapon picker ("Waffen: ..."), which then covered two filters. The picker now stands in
+    the row above, beside "Spielstil".
+
+- fix(gear): the Raids filter finds the raid loot (F-249)
+
+    The loot of Hyjal Summit and Barrow Deeps counted as dungeon loot. It is raid loot now: the source filter
+    "Raids" of the gear page shows it, and the source line names the raid and its boss.
+
 - data(raids): the raid loot shows (F-249)
 
     After the gear scan the game told Amisia slot and stats of the new raid items: the loot of the Hyjal Summit and

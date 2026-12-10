@@ -6413,5 +6413,7 @@ ausschließt: "nimm die beute mit". Ändert D-04 für diese Raid-Beute.)
   bleiben ausgeschlossen, solange der Nutzer nichts anderes sagt; die Raid-Beute der eigenen Aufzeichnung und der
   offenen Quellen (D-211) geht vor, sobald es sie gibt.
 - **Nachtrag 2026-12-10:** Nach `/amisia scan gear` des Nutzers (Spielstand 18:28) kennt der Build Platz und Werte von
-  150 der 152 Items; 2 stehen weiter in `GEAR.M`.
+  150 der 152 Items; 2 stehen weiter in `GEAR.M`. Die Drops der Bosse eines Forever-Raids der Fakten schreibt
+  `build_gear.build` als Raid-Quelle (`X`) unter dem Bossnamen der Fakten, nicht als Dungeon (`D`): so findet sie der
+  Filter "Raids" der Seite Ausrüstung (`tools/tests/test_build_gear.py`).
 **Durchgesetzt durch:** nichts Automatisches; diese Notiz und `tools/tests` (Daten aktuell).

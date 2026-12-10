@@ -411,7 +411,18 @@ local function fillHead(f, o, res, v)
     f.counts:SetText(counts(o, res))
     if ns.BisExcludeCount() > 0 then f.reset:Show() else f.reset:Hide() end
     fillStyle(f.style)
-    f:Place(2, { { f.counts, fill = true } }, { f.style, f.reset }, { shown = true })
+    -- the weapon plan of the own character (tab Ziele) beside Spielstil: the source chips' row has no room
+    -- for it once the Raids chip shows (2.133.6)
+    if v == "goals" then
+        local plans = {}
+        for _, k in ipairs(ns.BIS_PLAN_ORDER) do plans[#plans + 1] = { value = k, text = L["Waffen: %s"]:format(ns.BIS_PLANS[k]) } end
+        f.plan:SetValues(plans)
+        f.plan:SetValue(o.plan or "auto")
+        f.plan:Show()
+    else
+        f.plan:Hide()
+    end
+    f:Place(2, { { f.counts, fill = true } }, { f.plan, f.style, f.reset }, { shown = true })
     -- the source chips, in a row
     local shown, row = {}, {}
     for _, def in ipairs(chipSet()) do
@@ -426,16 +437,7 @@ local function fillHead(f, o, res, v)
         chip:Show()
     end
     for k, chip in pairs(f.src) do if not shown[k] then chip:Hide() end end
-    if v == "goals" then
-        local plans = {}
-        for _, k in ipairs(ns.BIS_PLAN_ORDER) do plans[#plans + 1] = { value = k, text = L["Waffen: %s"]:format(ns.BIS_PLANS[k]) } end
-        f.plan:SetValues(plans)
-        f.plan:SetValue(o.plan or "auto")
-        f.plan:Show()
-    else
-        f.plan:Hide()
-    end
-    f:Place(3, row, { f.plan }, { shown = true })
+    f:Place(3, row, {}, { shown = true })
 end
 
 ---------------------------------------------------------------------------
@@ -1497,7 +1499,7 @@ ns.RegisterPanel{ key = "gear", label = L["Ausrüstung"], sub = L["Das beste Ite
         W.FitChip(f.reset)
         f.style = styleChip(f)
         f:Place(2, { { f.counts, fill = true } }, { f.style, f.reset })
-        -- the weapon plan of the own character, beside the source chips of the targets
+        -- the weapon plan of the own character, beside Spielstil (fillHead places it)
         f.plan = W.Picker(f, 132, function(v) say(ns.BisSetPlan(v)) end)
         f.src = {}
         for _, def in ipairs(CHIPS) do
