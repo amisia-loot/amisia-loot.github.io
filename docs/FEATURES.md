@@ -590,12 +590,13 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: DECISIONS D-101 (2026-11-10, "nimm alle Quellen die du bekommen kannst"): die Client-Tabellen jetzt auch als CSV-Export von wago.tools (Build 1.60.1.70888, `build.py tables`), je Tabelle die neueste und vollste Kopie (`tools/client_tables.py`). Damit haben die fünf neuen Forever-Dungeons die Reihenfolge und Begegnungen des Spiels (die Handreihenfolge der Drowned City und die Reihenfolge aus AllTheThings sind weg), ihre Stufe aus dem Client und ihren Ladebildschirm; 231 von 234 Bossen haben ein NPC (neu ohne: Overseer Wrex, King Op). Items und Werte unverändert. Etagenkarten der Dungeons hat auch der neue Build nicht.
 
 ### F-249 Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart
-- Version: 2.133.2
+- Version: 2.133.5
 - Status: gebaut
 - Prüfung: Wenn du unter Dungeons & Raids > Raids Hyjal Summit öffnest, dann stehen bei den Bossen 13 Namen von Bandalar bis The Wild King (Reihenfolge des Erfolgs "Conqueror of the Wilds").
 - Prüfung: Wenn du dort Barrow Deeps öffnest, dann stehen 8 Bosse von Chillhowl bis Sonya Darkhallow.
 - Prüfung: Wenn du in der Suche oben "Gloomlurker" eingibst, dann steht Old Gloomlurker als Treffer, und ein Klick darauf öffnet Hyjal Summit.
 - Prüfung: Wenn du unter Dungeons & Raids Stratholme öffnest, dann stehen die beschworenen Bosse Jarien und Sothos unter den Bossen; in Düsterbruch steht Isalien, in der Schwarzfelstiefe Theldren.
+- Prüfung: Wenn du `/amisia scan gear` eingibst und danach ausloggst, dann stehen nach dem nächsten Release unter Dungeons & Raids > Raids > Hyjal Summit bei Bandalar Items wie "Bandalar's Grasp" und "Dreampiercer" (Raid-Beute aus AllTheThings, D-212).
 - Notiz: DECISIONS D-181. Keine Spec (neue Daten aus dem Client). Quelle sind die Erfolge der Raids (Achievement, CriteriaTree, Criteria); die Kampfreihenfolge kennt der Client noch nicht. Porträts zeigt das Spiel erst, wenn es das Modell kennt (vorher Totenkopf). Hyjal ohne Kampfnummern, bis ein Build die Begegnungen bringt; Time-Lost Battalion ohne NPC.
 
 ### F-169 Spieler-Tooltip: Gearscore, Itemstufe und Berufe
