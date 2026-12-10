@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(raids): boss loot of Hyjal Summit and The Barrow Deeps (F-249)
+
+    The bosses of Hyjal Summit and The Barrow Deeps know their loot now: about 150 items, assigned to the boss that
+    drops them. The game does not tell addons these new items yet, so they show in the gear planner and in the
+    boss loot once you have run `/amisia scan gear` and the data has been built again with your save file. The data
+    also has the newest open community sources and the save file of 9 December.
+
 ## [v2.133.4](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.4) (2026-12-09)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.3...v2.133.4) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

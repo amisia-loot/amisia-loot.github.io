@@ -6393,3 +6393,23 @@ werden sollen: "Ja, täglich prüfen". Anlass: die ersten Raids (Hyjal Summit, B
 - **Nicht gemacht:** Daten von Addons ohne offene Lizenz. Ein anderes Addon, das am 2026-12-10 schon Raid-Beute
   hatte, steht unter "All Rights Reserved" (CurseForge, eigene Seite); seine Daten kommen nicht in Amisia (D-04, D-05).
 **Durchgesetzt durch:** `tools/tests/test_auto_data.py` (Abschnitt "trigger D").
+
+## D-212 Raid-Beute von AllTheThings, auch wo sie von Wowhead stammt
+
+**Datum:** 2026-12-10
+**Entscheidung:** (Nutzer 2026-12-10, nachdem ihm erklärt war, dass AllTheThings die Beute von Hyjal Summit, Barrow
+Deeps und Onyxia's Lair laut eigenem Commit "with Wowhead drop data" eingetragen hat und D-04 solche Daten bisher
+ausschließt: "nimm die beute mit". Ändert D-04 für diese Raid-Beute.)
+- **Was:** Die Dateien `dungeons & raids/1.0 - hyjal summit.lua`, `1.0 - barrow deeps.lua` und `1.0 - onyxia's
+  lair.lua` von AllTheThings, Commit `bacba62099` (2026-12-10). Der übrige ATT-Cache bleibt auf `007a0073a4`
+  (2026-11-10): der ganze neue Stand ändert auch Berufe, das Scharlachrote Kloster und Boss-NPCs, fünf Tests schlugen
+  an; das ist eine eigene Prüfung. `~/addons/_cache/att` ist darum gemischt, der ganze neue Stand liegt in
+  `~/addons/_cache/att_2026-12-10`, der alte in `att_2026-11-10`.
+- **Wie es ankommt:** Der Build ordnet die Items den Bossen zu (`X`, Raid der Fakten). Die Client-Tabellen haben die neuen
+  Raid-Items nicht (`ItemSparse` ohne Zeile, nur per Hotfix), ATTs Item-Export auch nicht. Darum stehen 152 von ihnen in
+  `GEAR.M`; `/amisia scan gear` fragt das Spiel danach, der nächste Spielstand bringt Platz und Werte, erst dann zeigen
+  Planer und Boss-Beute sie. Onyxia bleibt im Planer außen vor wie jeder Classic-Raid (`build_gear.RAIDS`).
+- **Bleibt:** Weder ein Skript noch ein Agent ruft Wowhead ab (D-03, D-157). Andere Wowhead-Daten aus zweiter Hand
+  bleiben ausgeschlossen, solange der Nutzer nichts anderes sagt; die Raid-Beute der eigenen Aufzeichnung und der
+  offenen Quellen (D-211) geht vor, sobald es sie gibt.
+**Durchgesetzt durch:** nichts Automatisches; diese Notiz und `tools/tests` (Daten aktuell).

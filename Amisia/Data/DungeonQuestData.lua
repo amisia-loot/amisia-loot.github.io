@@ -17,7 +17,7 @@ local _, ns = ...
 -- the quest scan's text alone (D-109; no source knows its giver, place or English name) }.
 -- Names and places the Amisia collector saw itself go first (German where it saw them); nil is unknown.
 ns.DUNGEON_QUESTS = {
-    built = "2026-12-09", source = "007a0073a4",
+    built = "2026-12-10", source = "007a0073a4",
     D = {
         bfd = { 908, 971, 1198, 1199, 1200, 1275, 3765, 6561, 6562, 6563, 6564, 6565, 6921, 6922 },
         brd = { 3701, 3702, 3801, 3802, 3906, 3907, 3981, 3982, 4001, 4002, 4003, 4004, 4022, 4023, 4024, 4061, 4062, 4063, 4081, 4082, 4083, 4121, 4122, 4123, 4126, 4128, 4132, 4133, 4134, 4136, 4182, 4183, 4184, 4185, 4186, 4201, 4223, 4224, 4241, 4242, 4262, 4263, 4264, 4282, 4286, 4295, 4322, 4324, 4341, 4342, 4361, 4362, 4363, 6402, 6403, 6501, 6642, 6643, 6644, 6645, 6646, 7201 },
@@ -31,7 +31,7 @@ ns.DUNGEON_QUESTS = {
         lbrs = { 4701, 4724, 4729, 4734, 4735, 4742, 4743, 4764, 4765, 4766, 4768, 4769, 4788, 4809, 4862, 4866, 4867, 4903, 4907, 4941, 4974, 4981, 4983, 5002, 5047, 5063, 5065, 5067, 5068, 5081, 5089, 5103, 5124, 5126, 5127, 5160, 5161, 5162, 5164, 5166, 5167, 6502, 6566, 6567, 6568, 6569, 6570, 6582, 6583, 6584, 6585, 6601, 6602, 7761, 8181, 8182 },
         lordaeron = { 92401, 92415, 92421, 92422, 95161, 95189, 95195, 95204, 95216, 95250, 97288, 97289, 97290, 97291, 97292 },
         mara = { 7028, 7044, 7046, 7066, 7067 },
-        onyxia = { 7490, 7491, 7493, 7495, 7496, 7497, 7507, 7508, 7509, 7634, 7635, 7636 },
+        onyxia = { 7490, 7491, 7493, 7495, 7496, 7497, 7507, 7508, 7509 },
         rfc = { 5722, 5723, 5724, 5725, 5728, 5729, 5730, 5761 },
         rfd = { 3341, 3523, 3525, 3636, 6521, 6626, 96773 },
         rfk = { 1100, 1101, 1102, 1109, 1142, 1144, 1221, 6522 },
@@ -508,9 +508,6 @@ ns.DUNGEON_QUESTS = {
         [7629] = { "Imp Delivery", 60, 60, "", 256, "O", "Gorzeeki Wildeyes", "1428:1240:3160", { 7625, 7630 }, nil, nil, nil, nil, nil, nil, nil, 0, 0 },
         [7630] = { "Arcanite", 60, 60, "", 256, "O", "Gorzeeki Wildeyes", "1428:1240:3160", { 7626, 7627, 7628 }, nil, nil, nil, nil, nil, nil, nil, 0, 0 },
         [7631] = { "Dreadsteed of Xoroth", 60, 60, "", 256, "O", "Mor'zul Bloodbringer", "1428:1260:3160", { 7629 }, nil, "dire", nil, nil, nil, nil, nil, 0, 0 },
-        [7634] = { "Ancient Sinew Wrapped Lamina", 60, 60, "", 4, "O", "Hastat the Ancient", "1448:4700:2448", nil, nil, "onyxia", { 18714 }, nil, nil, nil, nil, 0, 0 },
-        [7635] = { "A Proper String", 60, 60, "", 4, "O", "Stoma the Ancient", "1448:4700:2448", nil, nil, "onyxia", { 18724 }, nil, nil, nil, nil, 0, 0 },
-        [7636] = { "Stave of the Ancients", 60, 60, "", 4, "O", "Vartrus the Ancient", "1448:4700:2448", nil, nil, "onyxia", { 18707, 18713, 18715 }, nil, nil, nil, nil, 0, 0 },
         [7637] = { "Emphasis on Sacrifice", 60, 60, "A", 2, "O", "Lord Grayson Shadowbreaker", "1453:4860:5000", nil, nil, nil, nil, nil, nil, nil, nil, 5, 0 },
         [7638] = { "Lord Grayson Shadowbreaker", 60, 60, "A", 2, "O", "Duthorian Rall", "1453:5050:4750", nil, nil, nil, nil, { 7637 }, true, nil, nil, 5, 0 },
         [7639] = { "To Show Due Judgment", 60, 60, "A", 2, "O", "High Priest Rohan", "1455:2500:820", { 7637 }, nil, nil, nil, nil, nil, nil, nil, 5, 0 },

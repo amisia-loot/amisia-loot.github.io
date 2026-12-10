@@ -512,7 +512,7 @@
    "npcs": [
     249790,
     250076,
-    0,
+    263564,
     257638,
     250070,
     250075,
@@ -520,7 +520,7 @@
     249787,
     253861,
     250074,
-    250082,
+    250084,
     250078,
     250079
    ]
@@ -1439,7 +1439,7 @@
     ],
     "preGroup": [],
     "giver": "Apothecary Dithers",
-    "points": "1420:8330:6930"
+    "points": "1420:8320:6930"
    },
    "3801": {
     "name": "Dark Iron Legacy",
@@ -1465,7 +1465,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Helendis Riverhorn",
-    "points": "1428:8582:6895"
+    "points": "1428:8560:6900"
    },
    "4183": {
     "name": "The True Masters",
@@ -1475,7 +1475,7 @@
     ],
     "preGroup": [],
     "giver": "Helendis Riverhorn",
-    "points": "1428:8582:6895"
+    "points": "1428:8560:6900"
    },
    "4184": {
     "name": "The True Masters",
@@ -1485,7 +1485,7 @@
     ],
     "preGroup": [],
     "giver": "Magistrate Solomon",
-    "points": "1433:2500:4440"
+    "points": "1433:2490:4430"
    },
    "4185": {
     "name": "The True Masters",
@@ -1495,7 +1495,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8010:3850"
+    "points": "1453:8000:3860"
    },
    "4186": {
     "name": "The True Masters",
@@ -1505,7 +1505,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8010:3850"
+    "points": "1453:8000:3860"
    },
    "4223": {
     "name": "The True Masters",
@@ -1515,7 +1515,7 @@
     ],
     "preGroup": [],
     "giver": "Magistrate Solomon",
-    "points": "1433:2500:4440"
+    "points": "1433:2490:4430"
    },
    "4224": {
     "name": "The True Masters",
@@ -1617,7 +1617,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3200:3780"
+    "points": "1454:3200:3790"
    },
    "5066": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1625,7 +1625,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Crier Goodman",
-    "points": "1453:6260:7250"
+    "points": "1453:6800:7250"
    },
    "5090": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1661,7 +1661,7 @@
     "pre": [],
     "preGroup": [],
     "giver": "Warcaller Gorlach",
-    "points": "1454:5130:4630"
+    "points": "1454:4710:6490"
    },
    "5094": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1739,7 +1739,7 @@
     ],
     "preGroup": [],
     "giver": "Apothecary Dithers",
-    "points": "1420:8330:6930"
+    "points": "1420:8320:6930"
    },
    "5533": {
     "name": "Scholomance",
@@ -1779,7 +1779,7 @@
     ],
     "preGroup": [],
     "giver": "Krinkle Goodsteel",
-    "points": "1446:5150:2870"
+    "points": "1446:5150:2880"
    },
    "5802": {
     "name": "Fire Plume Forged",
@@ -1789,7 +1789,7 @@
     ],
     "preGroup": [],
     "giver": "Krinkle Goodsteel",
-    "points": "1446:5150:2870"
+    "points": "1446:5150:2880"
    },
    "5803": {
     "name": "Araj's Scarab",
@@ -1809,7 +1809,7 @@
     ],
     "preGroup": [],
     "giver": "Apothecary Dithers",
-    "points": "1420:8330:6930"
+    "points": "1420:8320:6930"
    },
    "6402": {
     "name": "Stormwind Rendezvous",
@@ -1838,7 +1838,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8010:3850"
+    "points": "1453:8000:3860"
    },
    "6502": {
     "name": "Drakefire Amulet",
@@ -1848,7 +1848,7 @@
     ],
     "preGroup": [],
     "giver": "Haleh",
-    "points": "1452:5455:5120"
+    "points": "1452:5450:5130"
    },
    "6566": {
     "name": "What the Wind Carries",
@@ -1858,7 +1858,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3200:3780"
+    "points": "1454:3200:3790"
    },
    "6567": {
     "name": "The Champion of the Horde",
@@ -1868,7 +1868,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3200:3780"
+    "points": "1454:3200:3790"
    },
    "6568": {
     "name": "The Testament of Rexxar",
@@ -1878,7 +1878,7 @@
     ],
     "preGroup": [],
     "giver": "Rexxar",
-    "points": "1444:4639:1824"
+    "points": "1443:6110:7670"
    },
    "6569": {
     "name": "Oculus Illusions",
@@ -1888,7 +1888,7 @@
     ],
     "preGroup": [],
     "giver": "Myranda the Hag",
-    "points": "1422:5079:7785"
+    "points": "1422:5080:7790"
    },
    "6570": {
     "name": "Emberstrife",
@@ -1898,7 +1898,7 @@
     ],
     "preGroup": [],
     "giver": "Myranda the Hag",
-    "points": "1422:5079:7785"
+    "points": "1422:5080:7790"
    },
    "6582": {
     "name": "The Test of Skulls, Scryer",
@@ -1908,7 +1908,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5666:8772"
+    "points": "1445:5670:8760"
    },
    "6583": {
     "name": "The Test of Skulls, Somnus",
@@ -1918,7 +1918,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5666:8772"
+    "points": "1445:5670:8760"
    },
    "6584": {
     "name": "The Test of Skulls, Chronalis",
@@ -1928,7 +1928,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5666:8772"
+    "points": "1445:5670:8760"
    },
    "6585": {
     "name": "The Test of Skulls, Axtroz",
@@ -1940,7 +1940,7 @@
      6584
     ],
     "giver": "Emberstrife",
-    "points": "1445:5666:8772"
+    "points": "1445:5670:8760"
    },
    "6601": {
     "name": "Ascension...",
@@ -1950,7 +1950,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5666:8772"
+    "points": "1445:5670:8760"
    },
    "6602": {
     "name": "Blood of the Black Dragon Champion",
@@ -1960,7 +1960,7 @@
     ],
     "preGroup": [],
     "giver": "Rexxar",
-    "points": "1444:4639:1824"
+    "points": "1443:6110:7670"
    },
    "7044": {
     "name": "Legends of Maraudon",
@@ -1984,27 +1984,27 @@
    "344": {
     "name": "Magistrate Solomon",
     "src": "e",
-    "points": "1433:2500:4440"
+    "points": "1433:2490:4430"
    },
    "1748": {
     "name": "Highlord Bolvar Fordragon",
     "src": "e",
-    "points": "1453:8010:3850"
+    "points": "1453:8000:3860"
    },
    "2198": {
     "name": "Crier Goodman",
     "src": "e",
-    "points": "1453:6260:7250"
+    "points": "1453:6800:7250"
    },
    "4949": {
     "name": "Thrall",
     "src": "e",
-    "points": "1454:3200:3780"
+    "points": "1454:3200:3790"
    },
    "5411": {
     "name": "Krinkle Goodsteel",
     "src": "e",
-    "points": "1446:5150:2870"
+    "points": "1446:5150:2880"
    },
    "6235": {
     "name": "Electrocutioner 6000",
@@ -2039,18 +2039,21 @@
    },
    "9562": {
     "name": "Helendis Riverhorn",
-    "points": "1428:8582:6895"
+    "src": "e",
+    "points": "1428:8560:6900"
    },
    "10182": {
     "name": "Rexxar",
-    "points": "1444:4639:1824"
+    "src": "e",
+    "points": "1443:6110:7670"
    },
    "10296": {
     "name": "Vaelan"
    },
    "10321": {
     "name": "Emberstrife",
-    "points": "1445:5666:8772"
+    "src": "e",
+    "points": "1445:5670:8760"
    },
    "10435": {
     "name": "Magistrate Barthilas",
@@ -2082,7 +2085,7 @@
    "10880": {
     "name": "Warcaller Gorlach",
     "src": "e",
-    "points": "1454:5130:4630"
+    "points": "1454:4710:6490"
    },
    "10881": {
     "name": "Bluff Runner Windstrider",
@@ -2091,7 +2094,8 @@
    },
    "10929": {
     "name": "Haleh",
-    "points": "1452:5455:5120"
+    "src": "e",
+    "points": "1452:5450:5130"
    },
    "11056": {
     "name": "Alchemist Arbington",
@@ -2101,7 +2105,7 @@
    "11057": {
     "name": "Apothecary Dithers",
     "src": "e",
-    "points": "1420:8330:6930"
+    "points": "1420:8320:6930"
    },
    "11622": {
     "name": "Rattlegore",
@@ -2109,7 +2113,8 @@
    },
    "11872": {
     "name": "Myranda the Hag",
-    "points": "1422:5079:7785"
+    "src": "e",
+    "points": "1422:5080:7790"
    },
    "12580": {
     "name": "Reginald Windsor"
@@ -2144,7 +2149,7 @@
    }
   },
   "open": {
-   "foreverdb": "-- Data: ForeverDB.net (https://foreverdb.net), build 1.60.1.71309. Reuse requires this credit: see NOTICE.txt (GPL-3.0 section 7(b)).",
+   "foreverdb": "-- Data: ForeverDB.net (https://foreverdb.net), build 1.60.1.71346. Reuse requires this credit: see NOTICE.txt (GPL-3.0 section 7(b)).",
    "eglink_credit": "Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
   }
  }

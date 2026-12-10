@@ -13,7 +13,7 @@ local _, ns = ...
 -- files yet, N<n> only n of pre needed (any one of them for N1).
 ns.LazyData("QUEST_DATA", [=[
 return {
-built="2026-12-09",source="007a0073a4",count=4065,
+built="2026-12-10",source="007a0073a4",count=4062,
 Z={
 [33]="Blackrock Mountain",
 [213]="Ragefire Chasm",
@@ -1245,9 +1245,6 @@ N={
 [14470]="Impsy;1448:4160:4500 1448:4160:4480",
 [14494]="Eris Havenfire;1423:2080:1840",
 [14508]="Short John Mithril;1434:2960:4740",
-[14524]="Vartrus the Ancient;1448:4700:2448",
-[14525]="Stoma the Ancient;1448:4700:2448",
-[14526]="Hastat the Ancient;1448:4700:2448",
 [14566]="Ancient Equine Spirit;",
 [14567]="Derotain Mudsipper;1446:5140:2870",
 [14624]="Master Smith Burninate;1427:3880:2850",
@@ -4253,9 +4250,6 @@ Q={
 [7629]="1428;Imp Delivery;60;;256;0;0;14437;;O;7625,7630;;;",
 [7630]="1428;Arcanite;60;;256;0;0;14437;;O;7626,7627,7628;;;",
 [7631]="234;Dreadsteed of Xoroth;60;;256;0;0;14436;;O;7629;;;",
-[7634]="248;Ancient Sinew Wrapped Lamina;60;;4;0;0;14526;;O;;;;",
-[7635]="248;A Proper String;60;;4;0;0;14525;;O;;;;",
-[7636]="248;Stave of the Ancients;60;;4;0;0;14524;;O;;;18713,18715;",
 [7637]="1453;Emphasis on Sacrifice;60;A;2;5;0;928;;O;7638,7670;;;",
 [7638]="1453;Lord Grayson Shadowbreaker;60;A;2;5;0;6171;;O;;;;B",
 [7639]="1453;To Show Due Judgment;60;A;2;5;0;11406;;O;7637;;;",
@@ -5583,4 +5577,4 @@ Q={
 [99582]="0;Obtained by acquiring the \"Camp Benefits\" buff for the first time while completing the tutorial quest 96605, \"The Great Outdoors.\";0;;0;0;0;0;;;;;;",
 },
 }
-]=], 4065)
+]=], 4062)
