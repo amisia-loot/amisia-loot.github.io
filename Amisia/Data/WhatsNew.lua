@@ -7,10 +7,10 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.133.5",
+version="2.133.6",
 versions={
-{"2.133.5",{
-{"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Boss loot of Hyjal Summit and The Barrow Deeps","forever"},
+{"2.133.6",{
+{"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","The weapon picker stands beside Spielstil","gear"},
 }},
 {"2.133.4",{
 {"F-146","Dungeon- und Raid-Journal nach dem Vorbild: Filter, Reiter, Lauf, Karte","The dungeon map note shows inside dungeons","dungeons"},

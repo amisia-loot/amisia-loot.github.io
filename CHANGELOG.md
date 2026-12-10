@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.133.6](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.6) (2026-12-10)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.5...v2.133.6) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(gear): the weapon picker stands beside Spielstil (F-249)
 
     With raid loot in the data the gear page shows the source filter "Raids", and the row of source filters had
