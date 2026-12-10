@@ -7,8 +7,12 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.135.0",
+version="2.136.0",
 versions={
+{"2.136.0",{
+{"F-283","Boss als Quelle einer Vergabe","The boss as an award's source","all"},
+{"F-284","Eigener Wurf bleibt nach dem Rundenende im Würfel-Fenster","Your own roll stays after the round ends","all"},
+}},
 {"2.135.0",{
 {"F-016","Plus-Eins","Plus-one counts off spec wins too","all"},
 {"F-015","Vergaben, Vergabe-Dialog und Rückgängig","Ask before an award goes to another player","all"},
@@ -21,9 +25,6 @@ versions={
 }},
 {"2.133.4",{
 {"F-146","Dungeon- und Raid-Journal nach dem Vorbild: Filter, Reiter, Lauf, Karte","The dungeon map note shows inside dungeons","dungeons"},
-}},
-{"2.133.2",{
-{"F-227","Gilden-Warteschlange für Schlachtfelder","The window \"Gilden-Warteschlange\" keeps its frame whole","all"},
 }},
 },
 }
