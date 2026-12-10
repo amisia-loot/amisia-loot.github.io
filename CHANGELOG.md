@@ -5,6 +5,11 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- data(raids): the raid loot shows (F-249)
+
+    After the gear scan the game told Amisia slot and stats of the new raid items: the loot of the Hyjal Summit and
+    Barrow Deeps bosses now shows in the boss loot and in the gear planner (two items still unknown).
+
 ## [v2.133.5](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.5) (2026-12-10)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.4...v2.133.5) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

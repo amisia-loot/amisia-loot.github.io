@@ -439,6 +439,7 @@ ns.BIS = {
         [187] = { name = "The Elements", items = { 16673, 16670, 16671, 16667, 16672, 16668, 16669, 16666 }, b = { { 2, "" }, { 3, "SPELL_POWER=18" }, { 4, "" }, { 5, "" }, { 6, "MANA_REGENERATION=8" } } },
         [188] = { name = "Lightforge Armor", items = { 16723, 16725, 16722, 16726, 16724, 16728, 16729, 16727 }, b = { { 2, "" }, { 3, "SPELL_POWER=18" }, { 4, "" }, { 5, "" }, { 6, "MANA_REGENERATION=8" } } },
         [189] = { name = "Battlegear of Valor", items = { 16736, 16734, 16735, 16730, 16737, 16731, 16732, 16733 }, b = { { 2, "" }, { 3, "STRENGTH=15" }, { 4, "" }, { 5, "" }, { 6, "" } } },
+        [261] = { name = "Spirit of Eskhandar", items = { 18203, 18202, 18204 }, b = { { 2, "" }, { 3, "" }, { 4, "" } } },
         [281] = { name = "Champion's Battlegear", items = { 272478, 272477, 272481, 272479, 272637, 272480 }, b = { { 2, "ATTACK_POWER=40" }, { 4, "" }, { 6, "STAMINA=20" } } },
         [282] = { name = "Lieutenant Commander's Battlegear", items = { 272717, 272716, 272740, 272739, 272741, 272738 }, b = { { 2, "ATTACK_POWER=40" }, { 4, "" }, { 6, "STAMINA=20" } } },
         [321] = { name = "Imperial Plate", items = { 12424, 12426, 12425, 12422, 12427, 12429, 12428, 250589 }, b = { { 2, "DEFENSE_SKILL_RATING=10" }, { 3, "HIT_MELEE_RATING=10;HIT_SPELL_RATING=8" }, { 4, "" }, { 5, "STRENGTH=20" }, { 6, "" } } },

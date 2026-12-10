@@ -6412,4 +6412,6 @@ ausschließt: "nimm die beute mit". Ändert D-04 für diese Raid-Beute.)
 - **Bleibt:** Weder ein Skript noch ein Agent ruft Wowhead ab (D-03, D-157). Andere Wowhead-Daten aus zweiter Hand
   bleiben ausgeschlossen, solange der Nutzer nichts anderes sagt; die Raid-Beute der eigenen Aufzeichnung und der
   offenen Quellen (D-211) geht vor, sobald es sie gibt.
+- **Nachtrag 2026-12-10:** Nach `/amisia scan gear` des Nutzers (Spielstand 18:28) kennt der Build Platz und Werte von
+  150 der 152 Items; 2 stehen weiter in `GEAR.M`.
 **Durchgesetzt durch:** nichts Automatisches; diese Notiz und `tools/tests` (Daten aktuell).
