@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- feat(lineup): paste the sign-up bot's raid plan (F-282)
+
+    The lineup's "Einfügen" now reads the raid plan of an event of the sign-up bot (its address with /api/raidplan/,
+    copied as raw data or from Firefox's tree view): every player goes into his group, the groups the plan calls
+    "Bench" go on the bench, with role and, where the spec tells it, class. Discord names with a dot are kept as
+    names to match instead of being dropped.
+
 ## [v2.133.6](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.6) (2026-12-10)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.5...v2.133.6) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

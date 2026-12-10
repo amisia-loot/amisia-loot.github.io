@@ -6417,3 +6417,25 @@ ausschließt: "nimm die beute mit". Ändert D-04 für diese Raid-Beute.)
   `build_gear.build` als Raid-Quelle (`X`) unter dem Bossnamen der Fakten, nicht als Dungeon (`D`): so findet sie der
   Filter "Raids" der Seite Ausrüstung (`tools/tests/test_build_gear.py`).
 **Durchgesetzt durch:** nichts Automatisches; diese Notiz und `tools/tests` (Daten aktuell).
+
+## D-213 Raidplan des Anmelde-Bots in die Aufstellung
+
+**Datum:** 2026-12-10
+**Entscheidung:** (F-282, Nutzer 2026-12-10 mit einem Bild des Raidplans der Gilde für Hyjal Summit (20) und dessen
+Adresse: "können wir das in amisia in aufstellung planer importieren ohne fehler oder bugs")
+- **Was eingefügt wird:** das JSON des Raidplans eines Termins, das der Bot unter `https://raid-helper.xyz/api/raidplan/<ID>`
+  herausgibt (geprüft 2026-12-10: `slots` mit `name`, `className` (die Rolle der Vorlage), `specName`, `groupNumber`,
+  `slotNumber`, `userId`; `groups` mit `name` und `position`; kein Datum, der Titel ist der des Werkzeugs), oder die
+  Kopie aus Firefoxes Baumansicht, wie beim Termin (D-148). Es geht in das bestehende Feld "Einfügen" der Aufstellung.
+- **Gelesen:** `ns.CalBot.LooksPlan`/`ReadPlan` (`Raid/CalendarBot.lua`), mit denselben Grenzen wie der Termin (262144
+  Zeichen, 20 Ebenen, der JSON-Leser des Clients); ein Termin (er hat `startTime`) ist nie ein Raidplan.
+  `parsePlan` (`Raid/Lineup.lua`) liest jeden Platz wie eine Anmeldung des Termins (`botEntry`: Name, Rolle, Klasse aus
+  einer Spec nur einer Klasse) und gibt ihm seine Gruppe als die eines eingefügten Blocks (`pg`, F-161); ein Platz einer
+  Gruppe, die der Plan "Bench" nennt (ein Wort der Ersatzbank), kommt auf die Ersatzbank; eine Gruppe über 8 bleibt
+  ohne Platz. Reihenfolge nach Gruppe und Platz. Die Nacht ist die gezeigte (der Plan nennt keine).
+- **Namen:** ein Punkt in einem Namen ("villain.within") trennt zwei Wörter wie "_" schon; das gilt auch für den Termin.
+  Ein Discord-Name, der kein Charakter ist, bleibt ein Eintrag zum Zuordnen, er fällt nicht weg.
+- Kein Netz, kein Schlüssel, nichts zurück in den Bot (D-148).
+**Durchgesetzt durch:** `tests/test_calendar_bot.lua` (Abschnitt Raidplan: Aufbau wie der echte Plan mit erfundenen
+Namen, Gruppen und Ersatzbank, Rolle und Klasse, Discord-Namen, Reihenfolge, die Nacht, Baumkopie, leere und kaputte
+Pläne).

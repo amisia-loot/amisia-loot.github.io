@@ -220,6 +220,64 @@ assert(tb.Vulo.c == "PRIEST" and tb.Firez.c == "DRUID" and tb.Chorf.c == "ROGUE"
 assert(NS.ParseLineup("Pretty-print\n" .. REAL .. "\n"), "a line before the object")
 assert(not CB.Looks("signUps\nclassName\tTank"), "no start, no event")
 
+-- the bot's raid plan of an event (F-282, D-213; api/raidplan/<ID>, seen 2026-12-10 on the guild's Hyjal
+-- Summit (20): the fields, types and order as the bot sent them, names and ids made up): four groups and two
+-- called "Bench", five slots each, roles as "classes", the class only through the spec
+local PLAN = [==[{"slots":[{"specName":"Protection1","color":"#F48CBA","slotNumber":1,"name":"Illmar","className":"Tank","specEmoteId":"9101","isConfirmed":"unconfirmed","id":"101","classEmoteId":"8101","groupNumber":1,"userId":"101"},{"specName":"Guardian","color":"#F48CBA","slotNumber":2,"name":"Wenna","className":"Tank","specEmoteId":"9102","isConfirmed":"unconfirmed","id":"102","classEmoteId":"8102","groupNumber":1,"userId":"102"},{"specName":"Combat","color":"#F48CBA","slotNumber":3,"name":"Chorvo","className":"Melee","specEmoteId":"9103","isConfirmed":"unconfirmed","id":"103","classEmoteId":"8103","groupNumber":1,"userId":"103"},{"specName":"Retribution","color":"#F48CBA","slotNumber":4,"name":"Dj Purgo - er/ihm","className":"Melee","specEmoteId":"9104","isConfirmed":"unconfirmed","id":"104","classEmoteId":"8104","groupNumber":1,"userId":"104"},{"specName":"Enhancement","color":"#F48CBA","slotNumber":5,"name":"Funta","className":"Melee","specEmoteId":"9105","isConfirmed":"unconfirmed","id":"105","classEmoteId":"8105","groupNumber":1,"userId":"105"},{"specName":"Combat","color":"#F48CBA","slotNumber":1,"name":"Valor/Corrax","className":"Melee","specEmoteId":"9106","isConfirmed":"unconfirmed","id":"106","classEmoteId":"8106","groupNumber":2,"userId":"106"},{"specName":"Beastmastery","color":"#F48CBA","slotNumber":2,"name":"Ziepa","className":"Ranged","specEmoteId":"9107","isConfirmed":"unconfirmed","id":"107","classEmoteId":"8107","groupNumber":2,"userId":"107"},{"specName":"Fury","color":"#F48CBA","slotNumber":3,"name":"Dabo","className":"Melee","specEmoteId":"9108","isConfirmed":"unconfirmed","id":"108","classEmoteId":"8108","groupNumber":2,"userId":"108"},{"specName":"Restoration1","color":"#F48CBA","slotNumber":4,"name":"Zica","className":"Healer","specEmoteId":"9109","isConfirmed":"unconfirmed","id":"109","classEmoteId":"8109","groupNumber":2,"userId":"109"},{"specName":"Restoration","color":"#F48CBA","slotNumber":5,"name":"Detlo","className":"Healer","specEmoteId":"9110","isConfirmed":"unconfirmed","id":"110","classEmoteId":"8110","groupNumber":2,"userId":"110"},{"specName":"Shadow","color":"#F48CBA","slotNumber":1,"name":"Klotar","className":"Ranged","specEmoteId":"9111","isConfirmed":"unconfirmed","id":"111","classEmoteId":"8111","groupNumber":3,"userId":"111"},{"specName":"Affliction","color":"#F48CBA","slotNumber":2,"name":"Fork/Strikerone","className":"Ranged","specEmoteId":"9112","isConfirmed":"unconfirmed","id":"112","classEmoteId":"8112","groupNumber":3,"userId":"112"},{"specName":"Affliction","color":"#F48CBA","slotNumber":3,"name":"anna_mtg","className":"Ranged","specEmoteId":"9113","isConfirmed":"unconfirmed","id":"113","classEmoteId":"8113","groupNumber":3,"userId":"113"},{"specName":"Demonology","color":"#F48CBA","slotNumber":4,"name":"mal.within","className":"Ranged","specEmoteId":"9114","isConfirmed":"unconfirmed","id":"114","classEmoteId":"8114","groupNumber":3,"userId":"114"},{"specName":"Arcane","color":"#F48CBA","slotNumber":5,"name":"Nimra","className":"Ranged","specEmoteId":"9115","isConfirmed":"unconfirmed","id":"115","classEmoteId":"8115","groupNumber":3,"userId":"115"},{"specName":"Shadow","color":"#F48CBA","slotNumber":1,"name":"Vulo","className":"Ranged","specEmoteId":"9116","isConfirmed":"unconfirmed","id":"116","classEmoteId":"8116","groupNumber":4,"userId":"116"},{"specName":"Balance","color":"#F48CBA","slotNumber":2,"name":"Firez","className":"Ranged","specEmoteId":"9117","isConfirmed":"unconfirmed","id":"117","classEmoteId":"8117","groupNumber":4,"userId":"117"},{"specName":"Arcane","color":"#F48CBA","slotNumber":3,"name":"Flora Jugo them/them","className":"Ranged","specEmoteId":"9118","isConfirmed":"unconfirmed","id":"118","classEmoteId":"8118","groupNumber":4,"userId":"118"},{"specName":"Holy","color":"#F48CBA","slotNumber":4,"name":"Priestor","className":"Healer","specEmoteId":"9119","isConfirmed":"unconfirmed","id":"119","classEmoteId":"8119","groupNumber":4,"userId":"119"},{"specName":"Restoration1","color":"#F48CBA","slotNumber":5,"name":"Frakto","className":"Healer","specEmoteId":"9120","isConfirmed":"unconfirmed","id":"120","classEmoteId":"8120","groupNumber":4,"userId":"120"},{"specName":"Fury","color":"#F48CBA","slotNumber":1,"name":"Pento","className":"Melee","specEmoteId":"9121","isConfirmed":"unconfirmed","id":"121","classEmoteId":"8121","groupNumber":5,"userId":"121"},{"specName":"Holy","color":"#F48CBA","slotNumber":2,"name":"Brokk","className":"Healer","specEmoteId":"9122","isConfirmed":"unconfirmed","id":"122","classEmoteId":"8122","groupNumber":5,"userId":"122"},{"specName":"Elemental","color":"#F48CBA","slotNumber":3,"name":"Caxo","className":"Ranged","specEmoteId":"9123","isConfirmed":"unconfirmed","id":"123","classEmoteId":"8123","groupNumber":5,"userId":"123"},{"specName":"Protection","color":"#F48CBA","slotNumber":4,"name":"Shenla","className":"Tank","specEmoteId":"9124","isConfirmed":"unconfirmed","id":"124","classEmoteId":"8124","groupNumber":5,"userId":"124"},{"specName":"Restoration","color":"#F48CBA","slotNumber":5,"name":"Katzo","className":"Healer","specEmoteId":"9125","isConfirmed":"unconfirmed","id":"125","classEmoteId":"8125","groupNumber":5,"userId":"125"},{"specName":"Survival","color":"#F48CBA","slotNumber":1,"name":"Juunko","className":"Melee","specEmoteId":"9126","isConfirmed":"unconfirmed","id":"126","classEmoteId":"8126","groupNumber":6,"userId":"126"},{"specName":"Beastmastery","color":"#F48CBA","slotNumber":2,"name":"Traxo","className":"Ranged","specEmoteId":"9127","isConfirmed":"unconfirmed","id":"127","classEmoteId":"8127","groupNumber":6,"userId":"127"},{"specName":"Frost","color":"#F48CBA","slotNumber":3,"name":"BeatStyleQ","className":"Ranged","specEmoteId":"9128","isConfirmed":"unconfirmed","id":"128","classEmoteId":"8128","groupNumber":6,"userId":"128"},{"specName":"Marksmanship","color":"#F48CBA","slotNumber":4,"name":"Schneido","className":"Ranged","specEmoteId":"9129","isConfirmed":"unconfirmed","id":"129","classEmoteId":"8129","groupNumber":6,"userId":"129"},{"specName":"Restoration","color":"#F48CBA","slotNumber":5,"name":"Buxxo","className":"Healer","specEmoteId":"9130","isConfirmed":"unconfirmed","id":"130","classEmoteId":"8130","groupNumber":6,"userId":"130"}],"groupCount":6,"showRoles":true,"slotCount":5,"editPermissions":"managers","classes":[{"specs":[{"color":"#3FC7EB","name":"Arcane","roleEmoteId":"1001","emoteId":"1002"},{"color":"#3FC7EB","name":"Fire","roleEmoteId":"1003","emoteId":"1004"}],"name":"Ranged","emoteId":"1005"},{"specs":[{"color":"#C69B6D","name":"Protection1","roleEmoteId":"1006","emoteId":"1007"}],"name":"Tank","emoteId":"1008"}],"groups":[{"name":"Group 1","position":1},{"name":"Group 2","position":2},{"name":"Group 3","position":3},{"name":"Group 4","position":4},{"name":"Bench","position":5},{"name":"Bench","position":6}],"dividers":[],"id":"1000000000000000002","title":"Composition Tool","showClasses":false}]==]
+assert(CB.LooksPlan(PLAN) and not CB.Looks(PLAN), "a plan, not an event")
+assert(not CB.LooksPlan(REAL), "an event is no plan")
+local pr = assert(NS.ParseLineup(PLAN))
+assert(pr.plan and #pr.list == 30 and pr.skipped == 0 and pr.date == nil and pr.title == nil, #pr.list .. "/" .. pr.skipped)
+local pb = {}
+for _, e in ipairs(pr.list) do pb[e.n] = e end
+assert(pb.Illmar.pg == 1 and pb.Illmar.r == "T" and pb.Illmar.c == nil, "group 1, a tank, Protection: the role only")
+assert(pb.Chorvo.pg == 1 and pb.Chorvo.r == "M" and pb.Chorvo.c == "ROGUE", "Melee, Combat: a rogue in group 1")
+assert(pb.Valor and pb.Valor.pg == 2 and pb.Valor.c == "ROGUE", "main/alt: the first name, in group 2")
+assert(pb.Zica.pg == 2 and pb.Zica.r == "H", "a healer")
+assert(pb.Vulo.pg == 4 and pb.Vulo.r == "R" and pb.Vulo.c == "PRIEST", "Ranged, Shadow: a priest in group 4")
+assert(pb.Firez.pg == 4 and pb.Firez.c == "DRUID", "Balance: a druid")
+assert(pb.Pento.b and not pb.Pento.pg and pb.Pento.c == "WARRIOR", "a group called Bench: the bench")
+assert(pb.Buxxo.b and pb.Buxxo.r == "H", "the second Bench group too")
+assert(pb["mal within"] and pb["mal within"].pg == 3 and pb["anna mtg"] and pb["anna mtg"].pg == 3, "Discord names with . and _")
+assert(pb["Dj Purgo"] and pb["Dj Purgo"].pg == 1 and pb["Flora Jugo"] and pb["Flora Jugo"].pg == 4, "pronouns after a name drop")
+local placed, benched = 0, 0
+for _, e in ipairs(pr.list) do
+    assert(not e.n:find("[/|]"), "no slash or code in a name: " .. e.n)
+    if e.pg then placed = placed + 1 end
+    if e.b then benched = benched + 1 end
+end
+assert(placed == 20 and benched == 10, placed .. " placed, " .. benched .. " benched")
+-- the slot order is the plan's, whatever order the list has
+local shuffled = PLAN:gsub('"slotNumber":1,"name":"Illmar"', '"slotNumber":5,"name":"Illmar"')
+local sh = assert(NS.ParseLineup(shuffled))
+assert(sh.list[1].n == "Wenna" and sh.list[4].n == "Illmar" and sh.list[5].n == "Funta", sh.list[4].n)
+-- into the night shown: each in his group, the bench on the bench
+local planNight = NS.NightOf(epochIn(3))
+local pk = assert(NS.SetLineupText(PLAN, planNight))
+assert(pk == planNight, tostring(pk))
+local inGroup, onBench = {}, 0
+for _, e in ipairs(NS.LineupNight(pk).list) do
+    if e.g then inGroup[e.g] = (inGroup[e.g] or 0) + 1 end
+    if e.b then onBench = onBench + 1 end
+    if e.n == "Vulo" then assert(e.g == 4, "Vulo in group 4: " .. tostring(e.g)) end
+    if e.n == "Pento" then assert(e.b and not e.g, "Pento on the bench") end
+end
+assert(inGroup[1] == 5 and inGroup[2] == 5 and inGroup[3] == 5 and inGroup[4] == 5 and not inGroup[5] and onBench == 10,
+    "groups 1-4 full, ten on the bench")
+-- the plan copied from Firefox's tree view
+local PTREE = "JSON\tRohdaten\tKopfzeilen\nSpeichern\tKopieren\n" .. table.concat(treeCopy(C_EncodingUtil.DeserializeJSON(PLAN), {}), "\n")
+assert(CB.LooksPlan(PTREE) and not CB.Looks(PTREE), "the tree copy is a plan")
+local pt = assert(NS.ParseLineup(PTREE))
+local ptb = {}
+for _, e in ipairs(pt.list) do ptb[e.n] = e end
+assert(#pt.list == 30 and pt.skipped == 0, "the plan's groups and the classes' specs are no slots: " .. #pt.list)
+assert(ptb.Vulo.pg == 4 and ptb.Vulo.c == "PRIEST" and ptb.Pento.b and ptb.Illmar.pg == 1 and ptb.Illmar.r == "T")
+-- a plan without slots, a slot without a name, a group past eight
+assert(select(2, NS.ParseLineup(PLAN:gsub('"slots":%b[]', '"slots":[]'))) ~= nil, "no slots: a reason")
+local odd9 = assert(NS.ParseLineup('{"slots":[{"name":"Nine","className":"Melee","specName":"Arms","groupNumber":9,"slotNumber":1,"userId":"1"},'
+    .. '{"name":"","groupNumber":1,"slotNumber":2,"userId":"2"},7],"groups":[]}'))
+assert(#odd9.list == 1 and not odd9.list[1].pg and not odd9.list[1].b and odd9.skipped == 2, "group 9 unplaced, two skipped")
+
 -- an event without sign-ups, and a broken paste
 assert(select(2, NS.ParseLineup(json(start):gsub('"signUps":%b[]', '"signUps":[]'))) ~= nil)
 assert(NS.ParseLineup('{"startTime":"x","signUps":[]}') == nil)

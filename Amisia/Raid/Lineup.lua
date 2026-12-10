@@ -297,6 +297,44 @@ for class, specs in pairs({
 }) do
     for w in specs:gmatch("%S+") do BOT_SPEC_CLASS[w] = class end
 end
+-- One sign-up (or slot of a raid plan) of the bot as an entry, or nil: the name read like a line of the
+-- bot's text, then role, class and state from its fields.
+local function botEntry(su)
+    local e
+    if type(su) == "table" and type(su.name) == "string" then
+        -- a Discord name with a dot inside ("mal.within") is two words, as one with "_" is
+        local ws = lineWords(cleanLine((su.name:gsub("(%w)%.(%w)", "%1 %2"))))
+        e = parseWords(ws)
+        if not e then
+            -- the field holds a name and nothing else: one that is a role, class or heading word
+            -- ("Holy", "Hunt", "Info") or has three words is still a name (its first two words)
+            local nameWords = {}
+            for _, w in ipairs(ws) do
+                if w ~= "," and #nameWords < 2 then
+                    if not nameWord(w) then nameWords = {} break end
+                    nameWords[#nameWords + 1] = w
+                end
+            end
+            local name = table.concat(nameWords, " ")
+            if #nameWords > 0 and #name <= NAME_MAX then e = { n = name } end
+        end
+    end
+    if not e then return nil end
+    for _, key in ipairs({ "roleName", "className", "specName", "status" }) do
+        local v = su[key]
+        if type(v) == "string" and #v <= 40 then
+            -- "Holy1", "Protection1": the bot numbers specs of the same name
+            for w in cleanLine(v):gsub("%d+", " "):gmatch("%S+") do
+                local kw = keyword(BOT_WORD[w:lower()] or w)
+                if kw then applyWord(e, kw) end
+            end
+        end
+    end
+    local spec = type(su.specName) == "string" and #su.specName <= 40 and su.specName:lower():match("^(%a+)%d*$")
+    if not e.c and spec and BOT_SPEC_CLASS[spec] then e.c = BOT_SPEC_CLASS[spec] end
+    return e
+end
+
 local function parseBot(data)
     local res = { list = {}, skipped = 0, bot = true }
     local start = ns.CalBot.Start(data)
@@ -309,37 +347,51 @@ local function parseBot(data)
     for _, su in ipairs(type(data.signUps) == "table" and data.signUps or {}) do
         n = n + 1
         if n > MAX_LINES then break end
-        local e
-        if type(su) == "table" and type(su.name) == "string" then
-            local ws = lineWords(cleanLine(su.name))
-            e = parseWords(ws)
-            if not e then
-                -- the field holds a name and nothing else: one that is a role, class or heading word
-                -- ("Holy", "Hunt", "Info") or has three words is still a name (its first two words)
-                local nameWords = {}
-                for _, w in ipairs(ws) do
-                    if w ~= "," and #nameWords < 2 then
-                        if not nameWord(w) then nameWords = {} break end
-                        nameWords[#nameWords + 1] = w
-                    end
-                end
-                local name = table.concat(nameWords, " ")
-                if #nameWords > 0 and #name <= NAME_MAX then e = { n = name } end
+        local e = botEntry(su)
+        if e then res.list[#res.list + 1] = blankEntry(e, nil) else res.skipped = res.skipped + 1 end
+    end
+    return res
+end
+
+-- The bot's raid plan (its composition of an event, F-282, D-213; ns.CalBot.ReadPlan): each slot a sign-up as
+-- above (name, className, specName), in its group (groupNumber 1-8, the group the night's planner takes as the
+-- block's, F-161); a slot of a group the plan calls bench ("Bench") goes on the bench. Slots in the order of
+-- group and slot; a group past 8 stays unplaced. The plan names no date and no title of the raid (its title is
+-- the tool's): the night is the one shown.
+local function parsePlan(data)
+    local res = { list = {}, skipped = 0, bot = true, plan = true }
+    local benchGroup = {}
+    for _, g in ipairs(data.groups or {}) do
+        local pos = type(g) == "table" and tonumber(g.position)
+        if pos and type(g.name) == "string" and #g.name <= 40 then
+            for w in cleanLine(g.name):gmatch("%S+") do
+                local kw = keyword(w)
+                if kw and kw.kind == "bench" then benchGroup[pos] = true end
             end
         end
+    end
+    local slots = {}
+    for i, su in ipairs(data.slots) do
+        if i > MAX_LINES then break end
+        if type(su) == "table" then
+            slots[#slots + 1] = { su = su, g = tonumber(su.groupNumber) or 99, s = tonumber(su.slotNumber) or 99, i = i }
+        else
+            res.skipped = res.skipped + 1
+        end
+    end
+    table.sort(slots, function(a, b)
+        if a.g ~= b.g then return a.g < b.g end
+        if a.s ~= b.s then return a.s < b.s end
+        return a.i < b.i
+    end)
+    for _, x in ipairs(slots) do
+        local e = botEntry(x.su)
         if e then
-            for _, key in ipairs({ "roleName", "className", "specName", "status" }) do
-                local v = su[key]
-                if type(v) == "string" and #v <= 40 then
-                    -- "Holy1", "Protection1": the bot numbers specs of the same name
-                    for w in cleanLine(v):gsub("%d+", " "):gmatch("%S+") do
-                        local kw = keyword(BOT_WORD[w:lower()] or w)
-                        if kw then applyWord(e, kw) end
-                    end
-                end
+            if benchGroup[x.g] then
+                e.b = true
+            elseif x.g >= 1 and x.g <= 8 and x.g == math.floor(x.g) then
+                e.pg = x.g
             end
-            local spec = type(su.specName) == "string" and #su.specName <= 40 and su.specName:lower():match("^(%a+)%d*$")
-            if not e.c and spec and BOT_SPEC_CLASS[spec] then e.c = BOT_SPEC_CLASS[spec] end
             res.list[#res.list + 1] = blankEntry(e, nil)
         else
             res.skipped = res.skipped + 1
@@ -364,6 +416,10 @@ function ns.ParseLineup(text)
         local data, reason = ns.CalBot.Read(text)
         if not data then return nil, ns.CalBot.Why(reason) end
         res = parseBot(data)
+    elseif ns.CalBot and ns.CalBot.LooksPlan and ns.CalBot.LooksPlan(text) then
+        local data, reason = ns.CalBot.ReadPlan(text)
+        if not data then return nil, ns.CalBot.Why(reason) end
+        res = parsePlan(data)
     else
         res = { list = {}, skipped = 0 }
         local sec, read = nil, 0

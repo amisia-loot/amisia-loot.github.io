@@ -1844,6 +1844,15 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: Nachtrag 2026-11-19 (D-155): der Kampf hält den eigenen Stand nicht mehr auf (wer sich im Kampf anmeldet, steht binnen Sekunden unter dem Balken); es warten nur Kampfsperre, Bosskampf und Schlachtfeld.
 
 
+### F-282 Raidplan des Anmelde-Bots in die Aufstellung einfügen
+- Version: 2.134.0
+- Status: gebaut
+- Braucht: Gilde
+- Prüfung: Wenn du die Adresse des Raidplans mit `/api/raidplan/` statt `/raidplan/` öffnest, "Rohdaten" > "Kopieren" klickst und das unter Aufstellung > "Einfügen" einfügst, dann steht jeder Spieler im Planer in seiner Gruppe 1 bis 4, und die Spieler der Gruppen "Bench" stehen auf der Ersatzbank.
+- Prüfung: Wenn du dort "Planer" öffnest, dann haben die Spieler ihre Rolle (Tank, Heiler, Nahkampf, Fernkampf) und, wo die Spec nur zu einer Klasse passt (Shadow, Combat, Balance ...), ihre Klasse; "Valerian/Corruptix" steht als "Valerian".
+- Prüfung: Wenn ein Name im Raidplan ein Discord-Name ist (z. B. "villain.within"), dann steht er trotzdem in seiner Gruppe und ist in der Liste als unbekannt markiert, bis du ihn einem Charakter zuordnest.
+- Notiz: DECISIONS D-213; erweitert F-223 (D-148) und den Planer von F-161. Kein Name und kein Link des Bots in Amisias Texten.
+
 ### F-223 Termin des Anmelde-Bots aus Discord in den Kalender einfügen
 - Version: 2.100.0
 - Status: gebaut

@@ -9,6 +9,8 @@
 --                   the player sees the form and clicks "Anlegen" himself.
 --   CB.Read(text)   the JSON as a table for ns.ParseLineup (Raid/Lineup.lua reads the sign-ups); the
 --                   copy of a browser's tree view of the JSON is read too (Firefox's default view).
+--   CB.ReadPlan(text) the bot's raid plan of an event (its composition, F-282, D-213): slots (name, className,
+--                   specName, groupNumber, slotNumber) and groups (name, position), as JSON or tree copy.
 -- Pasted text is untrusted (D-12, D-26): the size and the nesting are capped before the client's reader
 -- sees it, every field is checked and cut, codes, links, mentions and Discord's decorations go. No
 -- connection to the bot, no key, nothing sent back (D-148).
@@ -57,6 +59,23 @@ function CB.Looks(text)
     return jsonAt(text) ~= nil or treeLooks(text)
 end
 
+-- The bot's raid plan (its composition tool, 2026-12-10): a JSON object with "slots" whose items carry a
+-- "groupNumber"; no start. Where its "{" stands, or nil.
+local function planAt(text)
+    local at = text:sub(1, 200):find("{", 1, true)
+    if at and text:find('"slots"', at, true) and text:find('"groupNumber"', at, true) then return at end
+    return nil
+end
+local function planTreeLooks(text)
+    return not planAt(text) and row(text, "slots") and row(text, "groupNumber") and row(text, "slotNumber")
+end
+
+-- Whether text looks like the bot's raid plan (and not like its event: an event names a start).
+function CB.LooksPlan(text)
+    if type(text) ~= "string" or jsonAt(text) then return false end
+    return planAt(text) ~= nil or planTreeLooks(text)
+end
+
 -- The fields CB.Read hands on, out of the tree copy: title, description, startTime (the first row of each)
 -- and the sign-ups. A sign-up is a group of rows (from a list's item number, or from the next name) with a
 -- name and an entryTime or a userId; the template's classes and specs have neither and are left out.
@@ -91,6 +110,43 @@ local function fromTree(text)
     close()
     data.signUps = signUps
     return data
+end
+
+-- The raid plan out of the tree copy: a slot is a group of rows with a name, a userId and a groupNumber; a
+-- group of the plan one with a name and a position and no userId (the template's classes and specs have
+-- neither).
+local PLAN_FIELD = { name = true, className = true, specName = true, groupNumber = true, slotNumber = true,
+    userId = true, position = true }
+local function planFromTree(text)
+    local slots, groups, cur = {}, {}, nil
+    local function close()
+        if cur and type(cur.name) == "string" then
+            if cur.userId and cur.groupNumber then slots[#slots + 1] = cur
+            elseif cur.position and not cur.userId then groups[#groups + 1] = cur end
+        end
+        cur = nil
+    end
+    for line in text:gmatch("[^\r\n]+") do
+        line = line:sub(1, 400)
+        if line:find("^%s*%d+%s*:?%s*$") or line:find("^%s*%d+%s*:?%s*[{%[]") then
+            close()
+            cur = {}
+        else
+            local key, value = line:match('^%s*"?([%a_][%w_]*)"?%s*:?%s*(.-)%s*,?%s*$')
+            if key then
+                local v = value:match('^"(.*)"$')
+                if v then
+                    v = v:gsub("\\(.)", "%1")
+                elseif value ~= "" and not value:find("^[{%[]") and value ~= "null" then
+                    v = tonumber(value) or value
+                end
+                if key == "name" and (not cur or cur.name ~= nil) then close(); cur = {} end
+                if cur and PLAN_FIELD[key] and v ~= nil and cur[key] == nil then cur[key] = v end
+            end
+        end
+    end
+    close()
+    return { slots = slots, groups = groups }
 end
 
 -- The nesting of a JSON text is deeper than max (strings left out), counted before the client reads it.
@@ -141,6 +197,29 @@ function CB.Read(text)
         data = fromTree(text)
     end
     if not CB.Start(data) then return nil, "not" end
+    return data
+end
+
+-- The pasted raid plan as a table ({ slots, groups }), or nil and why ("not", "big", "api") as CB.Read.
+function CB.ReadPlan(text)
+    if type(text) ~= "string" then return nil, "not" end
+    if #text > CB.MAX_JSON then return nil, "big" end
+    if not CB.LooksPlan(text) then return nil, "not" end
+    local data
+    local at = planAt(text)
+    if at then
+        if not CB.Available() then return nil, "api" end
+        local last = #text - (text:reverse():find("}", 1, true) or 1) + 1
+        text = text:sub(at, last)
+        if tooDeep(text, CB.MAX_DEPTH) then return nil, "big" end
+        local ok, read = pcall(C_EncodingUtil.DeserializeJSON, text)
+        if not ok or type(read) ~= "table" then return nil, "not" end
+        data = read
+    else
+        data = planFromTree(text)
+    end
+    if type(data.slots) ~= "table" or #data.slots == 0 then return nil, "not" end
+    if type(data.groups) ~= "table" then data.groups = {} end
     return data
 end
 
