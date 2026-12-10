@@ -7,13 +7,15 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.133.4",
+version="2.133.5",
 versions={
+{"2.133.5",{
+{"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Boss loot of Hyjal Summit and The Barrow Deeps","forever"},
+}},
 {"2.133.4",{
 {"F-146","Dungeon- und Raid-Journal nach dem Vorbild: Filter, Reiter, Lauf, Karte","The dungeon map note shows inside dungeons","dungeons"},
 }},
 {"2.133.2",{
-{"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","Client build 1.60.1.71346 and the save files of 2026-12-08 and 2026-12-09","dungeons"},
 {"F-227","Gilden-Warteschlange für Schlachtfelder","The window \"Gilden-Warteschlange\" keeps its frame whole","all"},
 }},
 {"2.133.1",{
@@ -23,9 +25,6 @@ versions={
 {"F-279","Probe-Verteilung: eine Runde zum Ausprobieren für die Lootleitung","Practice round for the loot lead","all"},
 {"F-280","Gargul-Runden über Gargul's Addon-Nachrichten, in beide Richtungen","Rounds shared with raiders of other roll and loot council addons","all"},
 {"F-281","RCLootCouncil: als Raider antworten, als Leitung deren Raider erreichen","Rounds shared with raiders of other roll and loot council addons","all"},
-}},
-{"2.132.0",{
-{"F-278","Abfahrtszeiten beim Mitfahren messen, auch wenn man an Deck herumläuft","Departure times measured on the ride even while walking on deck","dungeons"},
 }},
 },
 }

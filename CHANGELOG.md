@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.133.5](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.133.5) (2026-12-10)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.133.4...v2.133.5) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - data(raids): boss loot of Hyjal Summit and The Barrow Deeps (F-249)
 
     The bosses of Hyjal Summit and The Barrow Deeps know their loot now: about 150 items, assigned to the boss that
