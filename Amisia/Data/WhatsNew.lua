@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.136.0",
+version="2.137.0",
 versions={
+{"2.137.0",{
+{"F-285","Raidbosse mit Stufe 63, Bild und der ganzen Beute von Hyjal Summit und Barrow Deeps","Raid bosses show level 63, a portrait and the whole loot of the new raids","forever"},
+}},
 {"2.136.0",{
 {"F-283","Boss als Quelle einer Vergabe","The boss as an award's source","all"},
 {"F-284","Eigener Wurf bleibt nach dem Rundenende im Würfel-Fenster","Your own roll stays after the round ends","all"},
@@ -22,9 +25,6 @@ versions={
 }},
 {"2.133.6",{
 {"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","The weapon picker stands beside Spielstil","gear"},
-}},
-{"2.133.4",{
-{"F-146","Dungeon- und Raid-Journal nach dem Vorbild: Filter, Reiter, Lauf, Karte","The dungeon map note shows inside dungeons","dungeons"},
 }},
 },
 }

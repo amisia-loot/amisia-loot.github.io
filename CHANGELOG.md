@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.137.0](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.137.0) (2026-12-11)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.136.0...v2.137.0) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(raids): raid bosses show level 63, a portrait and the whole loot of the new raids (F-285)
 
     A raid boss now shows the level behind the client's skull (three above the raid, 63) instead of "??".
