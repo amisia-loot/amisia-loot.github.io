@@ -1276,6 +1276,18 @@ def _kind_rank(kinds):
     return min((BOSS_KIND_RANK.index(k) for k in kinds or () if k in BOSS_KIND_RANK), default=len(BOSS_KIND_RANK))
 
 
+# An encounter's helper creature, never drawn (Hyjal's "Time-Lost Battalion Controller"): its name as the
+# data gives it. Such a creature goes behind the encounter's real ones, so the boss shows a creature with a model.
+HELPER_NPC = re.compile(r'\b(?:controller|trigger|bunny|dummy|stalker)\b', re.I)
+
+
+def shown_first(npcs, names):
+    """npcs (an encounter's creatures in the data's order) with the helper creatures (HELPER_NPC by the
+    name names gives them) moved to the end."""
+    helper = [n for n in npcs if HELPER_NPC.search(str(names.get(n) or ''))]
+    return [n for n in npcs if n not in helper] + helper
+
+
 def boss_index(db):
     """{ATT instance id: {'encs': [(encounter id, key of its name, [npc ids], wing)], 'npcs': [(npc id,
     [keys of its names], rank of its kinds, wing)]}} of a neutral form (load()): the encounters in the
@@ -1297,7 +1309,7 @@ def boss_index(db):
         if e.get('inst') is None or not e.get('npcs'):
             continue
         x = out.setdefault(e['inst'], {'encs': [], 'npcs': []})
-        x['encs'].append((eid, boss_key(e.get('name')), list(e['npcs']), e.get('wing')))
+        x['encs'].append((eid, boss_key(e.get('name')), shown_first(e['npcs'], names), e.get('wing')))
         if e.get('old'):
             continue
         for nid in e['npcs']:
@@ -1322,7 +1334,8 @@ def find_boss(index, inst, name, enc=None, others=()):
                BOSS_PREFIX_MIN letters.
 
     An encounter stands for its first creature (creatureID, else the first of crs): a group encounter
-    ("Deathless Guardians", "Ring of Law") shows the creature ATT lists first."""
+    ("Deathless Guardians", "Ring of Law") shows the creature ATT lists first, a helper creature
+    (shown_first) last."""
     x = index.get(inst)
     k = boss_key(name)
     if not x or not k:

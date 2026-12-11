@@ -1501,6 +1501,27 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
     # a Forever raid of the facts (Hyjal Summit, Barrow Deeps): its bosses' drops are raid sources (X) under the
     # facts' boss name, as the other sources write them, so the Raids chip finds them (D-212)
     raid_facts = {dungeon_key(f['name']): f for f in facts or () if f.get('kind') == 'raid'}
+    encs_of_npc = {}
+    for e in (att.get('encounters') or {}).values():
+        for c in e.get('npcs') or ():
+            encs_of_npc.setdefault(c, []).append(e)
+
+    def raid_boss(rf, nid):
+        """The facts' boss name of raid fact rf for drop NPC nid: by its NPC, else by another creature or the
+        name of an encounter nid belongs to (the drop names an encounter's helper, "Time-Lost Battalion
+        Controller", where the facts show its real creature, D-216), else None."""
+        order = rf.get('order') or []
+        by_npc = dict(zip(rf.get('npcs') or [], order))
+        if by_npc.get(nid):
+            return by_npc[nid]
+        by_key = {norm_name(b): b for b in order}
+        for e in encs_of_npc.get(nid, ()):
+            for c in e.get('npcs') or ():
+                if by_npc.get(c):
+                    return by_npc[c]
+            if by_key.get(norm_name(e.get('name'))):
+                return by_key[norm_name(e.get('name'))]
+        return None
     for item, nid, kind, iid, zone, _old, boss in att.get('drops', []):
         n = npcs.get(nid) if nid is not None else None
         name = (n or {}).get('name') or boss
@@ -1510,7 +1531,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
                 continue
             rf = raid_facts.get(dungeon_key(dname))
             if rf and name:
-                b = dict(zip(rf.get('npcs') or [], rf.get('order') or [])).get(nid) or name
+                b = raid_boss(rf, nid) or name
                 note(item, src.add('X', dname, b, inst or 0, area or 0, 1, 0), 'raid')
                 continue
             note(item, src.add('D', dname, name or 'Trash', None, inst, area, nid if name else None), 'dungeon')

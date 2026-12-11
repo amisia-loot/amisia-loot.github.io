@@ -344,6 +344,19 @@ def test_a_creature_named_only_in_an_encounter_is_a_boss_of_its_instance():
     assert att_data.find_boss(ix, 238, 'Hazzas') == (None, None, None), 'only in the encounter\'s instance'
 
 
+def test_an_encounters_helper_creature_is_never_its_picture():
+    """D-216: Hyjal's Time-Lost Battalion lists its invisible controller first in crs; the boss stands for the
+    first real creature (Vaelorian), the helper goes last. An encounter of helpers only keeps its order."""
+    db = {'npc_names': {263564: 'Time-Lost Battalion Controller', 250081: 'Vaelorian', 9: 'Trigger Bunny'},
+          'encounters': {3339: {'name': 'Time-Lost Battalion', 'npcs': [263564, 250081], 'inst': 2981},
+                         3999: {'name': 'Only Helpers', 'npcs': [9], 'inst': 2981}},
+          'npcs': {}}
+    ix = att_data.boss_index(db)
+    assert att_data.find_boss(ix, 2981, 'Time-Lost Battalion', 3339)[:2] == (250081, 'enc')
+    assert att_data.find_boss(ix, 2981, 'Only Helpers')[0] == 9
+    assert att_data.shown_first([1, 2], {1: 'Boss Stalker', 2: 'Boss'}) == [2, 1]
+
+
 def test_recipes_a_quest_teaches_and_its_learned_at(db):
     """F-051: recipe(spell) or r(spell) in a quest's groups is a recipe it teaches itself; learnedAt the rank
     it asks."""

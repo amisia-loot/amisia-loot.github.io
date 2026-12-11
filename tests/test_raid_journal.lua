@@ -57,7 +57,7 @@ assert(badges(rows.hyjal) == "NEU,ab 09.12." and badges(rows.barrow) == "NEU,ab 
     badges(rows.hyjal) .. " / " .. badges(rows.onyxia))
 assert(rows.onyxia.cells.access.texture == NS.Theme.DTABLE.ACCESS_TEX.missing
     and rows.hyjal.cells.access.texture == NS.Theme.DTABLE.ACCESS_TEX.unknown, "Onyxia's amulet missing, Hyjal unknown")
-assert(plain(rows.hyjal.cells.quests:GetText()) == "-" and plain(rows.hyjal.cells.zone:GetText()) == "-", "no quests, no entrance")
+assert(plain(rows.barrow.cells.quests:GetText()) == "-" and plain(rows.hyjal.cells.zone:GetText()) == "-", "no quests (Barrow), no entrance (Hyjal)")
 -- no line under the name: the name in the middle with the plaques behind it, or, where both do not fit
 -- side by side, the name on top and the plaques under it (the name keeps its room)
 do

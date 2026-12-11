@@ -195,7 +195,7 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du unter Dungeons & Raids > Dungeons The Deadmines öffnest, dann steht links unter jedem Boss "Stufe ~19" (statt "N Items · M Upgrades"; das steht jetzt im Tooltip der Zeile), und rechts oben das große Porträt mit der Stufe auf einem Schild, der Name groß in Gold, darunter "Stufe ~19 | Humanoid | Elite" (Typ und Rang nur, wo der NPC-Scan sie kennt), "Boss n von 13 · je Lauf +N" und eine goldene Linie.
 - Prüfung: Wenn du dort Cookie anklickst, dann zeigt jede Beutezeile das Symbol, den Namen in Qualitätsfarbe, darunter Platz und Typ wie "Waffenhand, Streitkolben", rechts die Chance wie "55 %" (leer, wo Amisia sie nur schätzt; der Tooltip nennt sie ganz), bei einem Upgrade grün "+3" davor und den Stern; nichts ist abgeschnitten.
 - Prüfung: Wenn du darunter "Rezepte (1)" anklickst, dann klappt die Gruppe mit Cookies Rezept ("Kochkunst (140)") zu und wieder auf; ein Boss, dessen Rezepte die Daten nicht nennen, hat keine Gruppe.
-- Prüfung: Wenn du unter Raids Onyxia's Lair öffnest, dann steht bei Onyxia "Stufe ??".
+- Prüfung: Wenn du unter Raids Onyxia's Lair öffnest, dann steht bei Onyxia "Stufe 63" (drei über der Stufe des Raids, D-216).
 - Notiz: Spec `docs/specs/2026-12-01-uebersichtlichere-seiten.md` Teil 1, DECISIONS D-184. Typ und Rang kommen aus dem NPC-Scan (`SCAN_NAMES` R, nur deutsch gescannt: im englischen Client fehlen sie), die Rezepte aus den Berufsdaten (`ns.PROF_DROPS`, 167 NPCs).
 
 ### F-236 Neuigkeiten nach einem Update
@@ -1868,6 +1868,15 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Braucht: Raid
 - Prüfung: Wenn du im Würfel-Fenster "Mainspec" klickst und die Runde danach endet, dann steht neben dem Gewinner noch " · Du: Mainspec 57" (deine Zahl), auch in einer Gargul-Runde.
 - Notiz: 2026-12-10, Nutzer "können wir bei würfeln auch anzeigen was man selbst gewürfelt"; die Zahl stand bisher nur bis zum Ende der Runde da. Erweitert F-075.
+
+### F-285 Raidbosse mit Stufe 63, Bild und der ganzen Beute von Hyjal Summit und Barrow Deeps
+- Version: 2.137.0
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids > Raids Hyjal Summit öffnest, dann steht unter jedem Boss "Stufe 63" und auf der Plakette unter dem Bild "63".
+- Prüfung: Wenn du dort Time-Lost Battalion ansiehst, dann hat er ein rundes Bild (Vaelorian) statt eines schwarzen Kreises.
+- Prüfung: Wenn du dort Council of Thorns, Time-Lost Battalion oder The Wild King anklickst, dann steht rechts ihre Beute (z. B. Basaltus' Siegel beim Council); Items, die das Spiel noch nicht kennt, kommen nach `/amisia scan gear` und dem nächsten Spielstand dazu.
+- Prüfung: Wenn du unter Raid > Vergaben Hyjalgipfel 10.12. wählst, dann steht beim Totem des Unterholzes als Quelle "Gharalis der Abgründige".
+- Notiz: 2026-12-11, Nutzer mit Bild der Bossliste: "warum fehlen hier noch portrais und stufe ?? die sind boss lvl also 63 oder so ... und warum sehe ich den loot nicht von allen bossen". Die Beute kommt aus dem neuen Stand der drei Raid-Dateien von AllTheThings (D-212, Nachtrag 2026-12-11), nicht aus AtlasLoot (GPLv2 ohne "or later", geprüft gegen Wowhead). Die Ladebilder der beiden neuen Raids fehlen noch in den Client-Tabellen (Map nennt LoadingScreen 646 und 649, LoadingScreens hat die Zeilen nicht); bis dahin bleibt das Ersatzbild (D-192), der Build nimmt das eigene von selbst, sobald die Tabellen es zeigen. D-216.
 
 ### F-223 Termin des Anmelde-Bots aus Discord in den Kalender einfügen
 - Version: 2.100.0

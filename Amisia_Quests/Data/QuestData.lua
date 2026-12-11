@@ -13,7 +13,7 @@ local _, ns = ...
 -- files yet, N<n> only n of pre needed (any one of them for N1).
 ns.LazyData("QUEST_DATA", [=[
 return {
-built="2026-12-10",source="007a0073a4",count=4062,
+built="2026-12-11",source="007a0073a4",count=4063,
 Z={
 [33]="Blackrock Mountain",
 [213]="Ragefire Chasm",
@@ -1511,6 +1511,7 @@ N={
 [276170]="Belanaa Windveil;1416:1160:5790",
 [276171]="Oura Stormspinner;1412:3420:2240",
 [277182]="Ahab Wheathoof;1412:4720:5760",
+[278025]="Jereman;",
 },
 Q={
 [2]="1440;Sharptalon's Claw;20;H;0;0;0;0;1440:7580:6960;O;6383;;;",
@@ -4865,6 +4866,7 @@ Q={
 [93225]="1443;Carved Centaur Totems;30;H;0;0;0;5412;;O;;;;",
 [93226]="1443;Buying Friendship: Magram;30;A;0;0;0;0;;;;;;",
 [93227]="1443;Buying Friendship: Gelkis;30;A;0;0;0;5396;;O;;;;",
+[93314]="0;The Gods of the Summit;0;;0;0;0;278025;;;;;;",
 [93317]="2521;Crab Season;4;;0;0;0;257006;;O;;;;",
 [93318]="2521;WANTED: Vulgara the Insatiable;4;;0;0;0;0;2521:4340:4590;O;92514,93461;;257943,257255;N1",
 [93319]="2521;Pilfered Windstones;4;;0;0;0;251906;;O;92514,93461;;;N1",
@@ -5577,4 +5579,4 @@ Q={
 [99582]="0;Obtained by acquiring the \"Camp Benefits\" buff for the first time while completing the tutorial quest 96605, \"The Great Outdoors.\";0;;0;0;0;0;;;;;;",
 },
 }
-]=], 4062)
+]=], 4063)

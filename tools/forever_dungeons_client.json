@@ -512,7 +512,7 @@
    "npcs": [
     249790,
     250076,
-    263564,
+    250081,
     257638,
     250070,
     250075,
@@ -520,7 +520,7 @@
     249787,
     253861,
     250074,
-    250084,
+    250080,
     250078,
     250079
    ]
@@ -1495,7 +1495,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8000:3860"
+    "points": "1453:8010:3840"
    },
    "4186": {
     "name": "The True Masters",
@@ -1505,7 +1505,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8000:3860"
+    "points": "1453:8010:3840"
    },
    "4223": {
     "name": "The True Masters",
@@ -1617,7 +1617,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3200:3790"
+    "points": "1454:3210:3780"
    },
    "5066": {
     "name": "A Call to Arms: The Plaguelands!",
@@ -1838,7 +1838,7 @@
     ],
     "preGroup": [],
     "giver": "Highlord Bolvar Fordragon",
-    "points": "1453:8000:3860"
+    "points": "1453:8010:3840"
    },
    "6502": {
     "name": "Drakefire Amulet",
@@ -1858,7 +1858,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3200:3790"
+    "points": "1454:3210:3780"
    },
    "6567": {
     "name": "The Champion of the Horde",
@@ -1868,7 +1868,7 @@
     ],
     "preGroup": [],
     "giver": "Thrall",
-    "points": "1454:3200:3790"
+    "points": "1454:3210:3780"
    },
    "6568": {
     "name": "The Testament of Rexxar",
@@ -1878,7 +1878,7 @@
     ],
     "preGroup": [],
     "giver": "Rexxar",
-    "points": "1443:6110:7670"
+    "points": "1443:4980:7570"
    },
    "6569": {
     "name": "Oculus Illusions",
@@ -1888,7 +1888,7 @@
     ],
     "preGroup": [],
     "giver": "Myranda the Hag",
-    "points": "1422:5080:7790"
+    "points": "1422:5080:7800"
    },
    "6570": {
     "name": "Emberstrife",
@@ -1898,7 +1898,7 @@
     ],
     "preGroup": [],
     "giver": "Myranda the Hag",
-    "points": "1422:5080:7790"
+    "points": "1422:5080:7800"
    },
    "6582": {
     "name": "The Test of Skulls, Scryer",
@@ -1908,7 +1908,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5670:8760"
+    "points": "1445:5670:8770"
    },
    "6583": {
     "name": "The Test of Skulls, Somnus",
@@ -1918,7 +1918,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5670:8760"
+    "points": "1445:5670:8770"
    },
    "6584": {
     "name": "The Test of Skulls, Chronalis",
@@ -1928,7 +1928,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5670:8760"
+    "points": "1445:5670:8770"
    },
    "6585": {
     "name": "The Test of Skulls, Axtroz",
@@ -1940,7 +1940,7 @@
      6584
     ],
     "giver": "Emberstrife",
-    "points": "1445:5670:8760"
+    "points": "1445:5670:8770"
    },
    "6601": {
     "name": "Ascension...",
@@ -1950,7 +1950,7 @@
     ],
     "preGroup": [],
     "giver": "Emberstrife",
-    "points": "1445:5670:8760"
+    "points": "1445:5670:8770"
    },
    "6602": {
     "name": "Blood of the Black Dragon Champion",
@@ -1960,7 +1960,7 @@
     ],
     "preGroup": [],
     "giver": "Rexxar",
-    "points": "1443:6110:7670"
+    "points": "1443:4980:7570"
    },
    "7044": {
     "name": "Legends of Maraudon",
@@ -1989,7 +1989,7 @@
    "1748": {
     "name": "Highlord Bolvar Fordragon",
     "src": "e",
-    "points": "1453:8000:3860"
+    "points": "1453:8010:3840"
    },
    "2198": {
     "name": "Crier Goodman",
@@ -1999,7 +1999,7 @@
    "4949": {
     "name": "Thrall",
     "src": "e",
-    "points": "1454:3200:3790"
+    "points": "1454:3210:3780"
    },
    "5411": {
     "name": "Krinkle Goodsteel",
@@ -2045,7 +2045,7 @@
    "10182": {
     "name": "Rexxar",
     "src": "e",
-    "points": "1443:6110:7670"
+    "points": "1443:4980:7570"
    },
    "10296": {
     "name": "Vaelan"
@@ -2053,7 +2053,7 @@
    "10321": {
     "name": "Emberstrife",
     "src": "e",
-    "points": "1445:5670:8760"
+    "points": "1445:5670:8770"
    },
    "10435": {
     "name": "Magistrate Barthilas",
@@ -2114,7 +2114,7 @@
    "11872": {
     "name": "Myranda the Hag",
     "src": "e",
-    "points": "1422:5080:7790"
+    "points": "1422:5080:7800"
    },
    "12580": {
     "name": "Reginald Windsor"

@@ -1147,3 +1147,7 @@ def test_the_forever_raids_are_raid_sources_in_the_shipped_data():
     assert {'Bandalar', 'Old Gloomlurker', 'Gharalis the Abyssal'} <= hyjal, hyjal
     assert {'Chillhowl', 'Amethrax'} <= barrow, barrow
     assert not [ln for ln in rows if ln.startswith('{"D","Hyjal Summit"') or ln.startswith('{"D","Barrow Deeps"')]
+    facts = json.load(open(os.path.join(os.path.dirname(HERE), 'forever_dungeons_client.json'), encoding='utf-8'))
+    order = set(facts['dungeons']['hyjal']['order'])
+    assert 'Time-Lost Battalion' in hyjal and hyjal <= order, ('every boss under its facts name, never a helper '
+                                                               'creature (D-216)', hyjal - order)

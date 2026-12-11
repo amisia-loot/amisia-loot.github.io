@@ -747,12 +747,14 @@ local function bossLine(h)
 end
 
 -- What the data knows of a boss h of instance e (F-250, decision 4 of the spec): its level (a dungeon's
--- the high end of its range, "~" when that range is estimated from the items; a raid boss "??", the
--- client's skull level), and where the NPC scan read them its kind ("Humanoid") and rank ("Elite").
+-- the high end of its range, "~" when that range is estimated from the items; a raid boss three above the
+-- raid's level, the highest one players reach where the facts name none: the level the client hides behind
+-- its skull, D-216), and where the NPC scan read them its kind ("Humanoid") and rank ("Elite").
 local function bossFacts(e, h)
     local level
     if e and e.kind == "raid" then
-        level = "??"
+        local cap = tonumber(e.lvl) or (GetMaxPlayerLevel and tonumber(GetMaxPlayerLevel())) or 60
+        level = tostring(cap + 3)
     elseif e and e.max then
         level = (e.est and "~" or "") .. e.max
     end

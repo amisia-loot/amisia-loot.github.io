@@ -6418,6 +6418,11 @@ ausschließt: "nimm die beute mit". Ändert D-04 für diese Raid-Beute.)
   150 der 152 Items; 2 stehen weiter in `GEAR.M`. Die Drops der Bosse eines Forever-Raids der Fakten schreibt
   `build_gear.build` als Raid-Quelle (`X`) unter dem Bossnamen der Fakten, nicht als Dungeon (`D`): so findet sie der
   Filter "Raids" der Seite Ausrüstung (`tools/tests/test_build_gear.py`).
+- **Nachtrag 2026-12-11 (F-285):** Die drei Raid-Dateien kommen jetzt aus AllTheThings-Commit `8dcdf70556`
+  (2026-12-11, "Update raid loot" vom Vorabend eingeschlossen): Hyjal hat damit Beute für alle 13 Bosse, auch Council of
+  Thorns, Time-Lost Battalion und The Wild King; Barrow Deeps vier Items mehr. Der übrige Cache bleibt wie oben. AtlasLoot
+  ist keine Quelle: GPLv2 ohne "or later" verträgt sich nicht mit Amisias GPL-3.0, und die Forever-Fassungen prüfen
+  gegen Wowhead.
 **Durchgesetzt durch:** nichts Automatisches; diese Notiz und `tools/tests` (Daten aktuell).
 
 ## D-213 Raidplan des Anmelde-Bots in die Aufstellung
@@ -6472,3 +6477,17 @@ bei quelle den boss adden?")
   `ns.AwardSource`. Export und Raid-Log lesen weiter die gespeicherte Quelle.
 **Durchgesetzt durch:** `tests/test_award_boss_source.lua`.
 
+## D-216 Raidboss mit Stufe 63; die Hilfsfigur eines Kampfes ist nie sein Bild
+
+**Datum:** 2026-12-11
+**Entscheidung:** (F-285, Nutzer 2026-12-11: "stufe ?? die sind boss lvl also 63 oder so")
+- **Stufe:** Ein Raidboss zeigt in der Bossansicht die Stufe des Raids plus drei (`e.lvl` der Fakten, sonst
+  `GetMaxPlayerLevel()`, sonst 60), also "Stufe 63", statt "??" wie der Schädel des Clients. Ändert Entscheidung 4
+  der Spec von F-250 (D-184) für Raids; Dungeons bleiben beim oberen Ende ihres Bereichs.
+- **Bild:** Ein Kampf, den AllTheThings nur mit `crs` nennt, steht für seine erste Figur. Eine Hilfsfigur
+  (Name mit Controller, Trigger, Bunny, Dummy oder Stalker, z. B. "Time-Lost Battalion Controller") hat kein Modell
+  und gibt einen schwarzen Kreis; `att_data.shown_first` stellt sie hinter die echten Figuren (Time-Lost Battalion
+  zeigt Vaelorian). Die Beute, die AllTheThings unter der Hilfsfigur führt, ordnet `build_gear.raid_boss` über deren
+  Kampf dem Boss der Fakten zu (nie eine Quelle "Time-Lost Battalion Controller").
+**Durchgesetzt durch:** `tests/test_boss_view.lua` (Stufe 63), `tools/tests/test_att_data.py` (Hilfsfigur zuletzt),
+`tools/tests/test_build_gear.py::test_the_forever_raids_are_raid_sources_in_the_shipped_data`.
