@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(raids): Hyjal Summit shows its own loading screen (F-287)
+
+    The raid list and the raid page show Hyjal Summit's own picture, the World Tree, instead of the general
+    Kalimdor screen. The game does not list the new raids' screens yet, so the file was checked in game; Barrow
+    Deeps keeps the general picture until its file is known.
+
 - fix(raids): raid bosses show their whole loot again (F-286)
 
     Since 2.136.0 most bosses of Hyjal Summit and Barrow Deeps said "Amisia knows no loot of this boss" or showed

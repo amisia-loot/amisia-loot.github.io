@@ -76,6 +76,18 @@ def test_a_stand_in_screen_for_a_dungeon_the_tables_lack(tmp_path):
     assert art['dungeons']['barrow'] == [131833, 'n'] and 'barrow' not in art['stand_in']
 
 
+def test_a_screen_checked_in_game_for_a_dungeon_whose_row_is_missing(tmp_path):
+    """D-217: Hyjal Summit's LoadingScreens row is missing; the file the user saw in game (7963778) is its own screen
+    and no stand-in; the tables' own row wins once they show it."""
+    write_tables(tmp_path, MAPS + [(1, 'Kalimdor', 'Kalimdor', 0, 3)], SCREENS + [(3, 0, 11, 7963779)])
+    facts = FACTS + [{'key': 'hyjal', 'inst': 2981}]
+    art = build_dungeonart.client_art(facts, [str(tmp_path)])
+    assert art['dungeons']['hyjal'] == [7963778, 'w'] and 'hyjal' not in art['stand_in']
+    assert 'hyjal' not in build_dungeonart.client_art(FACTS, [str(tmp_path)])['dungeons'], 'only for a dungeon of the facts'
+    write_tables(tmp_path, MAPS + [(2981, '2981', 'Hyjal Summit', 2, 142)], SCREENS)
+    assert build_dungeonart.client_art(facts, [str(tmp_path)])['dungeons']['hyjal'] == [131833, 'n']
+
+
 def test_the_journal_pictures_are_rendered_per_raid():
     text = build_dungeonart.render({'build': 'x', 'dungeons': {}, 'stand_in': {'barrow': [7963779, 'w']}})
     assert '    S = {\n        barrow = { 7963779, "w" },' in text

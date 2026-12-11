@@ -46,6 +46,11 @@ FALLBACK_SCREENS = {'party': 23, 'raid': 61}
 # Kalimdor (1), where Mount Hyjal lies. Their own screens replace them once the tables show their rows.
 STAND_IN = {'barrow': 2817, 'hyjal': 1}
 
+# A dungeon's own screen the client draws although its LoadingScreens row is missing from the tables (encrypted
+# before release): the file checked in game (D-217). Hyjal Summit: Map names screen 649, the file is 7963778 (the
+# user saw the World Tree, 2026-12-11). The tables' own row wins once they show it.
+KNOWN_SCREENS = {'hyjal': [7963778, 'w']}
+
 EJ = 'Interface\\EncounterJournal\\'
 # The client's journal pictures per dungeon, tried in this order: kind "b" the instance's thumbnail
 # (UI-EJ-DUNGEONBUTTON, 175 x 95 in a 256 x 128 texture), "l" its lore picture (UI-EJ-LoreBg, 390 x 435
@@ -118,6 +123,9 @@ def client_art(facts, dirs=WAGO_DIRS):
         art = _screen(by_screen.get(screen_of_map[inst]))
         if art:
             out[e['key']] = art
+    for key, art in KNOWN_SCREENS.items():
+        if key not in out and any(e.get('key') == key for e in facts):
+            out[key] = list(art)
     stand = {}
     for key, mid in STAND_IN.items():
         if key in out or mid not in screen_of_map:

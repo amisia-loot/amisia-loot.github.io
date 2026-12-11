@@ -22,6 +22,7 @@ ns.DUNGEON_ART = {
         drowned = { 7963741, "w" },
         excavation = { 7963777, "w" },
         gnomer = { 131841, "n" },
+        hyjal = { 7963778, "w" },
         kroldok = { 7963780, "w" },
         lbrs = { 131825, "n" },
         lordaeron = { 7963782, "w" },
@@ -48,7 +49,6 @@ ns.DUNGEON_ART = {
     },
     S = {
         barrow = { 7963779, "w" },
-        hyjal = { 7963779, "w" },
     },
     J = {
         barrow = {

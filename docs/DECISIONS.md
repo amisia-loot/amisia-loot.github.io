@@ -6497,3 +6497,15 @@ bei quelle den boss adden?")
   Kampf dem Boss der Fakten zu (nie eine Quelle "Time-Lost Battalion Controller").
 **Durchgesetzt durch:** `tests/test_boss_view.lua` (Stufe 63), `tools/tests/test_att_data.py` (Hilfsfigur zuletzt),
 `tools/tests/test_build_gear.py::test_the_forever_raids_are_raid_sources_in_the_shipped_data`.
+
+## D-217 Hyjal Summit mit seinem Ladebild, im Spiel geprüft
+
+**Datum:** 2026-12-11
+**Entscheidung:** (F-287, Nutzer 2026-12-11 mit einem Bild der Raidliste: "mach hier die richtigen bilder für die raids")
+Die Client-Tabelle Map nennt für Hyjal Summit den Ladebildschirm 649 und für Barrow Deeps 646, LoadingScreens hat beide
+Zeilen nicht (verschlüsselt vor dem Release). Eine noch keinem Ort zugeordnete Datei aus Forevers Reihe der Ladebilder
+(7963775 bis 7963784) zeigt den Weltenbaum: der Nutzer hat sie im Spiel angesehen ("das müsste hyjal sein", dann die
+Datei allein bestätigt). `build_dungeonart.KNOWN_SCREENS` trägt sie als eigenes Bild von Hyjal ein; die Zeile der
+Tabellen geht vor, sobald es sie gibt. Barrow Deeps behält das Ersatzbild (D-192), bis eine Datei geprüft ist: keine der
+anderen geprüften Dateien (8423397 bis 8423399) passt. Keine Suche im Netz oder in anderen Addons nannte die Dateien.
+**Durchgesetzt durch:** `tools/tests/test_build_dungeonart.py::test_a_screen_checked_in_game_for_a_dungeon_whose_row_is_missing`.

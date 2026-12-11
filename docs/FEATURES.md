@@ -1887,6 +1887,12 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du Barrow Deeps öffnest und Frostheuler oder Ältester Tangleclaw anklickst, dann steht rechts ihre Beute; Del'lynar Sangholz, Ravus und Sonya Darkhallow bleiben ohne Beute, bis eine Quelle sie kennt.
 - Notiz: 2026-12-11, Nutzer mit Bildern von Hyjal und Barrow Deeps: "loot fehtl auch bei bossen". Seit 2.136.0 schreibt der Build die Raid-Beute als Raid-Quelle (X, D-212), der Boss-Index von Dungeons & Raids las nur Dungeon-Quellen (D): sichtbar blieb nur, was die Gilde selbst gesehen hatte. Dazu nennen die bossNames des Builds manche NPC anders als die Reihenfolge des Spiels ("Basaltus" für Council of Thorns, "Valdrus Blackthorne" für The Wild King, "Bandalar, Summit Guardian"), so stand die Beute bei einem leeren Doppelgänger. D-212, Nachtrag 2026-12-11 (F-286).
 
+### F-287 Hyjal Summit mit seinem eigenen Ladebild
+- Version: 2.137.1
+- Status: gebaut
+- Prüfung: Wenn du Dungeons & Raids > Raids öffnest, dann zeigt Hyjal Summit links den Weltenbaum (gelblich) statt des rötlichen Kalimdor-Bildes; Barrow Deeps behält das Ersatzbild.
+- Notiz: 2026-12-11, Nutzer: "mach hier die richtigen bilder für die raids". Die Datei hat der Nutzer im Spiel geprüft; Barrow Deeps folgt, sobald seine Datei bekannt ist. D-217.
+
 ### F-223 Termin des Anmelde-Bots aus Discord in den Kalender einfügen
 - Version: 2.100.0
 - Status: gebaut
