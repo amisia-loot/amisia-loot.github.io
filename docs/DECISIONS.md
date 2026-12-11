@@ -6423,7 +6423,13 @@ ausschließt: "nimm die beute mit". Ändert D-04 für diese Raid-Beute.)
   Thorns, Time-Lost Battalion und The Wild King; Barrow Deeps vier Items mehr. Der übrige Cache bleibt wie oben. AtlasLoot
   ist keine Quelle: GPLv2 ohne "or later" verträgt sich nicht mit Amisias GPL-3.0, und die Forever-Fassungen prüfen
   gegen Wowhead.
-**Durchgesetzt durch:** nichts Automatisches; diese Notiz und `tools/tests` (Daten aktuell).
+- **Nachtrag 2026-12-11 (F-286):** Der Boss-Index von Dungeons & Raids (`buildIndex` in `Amisia_Dungeons/Gear/Dungeons.lua`)
+  liest die Raid-Quellen (`X`) wie die Dungeon-Quellen (`D`); er las seit dem Wechsel auf `X` nur `D`, und die Bossansicht
+  zeigte nur die selbst gesehenen Drops. Eine NPC ist ein Boss: ein zweiter Name derselben NPC (die bossNames des Builds
+  nennen Council of Thorns "Basaltus") stößt zum Boss des ersten, der Name aus der Reihenfolge des Spiels gewinnt; auch
+  ein beobachteter Kill findet seinen Boss über die NPC.
+**Durchgesetzt durch:** diese Notiz und `tools/tests` (Daten aktuell); `tests/test_raid_boss_loot.lua` (Raid-Quellen in
+der Bossbeute, eine NPC ein Boss).
 
 ## D-213 Raidplan des Anmelde-Bots in die Aufstellung
 

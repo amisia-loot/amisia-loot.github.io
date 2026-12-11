@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(raids): raid bosses show their whole loot again (F-286)
+
+    Since 2.136.0 most bosses of Hyjal Summit and Barrow Deeps said "Amisia knows no loot of this boss" or showed
+    only the items the guild had seen drop. Every Hyjal boss now shows its loot, Bandalar stands in the list once,
+    and Council of Thorns and The Wild King keep the items the data files under another name of the same NPC.
+
 - data(raids): the last scanned Hyjal Summit loot shows (F-285)
 
     After the gear scan of 2026-12-11 the game told Amisia slot and stats of the five Hyjal items it did not know

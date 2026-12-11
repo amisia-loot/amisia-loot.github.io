@@ -315,16 +315,26 @@ end
 
 local index, indexGear, indexFacts, indexQuests
 
+-- One NPC is one boss: a second name of it (the build's bossNames call Council of Thorns "Basaltus" and Bandalar
+-- "Bandalar, Summit Guardian") joins the boss of the first, and the name of the game's order (x.ordered, by
+-- nameKey) wins, so the items of every name stand under the boss the Übersicht shows.
 local function addBoss(x, name, npc)
     name = name or "?"
     local l = lower(name)
     local b = x.byL[l]
+    if not b and npc and x.byNpc[npc] then
+        b = x.byNpc[npc]
+        x.byL[l] = b
+        local k = nameKey(name)
+        if k and x.ordered[k] and not x.ordered[nameKey(b.name) or ""] then b.name, b.lname = name, l end
+    end
     if not b then
         b = { name = name, lname = l, items = {}, ids = {} }
         x.byL[l] = b
         x.order[#x.order + 1] = b
     end
     if npc and not b.npc then b.npc = npc end
+    if b.npc and not x.byNpc[b.npc] then x.byNpc[b.npc] = b end
     return b
 end
 
@@ -346,8 +356,12 @@ local function buildIndex(facts)
     local instKeys = idx.instKeys
     for _, e in ipairs(facts) do
         if type(e) == "table" and type(e.key) == "string" then
-            local x = { byL = {}, order = {}, quests = {}, questBy = {}, fact = e }
+            local x = { byL = {}, byNpc = {}, ordered = {}, order = {}, quests = {}, questBy = {}, fact = e }
             idx.byKey[e.key] = x
+            for _, n in ipairs(D.BossOrder(e.key) or {}) do
+                local k = nameKey(n)
+                if k then x.ordered[k] = true end
+            end
             if e.name then idx.byName[lower(e.name)] = e.key end
             for _, a in ipairs(type(e.aliases) == "table" and e.aliases or {}) do
                 local l = lower(a)
@@ -371,14 +385,18 @@ local function buildIndex(facts)
     if not d then return idx end
     local srcTo, srcQid, qidItems = {}, {}, {}
     for n, rec in ipairs(d.S) do
-        if rec[1] == "D" then
+        -- a dungeon's drops (D) and a Forever raid's (X, D-212: the build writes a raid boss's loot as a raid
+        -- source so the planner's filter "Raids" finds it; the bosses' loot here reads both)
+        if rec[1] == "D" or rec[1] == "X" then
             local key = idx.byName[lower(rec[2])]
             local place = Gear.PlaceOf(rec)
             local inst = place and tonumber(place:match("^I:(%d+)$"))
             -- the instance decides only where it hosts one dungeon; else the source's own name
             if inst and instKeys[inst] and #instKeys[inst] == 1 then key = instKeys[inst][1] end
-            -- the record's own NPC (F-269) where the facts name none: a trash mob's or rare's portrait
-            local npc = D.BossNpc(key or "", rec[3]) or (type(rec[7]) == "number" and rec[7] > 0 and rec[7] or nil)
+            -- the record's own NPC (F-269) where the facts name none: a trash mob's or rare's portrait (D only;
+            -- an X record has none)
+            local own = rec[1] == "D" and rec[7]
+            local npc = D.BossNpc(key or "", rec[3]) or (type(own) == "number" and own > 0 and own or nil)
             if key then srcTo[n] = { key = key, boss = addBoss(idx.byKey[key], rec[3], npc), rec = rec } end
         elseif rec[1] == "Q" then
             local qid = type(rec[7]) == "number" and rec[7] > 0 and rec[7] or nil
@@ -716,14 +734,16 @@ end
 -- own that no facts or base stock name as a boss is tentative below MIN_KILLS kills: listed, not
 -- counted.
 local function bossesOf(key, x, seen)
-    local out, byL = {}, {}
+    local out, bySrc, byNpc = {}, {}, {}
     for _, b in ipairs(x.order) do
         local nb = { name = b.name, lname = b.lname, npc = b.npc, src = b, extra = {} }
         out[#out + 1] = nb
-        byL[b.lname] = nb
+        bySrc[b] = nb
+        if b.npc then byNpc[b.npc] = byNpc[b.npc] or nb end
     end
     for _, link in ipairs(seen[key] or {}) do
-        local nb = link.lname and byL[link.lname]
+        -- the boss of the link's name (any of its names, addBoss) or of its NPC
+        local nb = link.lname and bySrc[x.byL[link.lname] or false] or link.npc and byNpc[link.npc]
         if not nb then
             nb = { name = link.name, lname = lower(link.name), src = { items = {}, ids = {} }, extra = {}, kills = link.kills,
                 tentative = not link.known and (link.kills or 0) < MIN_KILLS }

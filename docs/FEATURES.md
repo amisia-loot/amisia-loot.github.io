@@ -1878,6 +1878,15 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du unter Raid > Vergaben Hyjalgipfel 10.12. wählst, dann steht beim Totem des Unterholzes als Quelle "Gharalis der Abgründige".
 - Notiz: 2026-12-11, Nutzer mit Bild der Bossliste: "warum fehlen hier noch portrais und stufe ?? die sind boss lvl also 63 oder so ... und warum sehe ich den loot nicht von allen bossen". Die Beute kommt aus dem neuen Stand der drei Raid-Dateien von AllTheThings (D-212, Nachtrag 2026-12-11), nicht aus AtlasLoot (GPLv2 ohne "or later", geprüft gegen Wowhead). Die Ladebilder der beiden neuen Raids fehlen noch in den Client-Tabellen (Map nennt LoadingScreen 646 und 649, LoadingScreens hat die Zeilen nicht); bis dahin bleibt das Ersatzbild (D-192), der Build nimmt das eigene von selbst, sobald die Tabellen es zeigen. D-216.
 
+### F-286 Raidbosse zeigen wieder ihre ganze Beute
+- Version: 2.137.1
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids > Raids Hyjal Summit öffnest und Sylvestris Dusksong, Kathris oder Anara Chillwind anklickst, dann steht rechts ihre Beute statt "Für diesen Boss kennt Amisia keine Beute.".
+- Prüfung: Wenn du dort Bandalar anklickst, dann stehen rechts rund 19 Items (nicht nur die zwei, die die Gilde selbst gesehen hat), und Bandalar steht nur einmal in der Liste.
+- Prüfung: Wenn du dort Council of Thorns oder The Wild King anklickst, dann steht rechts ihre Beute (5 und 2 Items).
+- Prüfung: Wenn du Barrow Deeps öffnest und Frostheuler oder Ältester Tangleclaw anklickst, dann steht rechts ihre Beute; Del'lynar Sangholz, Ravus und Sonya Darkhallow bleiben ohne Beute, bis eine Quelle sie kennt.
+- Notiz: 2026-12-11, Nutzer mit Bildern von Hyjal und Barrow Deeps: "loot fehtl auch bei bossen". Seit 2.136.0 schreibt der Build die Raid-Beute als Raid-Quelle (X, D-212), der Boss-Index von Dungeons & Raids las nur Dungeon-Quellen (D): sichtbar blieb nur, was die Gilde selbst gesehen hatte. Dazu nennen die bossNames des Builds manche NPC anders als die Reihenfolge des Spiels ("Basaltus" für Council of Thorns, "Valdrus Blackthorne" für The Wild King, "Bandalar, Summit Guardian"), so stand die Beute bei einem leeren Doppelgänger. D-212, Nachtrag 2026-12-11 (F-286).
+
 ### F-223 Termin des Anmelde-Bots aus Discord in den Kalender einfügen
 - Version: 2.100.0
 - Status: gebaut
