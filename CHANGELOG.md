@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.137.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.137.1) (2026-12-11)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.137.0...v2.137.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(raids): Hyjal Summit shows its own loading screen (F-287)
 
     The raid list and the raid page show Hyjal Summit's own picture, the World Tree, instead of the general

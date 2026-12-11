@@ -7,8 +7,12 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.137.0",
+version="2.137.1",
 versions={
+{"2.137.1",{
+{"F-286","Raidbosse zeigen wieder ihre ganze Beute","Raid bosses show their whole loot again","forever"},
+{"F-287","Hyjal Summit mit seinem eigenen Ladebild","Hyjal Summit shows its own loading screen","forever"},
+}},
 {"2.137.0",{
 {"F-285","Raidbosse mit Stufe 63, Bild und der ganzen Beute von Hyjal Summit und Barrow Deeps","Raid bosses show level 63, a portrait and the whole loot of the new raids","forever"},
 }},
@@ -22,9 +26,6 @@ versions={
 }},
 {"2.134.0",{
 {"F-282","Raidplan des Anmelde-Bots in die Aufstellung einfügen","Paste the sign-up bot's raid plan","all"},
-}},
-{"2.133.6",{
-{"F-249","Bosse von Hyjal Summit und Barrow Deeps vor dem Raidstart","The weapon picker stands beside Spielstil","gear"},
 }},
 },
 }
