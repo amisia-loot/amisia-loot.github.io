@@ -60,3 +60,11 @@ for _, jb in ipairs(D.JournalBosses("hyjal", e and e.bosses)) do
 end
 assert(seen["Council of Thorns"] == 1 and not seen["Basaltus"], "no twin of the NPC")
 assert(rank == 11, "Council of Thorns at its place: " .. tostring(rank))
+
+-- what a raid boss drops that is no gear (set tokens, quest items) comes from the build by its NPC (GEAR.BL, F-289)
+STUB.item(905, "Verderbter Helm des Wächters", 4)
+NS.GEAR.BL = { [257638] = { 904, 905 } }
+STUB.level = 59   -- another state: the kept lists are made again
+NS.Gear._reset()
+assert(ids(D.BossLoot("hyjal", "Sylvestris Dusksong", 257638)) == "904,905", "the token, nothing twice: " .. ids(D.BossLoot("hyjal", "Sylvestris Dusksong", 257638)))
+assert(ids(D.BossLoot("hyjal", "Council of Thorns", 250080)) == council, "no other boss's token")

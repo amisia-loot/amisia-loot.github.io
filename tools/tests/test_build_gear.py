@@ -6,6 +6,7 @@ import json
 
 import pytest
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -268,6 +269,37 @@ def test_forever_raid_zones_become_raid_sources(tmp_path):
     assert src.rows[keep[18205][1][0] - 1] == ('X', "Onyxia's Lair", 'Onyxia', 249, 2159, 1, 0)
     assert dropped['raid level'] == 0, 'raid gear of a Forever raid stays'
     assert build_gear.load_forever_raids(str(js), {}) == [], 'no raid zones, nothing new'
+
+
+def test_a_classic_raid_forever_opened_is_a_raid_source_and_keeps_its_tokens():
+    """F-289: Onyxia's Lair stood on the list of the closed Classic raids, so her loot was left out."""
+    inst = {760: {'name': "Onyxia's Lair", 'area': 2159, 'maps': [248], 'points': [], 'file': 'o',
+                  'stem': "onyxia's lair", 'old': False, 'mapID': 249}}
+    ony = {'key': 'onyxia', 'name': "Onyxia's Lair", 'kind': 'raid', 'inst': 249, 'area': 2159, 'order': ['Onyxia'],
+           'npcs': [10184]}
+    a = att(instances=inst, npcs={10184: npc('Onyxia', {'boss'}, zone=248, inst=760)},
+            quests={7491: quest('For All To See', 60, 'H', rewards=[4], inst=760)},
+            drops=[(i, 10184, 'boss', 760, 248, False, None) for i in (1, 2, 3, 5)])
+    scan = {1: scan_item('Sash', loc='INVTYPE_WAIST', q=4, lvl=60), 4: scan_item('Signet', loc='INVTYPE_FINGER', q=4, lvl=60),
+            2: dict(scan_item('Corrupted Helm', loc='INVTYPE_NON_EQUIP_IGNORE', q=4, lvl=60), classID=15),
+            3: dict(scan_item('Monster - Test', loc='INVTYPE_NON_EQUIP_IGNORE', q=4, lvl=60), classID=15)}
+    src, keep, *rest = build_gear.build(scan, {}, a, facts=FACTS[:2] + [ony])
+    assert [src.rows[n - 1] for n in keep[1][1]] == [('X', "Onyxia's Lair", 'Onyxia', 249, 2159, 1, 0)]
+    assert 4 in keep, "the raid's quest rewards too"
+    assert src.loot == {10184: [2]}, 'the token; a test item and an unknown one not'
+    assert 5 in rest[-1], 'the unknown one is asked for'
+    # not in the facts: still a closed Classic raid
+    src, keep, *_ = build_gear.build(scan, {}, a, facts=FACTS[:2])
+    assert not keep and not src.loot
+
+
+def test_onyxias_whole_loot_is_in_the_shipped_data():
+    with open(build_gear.OUT, encoding='utf-8') as fh:
+        text = fh.read()
+    for iid in (17064, 17067, 17068, 17075, 17078, 18205, 18813, 278548, 278549, 278550, 278551, 278552, 278553, 279047):
+        assert re.search(r'^\s*\[%d\]=\{"' % iid, text, re.M), iid
+    tokens = re.search(r'^\s*\[10184\]=\{([\d,]+)\}', text[text.index('\nBL={'):], re.M).group(1).split(',')
+    assert {'279031', '279032', '279033'} <= set(tokens)
 
 
 def test_the_real_zone_list_marks_forever_raids():

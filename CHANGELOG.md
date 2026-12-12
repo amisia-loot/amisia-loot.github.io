@@ -5,6 +5,13 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(raids): Onyxia shows her whole loot, and raid bosses show their set tokens (F-289)
+
+    The data still took Onyxia's Lair for a closed Classic raid and left most of her loot out. Eleven more items
+    show, among them the Sash of the Broodmother, Matron's Call and Eskhandar's Collar, in the gear planner too, and
+    so do the three rewards of the quest for her head. The Corrupted tokens of Onyxia and Hyjal Summit and the
+    shards of Barrow Deeps now stand in their boss's loot. Includes the save data of 2026-12-12.
+
 ## [v2.137.2](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.137.2) (2026-12-12)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.137.1...v2.137.2) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)

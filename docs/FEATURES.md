@@ -1899,6 +1899,13 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du als Horde unter Dungeons & Raids > Raids Onyxias Hort öffnest, dann steht "Onyxias Kopf" in ihrer Beute nur noch einmal, und der Tooltip nennt "Sieg für die Horde".
 - Notiz: 2026-12-12, Nutzer mit Bild: "kannst du doppelten loot raus machen". Es sind zwei Items mit einem Namen (18422 Horde, 18423 Allianz); über alle 389 Bosse war das der einzige doppelte Name. D-203, Nachtrag 2026-12-12.
 
+### F-289 Onyxias ganze Beute und die Set-Marken der Raidbosse
+- Version: 2.137.3
+- Status: gebaut
+- Prüfung: Wenn du unter Dungeons & Raids > Raids Onyxias Hort öffnest, dann stehen in ihrer Beute auch die drei Verderbten Helme, Bindungen des schwarzen Hofes, Schärpe der Brutmutter, Handschutz des Einflusses, Prestors Schreiter, Armschienen der königlichen Autorität, Schleier des Regenten und Ruf der Matrone.
+- Prüfung: Wenn du dort Hyjal Summit öffnest und Kathris anklickst, dann stehen in ihrer Beute die drei Verderbten Schulterstücke.
+- Notiz: 2026-12-12, Nutzer mit einem Bild der 16 Items: "bei ony fehlt loot". Der Bau führte Onyxia noch als geschlossenen Classic-Raid, und Marken fielen als "keine Ausrüstung" weg. D-212, Nachtrag 2026-12-12.
+
 ### F-223 Termin des Anmelde-Bots aus Discord in den Kalender einfügen
 - Version: 2.100.0
 - Status: gebaut

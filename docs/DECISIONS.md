@@ -6434,7 +6434,11 @@ ausschließt: "nimm die beute mit". Ändert D-04 für diese Raid-Beute.)
   zeigte nur die selbst gesehenen Drops. Eine NPC ist ein Boss: ein zweiter Name derselben NPC (die bossNames des Builds
   nennen Council of Thorns "Basaltus") stößt zum Boss des ersten, der Name aus der Reihenfolge des Spiels gewinnt; auch
   ein beobachteter Kill findet seinen Boss über die NPC.
-**Durchgesetzt durch:** diese Notiz und `tools/tests` (Daten aktuell); `tests/test_raid_boss_loot.lua` (Raid-Quellen in
+- **Nachtrag 2026-12-12 (F-289):** Onyxia bleibt nicht mehr außen vor: ein Raid von `build_gear.RAIDS`, den die Fakten als
+  Raid führen, ist offen, seine Beute (`X`) und Questbelohnungen kommen in GearData; die übrigen Classic-Raids bleiben
+  draußen. Was ein Raidboss fallen lässt und keine Ausrüstung ist (Set-Marken, Questgegenstände, Taschen), steht in
+  `GEAR.BL` ([NPC] = Items) und erscheint nur in der Beute des Bosses (`D.BossLoot`), nie im Planer.
+**Durchgesetzt durch:** `tools/tests/test_build_gear.py` (Onyxia, Marken), diese Notiz und `tools/tests` (Daten aktuell); `tests/test_raid_boss_loot.lua` (Raid-Quellen in
 der Bossbeute, eine NPC ein Boss).
 
 ## D-213 Raidplan des Anmelde-Bots in die Aufstellung

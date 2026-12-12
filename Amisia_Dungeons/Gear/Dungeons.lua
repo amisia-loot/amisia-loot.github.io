@@ -1097,7 +1097,12 @@ function D.BossLoot(dkey, name, npc)
     for _, a in ipairs(all) do listed[a[1]] = true end
     local more = {}
     for id in pairs(ns.DropItems and ns.DropItems(boss.npc or npc) or {}) do
-        if not listed[id] then more[#more + 1] = id end
+        if not listed[id] then listed[id] = true; more[#more + 1] = id end
+    end
+    -- a raid boss's set tokens and quest items: the build knows them without a count (GEAR.BL, F-289)
+    local bl = ns.Data("GEAR").BL
+    for _, id in ipairs(type(bl) == "table" and bl[boss.npc or npc or 0] or {}) do
+        if not listed[id] then listed[id] = true; more[#more + 1] = id end
     end
     table.sort(more)
     for _, id in ipairs(more) do all[#all + 1] = { id } end

@@ -120,7 +120,8 @@ EQUIP = {
 # An item dropped by more NPCs than this outside instances is a world drop, not a named mob's loot.
 WORLD_DROP_NPCS = 6
 # The planner is about levelling: Classic raids and their quests stay out. Their items are in the
-# Forever client too, which is why the scan finds them.
+# Forever client too, which is why the scan finds them. One that Forever opened stands in the dungeon facts as
+# a raid (Onyxia's Lair) and counts as Forever's: build() takes it off this list (D-212).
 RAIDS = {"Molten Core", "Onyxia's Lair", "Blackwing Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj",
          "Temple of Ahn'Qiraj", "Naxxramas"}
 # Classic items above this item level come from raids or raid quests (AQ rings, Path of the
@@ -481,6 +482,7 @@ class Sources:
     def __init__(self):
         self.rows, self.index = [], {}
         self.prices = {}   # what vendors ask for an item: {item: {npc: (copper, standing, costs)}} (D-201)
+        self.loot = {}     # what a raid boss drops that is no gear: {npc: [item]} (F-289)
 
     def add(self, *rec):
         rec = tuple(rec)
@@ -1405,6 +1407,9 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
     ask the client for."""
     items = item_master(scan_items, att.get('items'), prev_items, att.get('item_names'))
     places = Places(att, facts)
+    # the Classic raids Forever has not opened: those the facts do not name as a raid
+    opened = {dungeon_key(f['name']) for f in facts or () if f.get('kind') == 'raid'}
+    closed = {r for r in RAIDS if dungeon_key(r) not in opened}
     quests, npcs = att.get('quests', {}), att.get('npcs', {})
     q_names = (questie or {}).get('npc_names') or {}
 
@@ -1478,7 +1483,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
         dname = places.of_att(q['inst'])[0] if q.get('inst') is not None else None
         # a quest of an instance of several wings names the first wing it belongs to (D-106)
         dname = places.quest_wings((dname, None, None), q)[0][0] if dname else None
-        if dname in RAIDS:
+        if dname in closed:
             return None
         zone = q.get('zone')
         if q.get('points') and not q.get('inside'):
@@ -1502,6 +1507,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
     # facts' boss name, as the other sources write them, so the Raids chip finds them (D-212)
     raid_facts = {dungeon_key(f['name']): f for f in facts or () if f.get('kind') == 'raid'}
     encs_of_npc = {}
+    raid_loot = {}
     for e in (att.get('encounters') or {}).values():
         for c in e.get('npcs') or ():
             encs_of_npc.setdefault(c, []).append(e)
@@ -1527,12 +1533,15 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
         name = (n or {}).get('name') or boss
         if iid is not None:
             dname, inst, area = places.split(places.of_att(iid), name, nid)
-            if dname in RAIDS or not dname:
+            if dname in closed or not dname:
                 continue
             rf = raid_facts.get(dungeon_key(dname))
             if rf and name:
                 b = raid_boss(rf, nid) or name
                 note(item, src.add('X', dname, b, inst or 0, area or 0, 1, 0), 'raid')
+                at = dict(zip(rf.get('order') or [], rf.get('npcs') or [])).get(b) or nid
+                if at:
+                    raid_loot.setdefault(at, set()).add(item)
                 continue
             note(item, src.add('D', dname, name or 'Trash', None, inst, area, nid if name else None), 'dungeon')
         elif not name:
@@ -1546,7 +1555,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
     for item, crs, iid, zone, _old in att.get('zone_drops', []):
         if iid is not None:
             dname = places.of_att(iid)[0]
-            if dname and dname not in RAIDS:
+            if dname and dname not in closed:
                 note(item, src.add('W', f'Trash ({dname})', 0, 0), 'world')
             continue
         named = [(c, npcs.get(c)) for c in crs if (npcs.get(c) or {}).get('name')]
@@ -1640,7 +1649,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
                     if not dname:
                         dname, inst, area = places.of_name(n['place'])
                     dname, inst, area = places.split((dname, inst, area), name, n['id'] or None)
-                    if dname in RAIDS:
+                    if dname in closed:
                         continue
                     note(iid, src.add('D', dname or n['place'] or '?', name, None, n['instance'] or inst or None,
                                       area, n['id'] or None), 'dungeon')
@@ -1707,7 +1716,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
         name = (n and n.get('name')) or w['name'] or known_name(nid) or f'NPC {nid}'
         if w['inst']:
             dname, inst, area = places.of_instance(w['inst'])
-            if not dname or dname in RAIDS:
+            if not dname or dname in closed:
                 continue
             if n and 'boss' in n.get('kinds', ()):
                 dname, inst, area = places.split((dname, inst, area), name, nid)
@@ -1921,6 +1930,13 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
             level = max(level, min(60, -(-rank // 5)))
         keep[iid] = (it, nums, level, mask, speed, line)
     src.named = set(found)
+    # what a raid boss drops that is no gear (set tokens, quest items, bags): shown in its loot only (F-289)
+    for nid, ids in raid_loot.items():
+        rest = sorted(i for i in ids if i not in keep and (items.get(i) or {}).get('name')
+                      and items[i].get('classID') is not None and items[i].get('equipLoc') not in EQUIP
+                      and i not in TEST_ITEMS and not is_junk(items[i]['name']))
+        if rest:
+            src.loot[nid] = rest
     return src, keep, zone_rows, stats, dropped, unmatched, sorted(missing)
 
 
@@ -2163,6 +2179,7 @@ def write_lua(out, src, keep, zone_rows, info, missing=(), old_stats=None):
         '-- collector\'s merchant window), else EG Link or ForeverDB; the standing of RP wins (D-201).',
         '-- N, IC: [itemID] = the name (as the German client showed it) and the icon file id the scan saw, only for',
         '-- the items the client\'s own item table lacks: the server alone describes those and may no longer do so.',
+        '-- BL: [npc id] = what a Forever raid boss drops that is no gear (set tokens, quest items, bags; F-289).',
         'ns.GEAR = {',
         f'    game = "forever", cap = 60, built = {lua_str(info["built"])},',
         '    S = {',
@@ -2232,6 +2249,11 @@ def write_lua(out, src, keep, zone_rows, info, missing=(), old_stats=None):
         icon = str(keep[iid][0].get('icon') or '')
         if icon.isdigit() and int(icon) > 0:
             lines.append(f'        [{iid}] = {icon},')
+    lines.append('    },')
+    # the raid bosses' loot that is no gear, by NPC (F-289)
+    lines.append('    BL = {')
+    for nid in sorted(src.loot):
+        lines.append(f'        [{nid}] = {{' + ', '.join(str(i) for i in src.loot[nid]) + '},')
     lines.append('    },')
     lines.append('    M = {')
     for i in range(0, len(missing), 20):
