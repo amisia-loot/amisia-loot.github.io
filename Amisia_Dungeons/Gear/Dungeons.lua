@@ -1034,9 +1034,34 @@ function ns.DungeonInfo(dkey)
     return found
 end
 
+-- The items that start a quest of the other faction only (start items of the quest data, field 15):
+-- { [item id] = true }; Onyxia's head is two items of one name, the Horde's and the Alliance's, and the
+-- game gives a character only its own (F-288). Empty without a known faction. Kept per quest data and faction.
+local otherStart, otherData, otherFac = {}, nil, nil
+local function otherSideStarts()
+    local d, fac = questData(), ns.OwnFaction()
+    if d == otherData and fac == otherFac then return otherStart end
+    local out, mine = {}, {}
+    for _, q in pairs(d and fac and d.Q or {}) do
+        for _, s in ipairs(type(q[15]) == "table" and q[15] or {}) do
+            if s[1] then
+                if q[4] == "A" or q[4] == "H" then
+                    if q[4] == fac then mine[s[1]] = true else out[s[1]] = true end
+                else
+                    mine[s[1]] = true
+                end
+            end
+        end
+    end
+    for id in pairs(mine) do out[id] = nil end
+    otherStart, otherData, otherFac = out, d, fac
+    return out
+end
+
 -- Every item boss name (its NPC npc) of instance dkey is known to drop, for any class and spec (the
 -- Übersicht's whole loot, F-269): the item data's, the ones only the guild saw and every other item the
--- drop counts know of its NPC (ns.DropItems: also grey items, materials, recipes), each { id, gain,
+-- drop counts know of its NPC (ns.DropItems: also materials, recipes), without grey items and the quest
+-- starters of the other faction (F-288), each { id, gain,
 -- slotKey, mine, p, rate, n, K, src, owned, wished, upgrade, fit, rec } as a boss's plan items (gain only
 -- where the item is gear for the character; fit where the chosen spec can use it, F-271); by drop chance,
 -- then upgrades, wishes, quality and id. Kept per boss until the state changes.
@@ -1080,10 +1105,11 @@ function D.BossLoot(dkey, name, npc)
     -- whose quality the client does not know yet stays, and the list is not kept until it does
     local loading = false
     local kept = {}
+    local other = otherSideStarts()
     for _, a in ipairs(all) do
         local q = quality(a[1])
         if q == nil then loading = true end
-        if q ~= 0 then kept[#kept + 1] = a end
+        if q ~= 0 and not other[a[1]] then kept[#kept + 1] = a end
     end
     all = kept
     local byQ = {}

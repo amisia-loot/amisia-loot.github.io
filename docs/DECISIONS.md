@@ -6163,6 +6163,12 @@ für klasse oder spec"; "will keine nummer bei keinem boss sehen will den richti
 test_the_community_drop_chances_go_lazy_into_the_weights_file`, `tools/tests/test_scan_ids.py::
 test_phase_a_holds_the_npcs_of_the_data`.
 
+**Nachtrag 2026-12-12:** (F-288, Nutzer mit Bild von Onyxia: "kannst du doppelten loot raus machen") Die ganze Beute lässt
+Items weg, die nur eine Quest der anderen Fraktion starten (Start-Items der Dungeon-Quests, Feld 15 und 4): Onyxias Kopf
+gibt es zweimal unter einem Namen (18422 Horde, 18423 Allianz). Ist die Fraktion unbekannt oder startet das Item auch eine
+Quest der eigenen oder beider Seiten, bleibt es. Nie nach gleichem Namen zusammenlegen: das könnten verschiedene Items sein.
+Durchgesetzt durch `tests/test_boss_loot_faction.lua`.
+
 ## D-204 Beute nach Spec über das Spec-Menü, sortiert nach Dropchance, der gewählte Boss im Bild
 
 **Datum:** 2026-12-06

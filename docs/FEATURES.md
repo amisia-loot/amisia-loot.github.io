@@ -1893,6 +1893,12 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du Dungeons & Raids > Raids öffnest, dann zeigt Hyjal Summit links den Weltenbaum (gelblich) statt des rötlichen Kalimdor-Bildes; Barrow Deeps behält das Ersatzbild.
 - Notiz: 2026-12-11, Nutzer: "mach hier die richtigen bilder für die raids". Die Datei hat der Nutzer im Spiel geprüft; Barrow Deeps folgt, sobald seine Datei bekannt ist. D-217.
 
+### F-288 Bossbeute ohne die Questgegenstände der anderen Fraktion
+- Version: 2.137.2
+- Status: gebaut
+- Prüfung: Wenn du als Horde unter Dungeons & Raids > Raids Onyxias Hort öffnest, dann steht "Onyxias Kopf" in ihrer Beute nur noch einmal, und der Tooltip nennt "Sieg für die Horde".
+- Notiz: 2026-12-12, Nutzer mit Bild: "kannst du doppelten loot raus machen". Es sind zwei Items mit einem Namen (18422 Horde, 18423 Allianz); über alle 389 Bosse war das der einzige doppelte Name. D-203, Nachtrag 2026-12-12.
+
 ### F-223 Termin des Anmelde-Bots aus Discord in den Kalender einfügen
 - Version: 2.100.0
 - Status: gebaut

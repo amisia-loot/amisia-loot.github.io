@@ -5,6 +5,12 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(raids): a boss's loot no longer lists the other faction's quest items (F-288)
+
+    Onyxia's head stood in her loot twice: it is two items of the same name, one starting the Horde's quest and
+    one the Alliance's. Amisia now shows only the one of your faction, and the same goes for other quest starters
+    such as the two Crests of Lordaeron.
+
 ## [v2.137.1](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.137.1) (2026-12-11)
 
 [Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.137.0...v2.137.1) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
