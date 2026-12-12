@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.137.1",
+version="2.137.2",
 versions={
+{"2.137.2",{
+{"F-288","Bossbeute ohne die Questgegenstände der anderen Fraktion","A boss's loot no longer lists the other faction's quest items","forever"},
+}},
 {"2.137.1",{
 {"F-286","Raidbosse zeigen wieder ihre ganze Beute","Raid bosses show their whole loot again","forever"},
 {"F-287","Hyjal Summit mit seinem eigenen Ladebild","Hyjal Summit shows its own loading screen","forever"},
@@ -23,9 +26,6 @@ versions={
 {"2.135.0",{
 {"F-016","Plus-Eins","Plus-one counts off spec wins too","all"},
 {"F-015","Vergaben, Vergabe-Dialog und Rückgängig","Ask before an award goes to another player","all"},
-}},
-{"2.134.0",{
-{"F-282","Raidplan des Anmelde-Bots in die Aufstellung einfügen","Paste the sign-up bot's raid plan","all"},
 }},
 },
 }
