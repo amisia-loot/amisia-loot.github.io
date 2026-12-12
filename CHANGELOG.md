@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.137.3](https://github.com/amisia-loot/amisia-loot.github.io/releases/tag/v2.137.3) (2026-12-12)
+
+[Full Changelog](https://github.com/amisia-loot/amisia-loot.github.io/compare/v2.137.2...v2.137.3) [Previous Releases](https://github.com/amisia-loot/amisia-loot.github.io/releases)
+
 - fix(raids): Onyxia shows her whole loot, and raid bosses show their set tokens (F-289)
 
     The data still took Onyxia's Lair for a closed Classic raid and left most of her loot out. Eleven more items

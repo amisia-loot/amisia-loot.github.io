@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.137.2",
+version="2.137.3",
 versions={
+{"2.137.3",{
+{"F-289","Onyxias ganze Beute und die Set-Marken der Raidbosse","Onyxia shows her whole loot, and raid bosses show their set tokens","forever"},
+}},
 {"2.137.2",{
 {"F-288","Bossbeute ohne die Questgegenstände der anderen Fraktion","A boss's loot no longer lists the other faction's quest items","forever"},
 }},
@@ -22,10 +25,6 @@ versions={
 {"2.136.0",{
 {"F-283","Boss als Quelle einer Vergabe","The boss as an award's source","all"},
 {"F-284","Eigener Wurf bleibt nach dem Rundenende im Würfel-Fenster","Your own roll stays after the round ends","all"},
-}},
-{"2.135.0",{
-{"F-016","Plus-Eins","Plus-one counts off spec wins too","all"},
-{"F-015","Vergaben, Vergabe-Dialog und Rückgängig","Ask before an award goes to another player","all"},
 }},
 },
 }
