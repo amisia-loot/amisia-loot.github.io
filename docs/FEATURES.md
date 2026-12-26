@@ -117,8 +117,8 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Notiz: DECISIONS D-241. 18 Instanzen, 51 Karten. Höhlen des Wehklagens und Forevers neue Dungeons behalten die Spielgrafik; Burg Schattenfang hat keinen Weg.
 
 ### F-378 Richtige Werte je Level, jede Spezialisierung einzeln, Talente und Taschenpfeil
-- Version: -
-- Status: geplant
+- Version: 2.173.0
+- Status: gebaut
 - Prüfung: Wenn du auf Level 10 bis 59 im Ausrüstungsplaner die Ziele öffnest, dann passen die vorgeschlagenen Items zu deinem Level (keine Teile der 60er-Sets mehr auf Level 10 bis 40).
 - Prüfung: Wenn du als Krieger, Jäger, Schurke oder Hexenmeister umskillst, dann steht im Planer die Spezialisierung deiner Talente mit "(geraten)", z. B. Furor statt Waffen.
 - Prüfung: Wenn du als Druide Katze oder Bär geskillt bist, dann erkennt Amisia welche von beiden, und Waffen mit mehr Schaden pro Sekunde zählen auch in Gestalt.
