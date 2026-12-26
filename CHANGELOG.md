@@ -5,6 +5,10 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+## [v2.173.0](https://github.com/amisia-loot/amisia/releases/tag/v2.173.0) (2026-12-26)
+
+[Full Changelog](https://github.com/amisia-loot/amisia/compare/v2.172.1...v2.173.0) [Previous Releases](https://github.com/amisia-loot/amisia/releases)
+
 - fix(gear): suggestions for levels 10 to 59 fit the level (F-378)
 
     About 190 rewards and vendor items of the level 60 sets stood in the data without a level and were suggested from level 10 on. A quest reward now counts from the level its quest is done at.

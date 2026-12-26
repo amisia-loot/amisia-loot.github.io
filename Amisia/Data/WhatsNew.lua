@@ -7,8 +7,11 @@ local _, ns = ...
 
 ns.LazyData("WHATSNEW", [=[
 return {
-version="2.172.1",
+version="2.173.0",
 versions={
+{"2.173.0",{
+{"F-378","Richtige Werte je Level, jede Spezialisierung einzeln, Talente und Taschenpfeil","Every specialization has its own values, and talents count","gear"},
+}},
 {"2.172.0",{
 {"F-377","Günstigster Weg mit echten Preisen, Reserve und Einkaufstour","The way to the next rank uses real auction house prices, and a shopping tour leads you to everything it needs","professions"},
 }},
@@ -32,11 +35,6 @@ versions={
 {"F-368","Fehlende Materialien am Händler, \"Gebraucht für\" im Tooltip","Missing materials at the vendor, and what you need an item for in its tooltip","professions"},
 {"F-367","Rezeptkarte sagt, was dir noch fehlt","The recipe card says whether you can learn it now or what is missing","professions"},
 {"F-015","Vergaben, Vergabe-Dialog und Rückgängig","Items stand with their icon, name and quality colour in every list","all"},
-}},
-{"2.168.0",{
-{"F-363","Verzauberungen als Liste im Ausrüstungsplaner","Every enchantment for an item in the gear planner, with stats, gain and source","gear"},
-{"F-364","Eine Verzauberung als Ziel wählen, mit Materialliste","Choose an enchantment as your goal for a slot, with a list of the materials","gear"},
-{"F-365","BiS-Sets jeder Klasse aus der WoWSims-Simulation","BiS sets for every class from the WoWSims simulation, in a list of their own","gear"},
 }},
 },
 }
