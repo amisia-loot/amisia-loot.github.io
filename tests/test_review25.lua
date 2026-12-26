@@ -91,7 +91,8 @@ end)
 -- 2. the hit cap limits casters: generic hit has a melee and a spell part
 ---------------------------------------------------------------------------
 check("2 hit cap for casters", function()
-    local wm = Gear.Weights("MAGE", Gear.Specs("MAGE")[1].key, "Speedrun", 60)
+    -- against a raid boss: levelling, Precision alone reaches every spell (F-378)
+    local wm = Gear.Weights("MAGE", Gear.Specs("MAGE")[1].key, "Raid", 60)
     assert(not wm.HIT and wm.SHIT and wm.SHIT > 0, "a mage weighs spell hit only")
     local spell = 20 * Gear.RatingPerPoint("SHIT", 60)
     assert(near(Gear.Score({ HIT = 20 }, wm, 60, nil, "MAGE"), spell * wm.SHIT),

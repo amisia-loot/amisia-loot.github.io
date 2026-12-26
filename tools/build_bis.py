@@ -2964,7 +2964,9 @@ def effect_worth(path=EFFECT_VALUES, fx=None, sets=None):
                 continue
             if kind == 'items' and fx is not None:
                 want = effect_values.text_hash(fx.get(int(key), ''))
-                if any(r.get('t') != want for r in rows.values()):
+                # a character no longer measured with the item keeps its old line: only that one says nothing
+                rows = {n: r for n, r in rows.items() if r.get('t') == want}
+                if not rows:
                     stale += 1
                     continue
             per = {}
