@@ -75,10 +75,10 @@ local back = Gear.ToPoints(w, 60)
 for k, v in pairs(pp) do assert(near(back[k], v, 1e-3), k .. " " .. tostring(back[k])) end
 local wp = Gear.PointWeights({ HIT = 2, CRIT = 1 }, "phys", 30)
 assert(near(wp.HIT, 2 / Gear.RatingPerPoint("HIT", 30)) and near(wp.CRIT, 1 / Gear.RatingPerPoint("CRIT", 30)) and wp.SHIT == nil)
--- Amisia's own numbers per point: a shadow priest's spell hit at 60 (rating 8 per percent)
+-- Amisia's own numbers per point: a shadow priest's spell hit at 60 (rating 10 per percent)
 local s60 = Gear.Weights("PRIEST", "shadow", "Speedrun", 60)
 local pts = Gear.ToPoints(s60, 60)
-assert(near(pts.HIT, math.floor(s60.SHIT / 8 * 1000 + 0.5) / 1000) and pts.SP == 1 and pts.SP_SHADOW == 1, tostring(pts.HIT))
+assert(near(pts.HIT, math.floor(s60.SHIT / 10 * 1000 + 0.5) / 1000) and pts.SP == 1 and pts.SP_SHADOW == 1, tostring(pts.HIT))
 -- the same set gives the same score at every level for the same item (per point, no weights per level)
 local item = { INT = 10, HIT = 8, SP = 12 }
 assert(near(Gear.Score(item, Gear.PointWeights(pp, "caster", 20), 20), Gear.Score(item, w, 60)))

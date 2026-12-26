@@ -107,7 +107,7 @@ text = show(LINKS[402])
 assert(has(text, "Schaden +") and has(text, "Überleben +"), "the parts: " .. text)
 assert(has(text, ("Slot: +%d %%"):format(u.pct)), "the slot percent: " .. text)
 assert(has(text, "Andere Spezialisierungen: Elementar ") and has(text, "Wiederherstellung "), "the other specs: " .. text)
-assert(has(text, "Angriffskraft: 300 -> 310"), "attack power moves by two per strength: " .. text)
+assert(has(text, "Angriffskraft: 300 -> 315"), "attack power moves by two per strength, and by the intellect through the talent usual at 30: " .. text)
 assert(not has(text, "Ungefähr"), "not approximate: " .. text)
 assert(NS.Set("bis.otherSpecs", false))
 text = show(LINKS[402])
@@ -117,7 +117,7 @@ STUB.shift = false
 
 -- "Warum?" (the hover of the goals' explanation, /amisia bis warum): the whole change and the values
 local ex = table.concat(NS.BisExplainModel(LINKS[402]), " / ")
-assert(has(ex, "Gesamt: +") and has(ex, "(deine Werte vom Charakterbogen)") and has(ex, "Angriffskraft: 300 -> 310"), ex)
+assert(has(ex, "Gesamt: +") and has(ex, "(deine Werte vom Charakterbogen)") and has(ex, "Angriffskraft: 300 -> 315"), ex)
 
 ---------------------------------------------------------------------------
 -- hit over the cap is worth nothing; under it, it is

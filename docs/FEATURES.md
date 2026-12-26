@@ -116,6 +116,16 @@ Prüfungen der neuen Version. `tools/tests/test_features.py` prüft das Format.
 - Prüfung: Wenn du mit "Position" und "Folgen" in einem Dungeon mit mehreren Karten in den nächsten Teil läufst, dann wechselt die Karte mit.
 - Notiz: DECISIONS D-241. 18 Instanzen, 51 Karten. Höhlen des Wehklagens und Forevers neue Dungeons behalten die Spielgrafik; Burg Schattenfang hat keinen Weg.
 
+### F-378 Richtige Werte je Level, jede Spezialisierung einzeln, Talente und Taschenpfeil
+- Version: -
+- Status: geplant
+- Prüfung: Wenn du auf Level 10 bis 59 im Ausrüstungsplaner die Ziele öffnest, dann passen die vorgeschlagenen Items zu deinem Level (keine Teile der 60er-Sets mehr auf Level 10 bis 40).
+- Prüfung: Wenn du als Krieger, Jäger, Schurke oder Hexenmeister umskillst, dann steht im Planer die Spezialisierung deiner Talente mit "(geraten)", z. B. Furor statt Waffen.
+- Prüfung: Wenn du als Druide Katze oder Bär geskillt bist, dann erkennt Amisia welche von beiden, und Waffen mit mehr Schaden pro Sekunde zählen auch in Gestalt.
+- Prüfung: Wenn ein Item in der Tasche laut Tooltip "Upgrade für dich" ist, dann trägt es im Taschenfenster von VuloUI den Pfeil, sonst nicht; nach dem Anlegen stimmen die Pfeile nach etwa einer Sekunde wieder.
+- Prüfung: Wenn du ein Item mit Trefferwertung oder kritischer Trefferwertung unter Level 60 anlegst, dann steigt der Wert im Charakterbogen um die Prozent, die Amisia mit Umschalt im Tooltip nennt (10 Treffer = 1 %, 14 Krit = 1 %).
+- Notiz: Spec `docs/specs/2026-12-26-levelbereiche-specs-talente.md`, DECISIONS D-288. Neue Dateien: nach dem Update WoW einmal ganz neu starten. Der Pfeil braucht die Taschen von VuloForeverUI ab dem Stand vom 2026-12-26 mit "Ausrüstung bewerten für: Automatisch". Bitte auch einmal `/amisia selbsttest` unter Level 60 mit einem Item mit Wertung am Körper: das prüft die Umrechnung.
+
 ### F-377 Günstigster Weg mit echten Preisen, Reserve und Einkaufstour
 - Version: 2.172.0
 - Status: gebaut

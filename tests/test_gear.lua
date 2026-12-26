@@ -26,22 +26,22 @@ for _, token in ipairs(NS.GEAR_WEIGHTS.order) do
     end
 end
 
--- ratings: 10 hit rating is 1 % at 60, twice as much at 34
+-- ratings: 10 hit rating is 1 % at 60 and at 34 (D-288)
 local function near(a, b) return math.abs(a - b) < 1e-6 end
 assert(near(Gear.RatingPerPoint("HIT", 60) * 10, 1))
-assert(near(Gear.RatingPerPoint("HIT", 34) * 10, 2))
+assert(near(Gear.RatingPerPoint("HIT", 34) * 10, 1))
 assert(near(Gear.RatingPerPoint("CRIT", 60) * 14, 1))
 
 -- scoring
 local w = { STR = 2, STA = 1, CRIT = 10, SCRIT = 0, DPS = 14, SPD_2H = 50, SPD_MH = 20, ARMOR = 0.05, HIT = 5, SHIT = 3 }
 assert(near(Gear.Score({ STR = 10, STA = 5 }, w, 60), 25))
 assert(near(Gear.Score({ CRIT = 14 }, w, 60), 10), "1 % crit")
-assert(near(Gear.Score({ HIT = 10 }, w, 60), 5 + 1.25 * 3), "Forever hit counts for weapons and spells (spell part at the spell rate)")
+assert(near(Gear.Score({ HIT = 10 }, w, 60), 5 + 3), "Forever hit counts for weapons and spells")
 assert(near(Gear.Score({ DPS = 20, SPEED = 3.5 }, w, 60, "2H"), 280 + 175))
 assert(near(Gear.Score({ DPS = 20, SPEED = 3.5 }, w, 60), 0), "weapon damage only counts in a weapon place")
 assert(near(Gear.Score({ DPS = 20 }, w, 60, "OH"), 70), "an off-hand weapon: half damage, dual-wield misses")
 assert(near(Gear.Score({ PARRY = 15 }, { PARRY = 10 }, 60), 10), "15 parry rating is 1 % at 60")
-assert(near(Gear.Score({ SHIT = 8 }, { SHIT = 10 }, 60), 10), "8 spell hit rating is 1 % at 60")
+assert(near(Gear.Score({ SHIT = 10 }, { SHIT = 10 }, 60), 10), "10 spell hit rating is 1 % at 60")
 assert(near(Gear.Score({ SPP = 10 }, { SP = 1, HEAL = 2 }, 60), 30), "spell power heals and hurts")
 assert(near(Gear.Score({ SPD = 10, HEAL = 10 }, { SP = 1, HEAL = 2 }, 60), 30))
 assert(near(Gear.Score({ FAP = 100 }, { AP = 1 }, 60, nil, "DRUID"), 100) and Gear.Score({ FAP = 100 }, { AP = 1 }, 60, nil, "ROGUE") == 0)

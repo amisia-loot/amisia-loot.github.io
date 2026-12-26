@@ -117,7 +117,7 @@ end
 wear({ [1] = 302, [11] = 320, [12] = 321 })
 u = NS.UpgradeOf(LINKS[301])
 show(LINKS[301])
-assert(lines[1] and lines[1].t == ("Upgrade für dich (Waffen/Furor, geraten): %s Schaden (Kopf) (ungefähr)"):format(NS.UpgradePct(u.total)),
+assert(lines[1] and lines[1].t == ("Upgrade für dich (Waffen, geraten): %s Schaden (Kopf) (ungefähr)"):format(NS.UpgradePct(u.total)),
     "percent first: " .. texts())
 assert(lines[2] and lines[2].t == "statt Helm B" and lines[2].g < 0.7, "the worn helm, grey: " .. texts())
 show(LINKS[322])
@@ -125,12 +125,12 @@ assert(lines[2] and lines[2].t == "statt Ring Schwach (schwächerer Ring)", "the
 show(LINKS[330])
 assert(lines[1] and has(lines[1].t, "(Brust, Platz leer)") and #lines == 1, "an empty slot: " .. texts())
 show(LINKS[303])
-assert(lines[1] and has(lines[1].t, "Upgrade für dich ab Stufe 62 (Waffen/Furor, geraten): +") and lines[1].r > 0.9 and lines[1].g < 0.8,
+assert(lines[1] and has(lines[1].t, "Upgrade für dich ab Stufe 62 (Waffen, geraten): +") and lines[1].r > 0.9 and lines[1].g < 0.8,
     "later, orange: " .. texts())
 -- switched off: the line as before, no "statt"
 assert(NS.Set("bis.compare", false))
 show(LINKS[301])
-assert(#lines == 1 and lines[1].t == "Upgrade für dich (Waffen/Furor, geraten): Kopf", "without percent: " .. texts())
+assert(#lines == 1 and lines[1].t == "Upgrade für dich (Waffen, geraten): Kopf", "without percent: " .. texts())
 NS.Reset("bis.compare")
 
 ---------------------------------------------------------------------------

@@ -17,6 +17,8 @@ globals = {
     "AmisiaDB", "SLASH_AMISIA1", "SlashCmdList", "StaticPopupDialogs",
     -- the core's namespace for its modules (Locales/Locale.lua, Raid/Module.lua, Gear/Module.lua; F-202)
     "AmisiaCore",
+    -- the upgrade verdict a bag window reads (Amisia_Gear/Gear/BagJudge.lua, D-288)
+    "VuloGear",
     "Amisia_OnAddonCompartmentClick", "Amisia_OnAddonCompartmentEnter", "Amisia_OnAddonCompartmentLeave",
 }
 

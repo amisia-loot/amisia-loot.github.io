@@ -13,7 +13,7 @@ assert(by.PALADIN == 3 and by.ROGUE == 1 and by.PRIEST == 2 and #TT.Pieces(HELM)
 assert(TT.Piece(HELM, "PRIEST", "shadow").id == 280924 and TT.Piece(HELM, "PRIEST", "holy").id == 280918 and TT.Piece(HELM, "PRIEST", "disc").id == 280918)
 assert(TT.Piece(HELM, "ROGUE", "dps").id == 280877 and TT.Piece(HELM, "MAGE", "fire") == nil and TT.Piece(HELM, "PALADIN").id == 280930)
 assert(TT.Pieces(17064) == nil and TT.Pieces(nil) == nil)
-assert(TT.SpecText(TT.Piece(HELM, "PRIEST", "holy")) == "Disziplin, Heilig" and TT.SpecText(TT.Piece(HELM, "ROGUE")) == "")
+assert(TT.SpecText(TT.Piece(HELM, "PRIEST", "holy")) == "Disziplin (Schaden), Disziplin (Heilung), Heilig" and TT.SpecText(TT.Piece(HELM, "ROGUE")) == "")
 -- every spec of every class finds exactly one piece of each place's three tokens
 for _, first in ipairs({ 279024, 279028, 279031, 279034, 279037, 279040 }) do
     for class in pairs(NS.Gear.CLASS_NAMES) do

@@ -1333,12 +1333,16 @@ Inputs:
   drop counts with their kills, `OX` Classic chances, for the NPCs of `drop_npcs` (bosses of `DG`, the facts' `npcs`
   and `rares`, `EN`, `O`) and the items of `drop_items` (GearData's `I`, the drop stock's); the credits in the header.
   Without a download the file has no `DROP_CHANCES`.
-- **Conversions** (agility and intellect per percent crit, rating per percent, mana per spirit) are
-  documented defaults in the script (Classic's values; the level curve of ratings is TBC's). In-game
-  measurements correct them: `tools/bis_measured.json` holds `samples` (raw values, e.g. from the
+- **Conversions** (D-288): percent crit per agility and intellect by class and level come from the client table
+  `PlayerExpectedStat`, kept in `tools/class_curve.json` (written by the build when the table is there); a rating counts the
+  same on every level; health per stamina and mana per spirit are constants of the script with their proof. In-game
+  measurements check them: `tools/bis_measured.json` holds `samples` (raw values, e.g. from the
   self-test's `AMISIA-WERTE` line via `--werte`: `level`, `class`, `agi`, `int`, `crit`, `spellcrit`,
-  `cr_<KIND>=<rating>:<bonus %>`) and optional `overrides` (`rating60`, `agiPerCritScale`,
-  `intPerCritScale`, `manaPerSpirit5`). A measurement corrects a class's curve by its ratio.
+  `cr_<KIND>=<rating>:<bonus %>`) and optional `overrides` (`rating60`). A measured rating replaces the value; a slope
+  more than 5 % off the curve is named in the log.
+- **Talents** (`talent_model.py`, F-378): what a rank changes, by hand from the client's talent texts and checked against
+  the names in `TalentData.lua`; every bracket counts with the talents usual there; `TAL` in `GearWeights.lua` carries them
+  for the character's own.
   Only finite numbers count (`nan`, `inf`, `1e400` are dropped); a `--werte` line without a known
   class or with a level outside 1-60 is refused before the file is written (exit 2), and such a
   sample already in the file is skipped with a warning.

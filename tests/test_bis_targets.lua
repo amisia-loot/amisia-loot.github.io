@@ -271,7 +271,7 @@ STUB.worn[16] = LINKS[121]
 STUB.fire("PLAYER_EQUIPMENT_CHANGED", 16)
 r = NS.BisTargets()
 assert(r.plan == "2H" and r.MAINHAND[1].id == 120 and #r.OFFHAND == 0, "two-hand plan")
-assert(r.MAINHAND[1].gain == 1920 - 1160, "against the worn main hand plus nothing: " .. tostring(r.MAINHAND[1].gain))
+assert(r.MAINHAND[1].gain == 60 + 50 * 16.8, "against the worn main hand plus nothing: " .. tostring(r.MAINHAND[1].gain))
 -- wearing a two-hander, a one-hand option is a weapon switch
 assert(NS.BisExclude("item", 120))
 STUB.worn[16] = LINKS[123]

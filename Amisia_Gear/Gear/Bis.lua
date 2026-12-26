@@ -175,6 +175,7 @@ function ns.BisMigrate(root)
     end
     for _, k in ipairs(drop) do b.chars[k] = nil end
     b.plans = cleanPlans(b.plans)
+    if ns.OwnTalents then ns.OwnTalents.SplitSaved(root, b) end
     b.guild = nil   -- the guild wishes pasted from the site until 2.169.0 (D-282)
     bumpAll()
     return b
@@ -284,16 +285,16 @@ end
 
 -- Spec: chosen, else guessed from the talent trees
 
--- Talent tree -> spec keys of the weights, the first that exists wins (discipline falls back to holy; demonology plays like destruction).
+-- Without the client's talent nodes (ns.OwnTalents reads those): talent tree -> spec keys of the weights, the first that exists wins.
 local TREE = {
-    WARRIOR = { { "dps" }, { "dps" }, { "tank" } },
+    WARRIOR = { { "dps" }, { "fury", "dps" }, { "tank" } },
     PALADIN = { { "holy" }, { "tank" }, { "ret" } },
-    HUNTER = { { "dps" }, { "dps" }, { "dps" } },
-    ROGUE = { { "dps" }, { "dps" }, { "dps" } },
-    PRIEST = { { "disc", "holy" }, { "holy" }, { "shadow" } },
+    HUNTER = { { "bm", "dps" }, { "dps" }, { "dps" } },
+    ROGUE = { { "assa", "dps" }, { "dps" }, { "sub", "dps" } },
+    PRIEST = { { "discheal", "disc", "holy" }, { "holy" }, { "shadow" } },
     SHAMAN = { { "ele" }, { "enh" }, { "resto" } },
     MAGE = { { "arcane" }, { "fire" }, { "frost" } },
-    WARLOCK = { { "affli" }, { "destro", "affli" }, { "destro" } },
+    WARLOCK = { { "affli" }, { "demo", "destro" }, { "destro" } },
     DRUID = { { "balance" }, { "feral" }, { "resto" } },
 }
 
@@ -316,6 +317,8 @@ end
 
 local guess, guessClass
 local function guessSpec(class)
+    local own = ns.OwnTalents and ns.OwnTalents.Guess(class, hasSpec)
+    if own then return own end
     local best, bestPts = nil, 0
     for i, keys in ipairs(TREE[class] or {}) do
         local pts = treePoints(i)
@@ -342,7 +345,15 @@ function ns.BisSpec()
     local _, class = UnitClass("player")
     local c = ns.BisChar()
     if c and c.spec and hasSpec(class, c.spec) then return c.spec, false end
-    if guess == nil or guessClass ~= class then guess, guessClass = guessSpec(class), class end
+    if guess == nil or guessClass ~= class then
+        guess, guessClass = guessSpec(class), class
+        -- talents not readable yet (login): the guess is not the last word
+        if ns.OwnTalents and ns.OwnTalents.Unsure() then
+            local now = guess
+            guess = nil
+            return now or nil, true
+        end
+    end
     return guess or nil, true
 end
 
@@ -772,21 +783,24 @@ local function plainNumber(f, ...)
     return v
 end
 
--- The own hit in percent from the character sheet: melee/ranged and spell; nil where the client has no API.
+-- The own hit in percent from the character sheet: melee/ranged and spell (nil where the client has no API), and the part of each that is no rating.
 function ns.BisOwnHit()
     local melee = plainNumber(GetCombatRatingBonus, CR_HIT_MELEE)
     local spell = plainNumber(GetCombatRatingBonus, CR_HIT_SPELL)
-    if melee then melee = melee + (plainNumber(GetHitModifier) or 0) end
-    if spell then spell = spell + (plainNumber(GetSpellHitModifier) or 0) end
-    return melee, spell
+    local mod, smod = plainNumber(GetHitModifier) or 0, plainNumber(GetSpellHitModifier) or 0
+    return melee and melee + mod, spell and spell + smod, mod, smod
 end
 
 local capCache, capKeyOf
 -- The hit still useful per row (bis.hitCap): the cap minus the own hit without the item worn in that row, { [row] = { HIT = %, SHIT = % } }; nil when off or unknown (hit then counts without a cap).
 function ns.BisHitCaps(o)
     if not ns.Get("bis.hitCap") then return nil end   -- l10n-ok: setting key
-    local melee, spell = ns.BisOwnHit()
+    local melee, spell, mod, smod = ns.BisOwnHit()
     if not melee and not spell then return nil end
+    -- hit from talents, where the client's modifier does not count it (as Gear/Model.lua)
+    local t = ns.OwnTalents and o.class and o.spec and Gear.Available() and ns.OwnTalents.Own(o.class, o.spec, o.level) or {}
+    melee = melee and melee - mod + math.max(mod, t.hit or 0)
+    spell = spell and spell - smod + math.max(smod, t.shit or 0)
     local w = worn()
     local hitCap, spellCap = ns.BisHitCap(o)
     local key = table.concat({ tostring(w), tostring(o.level), tostring(melee), tostring(spell), tostring(hitCap),
@@ -1102,10 +1116,12 @@ local function evaluate(item, o)
     local cap = o.cap and o.cap[Gear.CAP_ROW[group] or slotKey]
     local score = (plain and Gear.ScoreKept or Gear.Score)(s, w, o.level, kind, o.class, cap)
     local gain, mine, switch, against = gainFor(slotKey, group, id, score, context(o))
+    local wrong = Gear.WrongWeapon(o.class, o.spec, o.level, group, classID, sub or 0) and not worn().ids[id] or nil
+    if wrong then gain, switch = nil, true end
     local pick, pickWorn = pickState(o, id, slotKey, against)
     local own, ownWorn = ownState(o, id, slotKey, against)
     return { id = id, s = s, raw = raw, w = w, kind = kind, group = group, slotKey = slotKey, score = score, gain = gain, mine = mine,
-        switch = switch, row = row, against = against, cap = cap, pick = pick, pickWorn = pickWorn, own = own, ownWorn = ownWorn }
+        switch = switch, wrong = wrong, classID = classID, sub = sub or 0, row = row, against = against, cap = cap, pick = pick, pickWorn = pickWorn, own = own, ownWorn = ownWorn }
 end
 
 -- What an item (id or link; a link counts its random suffix) brings the own character: gain, slotKey, mine, score; or
@@ -1113,7 +1129,7 @@ end
 function ns.BisGain(item, opts)
     local ev = evaluate(item, opts)
     if ev.reason then return nil, ev.reason, ev.code end
-    if ev.switch then return nil, L["Waffenwechsel"], "switch", ev.slotKey end
+    if ev.switch then return nil, ev.wrong and L["Braucht Dolche"] or L["Waffenwechsel"], "switch", ev.slotKey end
     -- a worn BiS pick or own pick is the row's target: nothing else is an upgrade there
     if ev.pickWorn or ev.ownWorn then return math.min(ev.gain, 0), ev.slotKey, ev.mine, ev.score end
     return ev.gain, ev.slotKey, ev.mine, ev.score
@@ -1136,7 +1152,7 @@ local function ownOf(o, specKey)
     if not (Model and Model.Available()) or not o.class or not specKey then return nil end
     -- own weights (F-230, D-161) count linearly: no model, the gain against the worn item's score
     if Gear.OwnOn(o.class, specKey, o.kind) then return nil end
-    local p = Model.Params(o.class, specKey)
+    local p = Model.Params(o.class, specKey, o.level, true)
     if not p then return nil end
     Model.Sheet()
     local key = ownKey(o)
@@ -1260,7 +1276,7 @@ function ns.UpgradeOf(item, opts)
     local o = opts or ns.BisOpts()
     local ev = evaluate(item, o)
     if ev.reason then return nil, ev.reason, ev.code end
-    if ev.switch then return nil, L["Waffenwechsel"], "switch", ev.slotKey end
+    if ev.switch then return nil, ev.wrong and L["Braucht Dolche"] or L["Waffenwechsel"], "switch", ev.slotKey end
     local mine = ev.mine or 0
     local u = { gain = ev.gain, mine = mine, score = ev.score, slotKey = ev.slotKey, against = {},
         weaker = (ev.group == "FINGER" or ev.group == "TRINKET") or nil, class = o.class, spec = o.spec,
@@ -1292,10 +1308,10 @@ end
 function ns.UpgradeOthers(item, opts)
     local o = opts or ns.BisOpts()
     local ev = evaluate(item, o)
-    if ev.reason or ev.switch then return {} end
+    if ev.reason or (ev.switch and not ev.wrong) then return {} end
     local out = {}
     for _, sp in ipairs(Gear.Specs(o.class)) do
-        if sp.key ~= o.spec then
+        if sp.key ~= o.spec and not Gear.WrongWeapon(o.class, sp.key, o.level, ev.group, ev.classID, ev.sub) then
             local mc = modelChange(ev, o, sp.key)
             if mc then out[#out + 1] = { name = L[sp.name], total = mc.total } end
         end
@@ -2099,7 +2115,13 @@ end
 
 -- What changes a result
 
-local function talentsChanged() guess = nil; bumpAll() end
+local function talentsChanged()
+    guess, ownCache = nil, {}
+    if ns.OwnTalents then ns.OwnTalents.Changed() end
+    bumpAll()
+end
+ns.OnEvent("TRAIT_CONFIG_UPDATED", talentsChanged)
+ns.OnEvent("PLAYER_ENTERING_WORLD", talentsChanged)
 ns.OnEvent("CHARACTER_POINTS_CHANGED", talentsChanged)
 ns.OnEvent("PLAYER_TALENT_UPDATE", talentsChanged)
 ns.OnEvent("ACTIVE_TALENT_GROUP_CHANGED", talentsChanged)
@@ -2227,9 +2249,12 @@ local function valueLines(link, max)
 end
 
 local function tipLines(link, id, shift)
-    local u, _, code = ns.UpgradeOf(link)
+    local u, reason, code = ns.UpgradeOf(link)
     if not u then
-        if code == "switch" then return { { L["Waffenwechsel für dich"], TIP_GREY } }, false, true end
+        if code == "switch" then
+            -- the reason says which: another way of fighting, or a spec that needs daggers
+            return { { reason == L["Braucht Dolche"] and L["Deine Spezialisierung braucht Dolche"] or L["Waffenwechsel für dich"], TIP_GREY } }, false, true
+        end
         return {}, false, code ~= "loading"
     end
     local gain, slotKey = u.gain, u.slotKey

@@ -38,7 +38,7 @@ STUB.fire("PLAYER_ENTERING_WORLD"); STUB.tick(2)
 assert(Gear.Num(2.5, 1) == "2.5", Gear.Num(2.5, 1))
 assert(Gear.SLOTS[1].name == "Head" and Gear.SLOTS[16].name == "Off hand", Gear.SLOTS[1].name)
 assert(Gear.CLASS_NAMES.WARLOCK == "Warlock")
-assert(L["Waffen/Furor"] == "Arms/Fury" and L["Wilder Kampf"] == "Feral Combat" and L["Gebrechen"] == "Affliction")
+assert(L["Waffen"] == "Arms" and L["Furor"] == "Fury" and L["Überleben (Nahkampf)"] == "Survival (melee)" and L["Wilder Kampf"] == "Feral Combat" and L["Gebrechen"] == "Affliction")
 assert(NS.BIS_PLANS.SHIELD == "weapon and shield" and NS.BIS_PRIO_TEXT[3] == "high")
 
 ---------------------------------------------------------------------------
@@ -78,7 +78,7 @@ STUB.fire("PLAYER_EQUIPMENT_CHANGED")
 NS.ShowPage("gear")
 local f = NS.PageFrame("gear")
 assert(f and f:IsShown())
-assert(plain(f.spec.label:GetText()) == "Arms/Fury (guessed)", f.spec.label:GetText())
+assert(plain(f.spec.label:GetText()) == "Arms (guessed)", f.spec.label:GetText())
 assert(f.views.goals.label:GetText() == "Goals" and f.views.wish.label:GetText() == "Wishlist (0)", f.views.wish.label:GetText())
 assert(f.open:GetText() == "Table" and f.src.C.label:GetText() == "Profs: mine" and f.src.W.label:GetText() == "World")
 local counts = f.counts:GetText()
@@ -89,7 +89,7 @@ assert(G.head.worn:GetText() == "Worn" and G.head.gain:GetText() == "Gain" and G
 local rows = G.list.rows
 assert(plain(rows[1].slot:GetText()) == "Head")
 assert(has(rows[2].best:GetText(), "no option") and has(rows[2].worn:GetText(), "nothing"), "an empty neck")
-assert(G.title:GetText() == "Head · best for Arms/Fury (guessed)", G.title:GetText())
+assert(G.title:GetText() == "Head · best for Arms (guessed)", G.title:GetText())
 assert(G.opts[1].wish:GetText() == "Wish" and G.opts[1].ex:GetText() == "Skip", tostring(G.opts[1].wish:GetText()) .. "/" .. tostring(G.opts[1].ex:GetText()))
 local ex = G.explain:GetText()
 assert(has(ex, "+60 points, worth 60 Attack power") and has(ex, "40 Strength x 2.0 = 80"), ex)
@@ -108,7 +108,7 @@ assert(StaticPopupDialogs.AMISIA_BIS_CLEAR_EX.text == "Lift all exclusions?" and
 NS.BisClearExcludes()
 -- the why tooltip: the spec's reason in English
 local why = table.concat(NS.BisWhy(), "\n")
-assert(has(why, "Warrior: weapon damage counts in full") and has(why, "One point of score is worth 1 Attack power."), why)
+assert(has(why, "Arms: a two-hander with high damage") and has(why, "One point of score is worth 1 Attack power."), why)
 assert(not german(shown(f)), "no German on the gear page: " .. shown(f))
 
 -- the wishlist

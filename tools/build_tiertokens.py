@@ -29,11 +29,11 @@ SCAN = os.path.join(HERE, 'scan_archive.json')
 
 # ItemSet id: (class, its specs as GEAR_WEIGHTS names them; none: every spec of the class)
 SETS = {
-    2102: ('WARRIOR', ('dps',)), 2103: ('WARRIOR', ('tank',)),
+    2102: ('WARRIOR', ('dps', 'fury')), 2103: ('WARRIOR', ('tank',)),
     2106: ('PALADIN', ('ret',)), 2107: ('PALADIN', ('holy',)), 2108: ('PALADIN', ('tank',)),
     2101: ('HUNTER', ()),
     2099: ('ROGUE', ()),
-    2104: ('PRIEST', ('disc', 'holy')), 2105: ('PRIEST', ('shadow',)),
+    2104: ('PRIEST', ('disc', 'discheal', 'holy')), 2105: ('PRIEST', ('shadow',)),
     2109: ('SHAMAN', ('resto',)), 2110: ('SHAMAN', ('enh',)), 2111: ('SHAMAN', ('ele',)),
     2098: ('MAGE', ()),
     2100: ('WARLOCK', ()),

@@ -35,7 +35,7 @@ for _, cls in ipairs(NS.GEAR_WEIGHTS.order) do
         assert(not Gear.RaidOn(cls, sp.key, "Speedrun", 60) and not Gear.RaidOn(cls, sp.key, "Hardcore", 60))
     end
 end
-assert(n == 22 and healers == 4, n .. " specs, " .. healers .. " healers")
+assert(n == 29 and healers == 5, n .. " specs, " .. healers .. " healers")
 
 -- a shadow priest: mana counts far less, haste more, the wand nothing
 local s60, r60 = Gear.Weights("PRIEST", "shadow", "Speedrun", 60), Gear.Weights("PRIEST", "shadow", "Raid", 60)

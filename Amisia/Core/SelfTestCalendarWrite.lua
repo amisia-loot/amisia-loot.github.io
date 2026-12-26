@@ -263,7 +263,7 @@ end
 -- The run: the tests in order, the steps between them, the restore
 -- why the run cannot write on (nil: it can); the tests leave RESTORE_STEPS writes for the restore
 local function stop(P, restoring)
-    if InCombatLockdown() then return L["Kampf"] end
+    if InCombatLockdown() then return L["im Kampf"] end
     if Cal.WindowShown() then return L["Kalenderfenster geöffnet"] end
     if P.steps >= MAX_STEPS - (restoring and 0 or RESTORE_STEPS) then return L["zu viele Schritte"] end
     return nil

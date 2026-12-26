@@ -54,7 +54,7 @@ NS.ShowPage("gear")
 assert(NS.CurrentPage() == "gear")
 local f = NS.PageFrame("gear")
 assert(f and f:IsShown(), "the page frame is reachable")
-assert(plain(f.spec.label:GetText()) == "Waffen/Furor (geraten)", f.spec.label:GetText())
+assert(plain(f.spec.label:GetText()) == "Waffen (geraten)", f.spec.label:GetText())
 assert(f.open:IsShown(), "the button for the level-range table")
 assert(f.views.goals.on and not f.views.here.on, "the targets first")
 assert(f.views.wish.label:GetText() == "Wunschliste (0)", f.views.wish.label:GetText())
@@ -80,7 +80,7 @@ assert(has(rows[2].best:GetText(), "keine Option") and has(rows[2].worn:GetText(
 assert(has(rows[5].best:GetText(), "Brust Kern") and has(rows[5].gain:GetText(), "+100"), rows[5].gain:GetText())
 -- the details of the chosen slot (the head first)
 assert(rows[1].sel:IsShown() and not rows[5].sel:IsShown(), "the head is chosen")
-assert(G.title:GetText() == "Kopf · Bestes für Waffen/Furor (geraten)", G.title:GetText())
+assert(G.title:GetText() == "Kopf · Bestes für Waffen (geraten)", G.title:GetText())
 local O = G.opts
 assert(has(O[1].name:GetText(), "Helm A") and has(O[1].gain:GetText(), "+60") and O[1].rank:GetText() == "1")
 assert(has(O[2].name:GetText(), "Helm B") and has(O[3].name:GetText(), "Helm Dungeon"), "three options, best first")
@@ -149,7 +149,7 @@ AmisiaMenu:Hide()
 
 -- choosing a slot; shift-click puts the link into the chat and keeps the choice
 rows[5]:Click()
-assert(G.title:GetText() == "Brust · Bestes für Waffen/Furor (geraten)" and rows[5].sel:IsShown() and not rows[1].sel:IsShown())
+assert(G.title:GetText() == "Brust · Bestes für Waffen (geraten)" and rows[5].sel:IsShown() and not rows[1].sel:IsShown())
 assert(AmisiaDB.settings.bis.slot == "CHEST", "kept as window state")
 STUB.shift = true
 rows[1]:Click()
@@ -172,7 +172,7 @@ f.spec.onPick("tank")
 assert(NS.BisSpec() == "tank" and plain(f.spec.label:GetText()) == "Schutz", f.spec.label:GetText())
 assert(G.title:GetText() == "Kopf · Bestes für Schutz", G.title:GetText())
 f.spec.onPick("")
-assert(select(2, NS.BisSpec()) == true and plain(f.spec.label:GetText()) == "Waffen/Furor (geraten)", "the guess again")
+assert(select(2, NS.BisSpec()) == true and plain(f.spec.label:GetText()) == "Waffen (geraten)", "the guess again")
 
 -- source chips, the professions chip in three steps
 f.src.X:Click()

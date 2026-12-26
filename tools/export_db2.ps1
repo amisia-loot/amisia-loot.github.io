@@ -98,6 +98,8 @@ $RequiredTables = @(
 )
 # Exported when the build has them; a miss is only a warning.
 $OptionalTables = @(
+    # tools/build_bis.py: crit per agility and intellect and health per stamina by class and level
+    'PlayerExpectedStat',
     'JournalEncounterCreature',
     'ItemDamageOneHand', 'ItemDamageOneHandCaster', 'ItemDamageTwoHand', 'ItemDamageTwoHandCaster',
     'ItemDamageAmmo', 'ItemArmorQuality', 'ItemArmorShield', 'ItemArmorTotal', 'ArmorLocation',

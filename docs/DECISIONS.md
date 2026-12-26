@@ -8130,3 +8130,22 @@ richtiger Menge beim Händler und "5 bis 10% mehr"; dann "Passt, bauen" zu allen
 Ändert D-280. Neue Einstellung `prof.ahWindow` "Fenster am Auktionshaus", aus, auch für alle, die Amisia schon haben. Der Tipp am Haken "Auktionshaus" unter Leveln sagt, wo man es einschaltet.
 Die Preise, die der Spieler beim Suchen selbst sieht, merkt sich Amisia weiter still (`prof.ahPrices`): das zeigt nichts und stört niemanden.
 **Durchgesetzt durch:** `tests/test_ah_way.lua`, `tests/test_ah_prices.lua`.
+
+## D-288 Umrechnungen vom Client, Talente zählen mit, jede Spezialisierung einzeln, der Taschenpfeil fragt Amisia
+
+**Datum:** 2026-12-26
+**Entscheidung:** (F-378; Nutzer im Sprachanruf: "die ganzen Level, Level 10, 20, 30, 40, 50 noch mal verbessern ... errechne da den besten Wert, was man da jeden Spec, jede Klasse an Gear in diesen Levelbereichen haben sollte", dazu Pfeil in den Taschen und Spezialisierung aus den Talenten.)
+
+- **Krit je Beweglichkeit und Intelligenz** kommt je Klasse und Level aus der Clienttabelle `PlayerExpectedStat` (`tools/class_curve.json`). Die Messungen im Spiel (Schamane 18, Priester 23) treffen sie auf die vierte Stelle; sie prüfen seitdem nur noch.
+- **Wertungen kosten auf jedem Level gleich viel** (Treffer und Zaubertreffer 10, Krit 14, Verteidigung 1 ...). Die alte Kurve (Level - 8) / 52 stammte aus TBC und zählte sie auf Level 20 gut viermal zu hoch. Belege: eine Zeile je Level mit denselben Werten in der Clienttabelle CombatRatings; Items ab Level 30 tragen genau 10 Treffer oder 14 Krit, wo Classic 1 % hatte.
+- **15 Leben je Ausdauer** (die ersten 20 Punkte je 1), seit dem Serverstand vom 2026-12-01; **Willenskraft** 1,25 Mana je 5 Sek. bis 50 Punkte, 0,625 darüber, für jede Klasse mit Mana (eigene Messungen und die der Simulation).
+- **Druiden schlagen in Gestalt mit dem Schaden der angelegten Waffe** zu, Forever kennt keine Angriffskraft für Gestalten; Rüstung als Bär 2,8-fach, ab 40 4,6-fach.
+- **Talente:** `tools/talent_model.py` hält von Hand, was ein Rang ändert, jeder Eintrag mit dem Namen des Clients geprüft. Die Gewichte eines Levelbereichs rechnen mit den dort üblichen (Hauptbaum zuerst), der eigene Charakter mit seinen echten. Treffer aus üblichen Talenten zählt für den eigenen Charakter nicht, solange der Client die echten nicht nennt.
+- **Level 60 misst die Simulation, darunter rechnet das Modell:** WoWSims rechnet fest auf Level 60. Der Anteil des Waffenschadens (`wd`) folgt ihr dort und läuft zu Level 10 hin auf voll.
+- **Spezialisierungen:** `dps` bleibt bei Krieger, Jäger und Schurke der Schlüssel der ersten (Waffen, Treffsicherheit, Kampf), damit ältere Versionen, Nachrichten und gespeicherte Daten passen; `base` nennt, von wem eine neue Spezialisierung Effektwerte und BiS-Empfehlungen erbt. Einmalig (`bis.specs = 2`) fällt eine alte Wahl "dps" weg, Wahl je Slot, Verzauberungen und eigene Gewichte gehen an alle, die daraus wurden.
+- **Benötigtes Level:** erst rechnen, wenn alle Quest-Level bekannt sind; ein Quest-Eintrag ohne Level zählt nicht; ein Item ganz ohne Level nimmt Itemlevel - 5, ab Itemlevel 55 die 60 (vorher standen rund 190 Items der 60er-Sets in den Listen ab Level 10).
+- **Taschenpfeil:** das Taschenfenster fragt `VuloGear.Judge(link)`; die Antwort ist die des Tooltips (`ns.UpgradeOf(...).up`), entsteht in Scheiben und nie beim Zeichnen. Kein Addon nennt darin das andere.
+- Andere Addons mit "alle Rechte vorbehalten" wurden nur angesehen: keine Zahlen, kein Code (D-03).
+
+Ändert D-54 (Modell), D-150 (Raid rechnet mit denselben Umrechnungen), D-265 (Effektwerte je Charakter der Simulation statt des kleinsten).
+**Durchgesetzt durch:** `tools/tests/test_talent_model.py`, `tools/tests/test_build_bis.py`, `tools/tests/test_build_gear.py`, `tools/tests/test_upgrade_model.py`, `tests/test_own_talents.lua`, `tests/test_bag_judge.lua`.

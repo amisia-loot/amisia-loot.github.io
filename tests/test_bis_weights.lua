@@ -15,9 +15,9 @@ local function sum(parts) local n = 0; for _, p in ipairs(parts) do n = n + p.po
 local G = NS.GEAR_WEIGHTS
 assert(G.ratings and G.ratings.CRIT and G.built, "ratings and the build date")
 local war = Gear.SpecInfo("WARRIOR", "dps")
-assert(war.unit == "AP" and has(war.why, "Krieger") and #war.ref == 12)
+assert(war.unit == "AP" and has(war.why, "Waffen") and #war.ref == 12)
 local w60 = Gear.Weights("WARRIOR", "dps", "Speedrun", 60)
-assert(w60.AP == 1 and w60.STR == 2 and w60.DPS == 14 and w60.SPDREF_2H, "the unit, strength, weapon damage, the speed reference")
+assert(w60.AP == 1 and w60.STR == 2 and w60.DPS == 16.8 and w60.SPDREF_2H, "the unit, strength, weapon damage, the speed reference")
 local h60 = Gear.Weights("WARRIOR", "dps", "Hardcore", 60)
 assert(h60.STA > w60.STA and (h60.ARMOR or 0) > (w60.ARMOR or 0), "Hardcore weighs survival more")
 assert(Gear.Weights("WARRIOR", "dps", "Speedrun", 12) == war.Speedrun[2], "12 brackets: 10-14 is the second")
@@ -30,7 +30,7 @@ for _, cls in ipairs(G.order) do
         end
     end
 end
--- the rating curve comes from the weights file
+-- the ratings come from the weights file
 assert(near(Gear.RatingPerPoint("CRIT", 60) * G.ratings.CRIT, 1))
 
 ---------------------------------------------------------------------------
@@ -210,7 +210,7 @@ assert(NS.BisCompare(103, 103).text:find("gleichauf"))
 assert(select(2, NS.BisCompare(103, 999999)) ~= nil, "a reason when one side is no gear")
 NS.GEAR_WEIGHTS = REAL_W
 local why = NS.BisWhy({ class = "WARRIOR", spec = "dps", kind = "Speedrun", level = 30 })
-assert(has(why[1], "Krieger") and has(why[2], "1 Angriffskraft") and has(why[3], "Bezug Level 34") and has(why[3], "Angriffskraft"),
+assert(has(why[1], "Waffen") and has(why[2], "1 Angriffskraft") and has(why[3], "Bezug Level 34") and has(why[3], "Angriffskraft"),
     table.concat(why, " | "))
 STUB.messages = {}
 NS.BisWeightsReport()

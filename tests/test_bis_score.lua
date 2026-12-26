@@ -17,18 +17,18 @@ NS.GEAR = nil
 assert(not Gear.Available() and Gear.Cap() == 60, "no data")
 
 ---------------------------------------------------------------------------
--- ratings: the curve up to 60; a higher level counts as 60
-assert(near(Gear.RatingPerPoint("HIT", 60) * 10, 1) and near(Gear.RatingPerPoint("HIT", 34) * 10, 2), "the curve")
+-- ratings: the same on every level
+assert(near(Gear.RatingPerPoint("HIT", 60) * 10, 1) and near(Gear.RatingPerPoint("HIT", 34) * 10, 1), "one value for every level (D-288)")
 assert(near(Gear.RatingPerPoint("CRIT", 60) * 14, 1))
 assert(near(Gear.RatingPerPoint("HIT", 10), Gear.RatingPerPoint("HIT", 1)), "flat below 10")
 assert(near(Gear.RatingPerPoint("HIT", 70), Gear.RatingPerPoint("HIT", 60)), "no curve above 60")
 
 -- hit and crit rating work for weapons and spells (generic hit: 10 rating is 1 % melee hit and,
--- at the spell rate of 8, 1,25 % spell hit)
+-- and as much spell hit)
 local wHit = { HIT = 10, SHIT = 5, CRIT = 20, SCRIT = 7 }
-assert(near(Gear.Score({ HIT = 10 }, wHit, 60), 10 + 1.25 * 5), "hit works for weapons and spells")
+assert(near(Gear.Score({ HIT = 10 }, wHit, 60), 10 + 5), "hit works for weapons and spells")
 assert(near(Gear.Score({ CRIT = 14 }, wHit, 60), 27), "crit too")
-assert(near(Gear.Score({ SHIT = 8 }, wHit, 60), 5) and near(Gear.Score({ SCRIT = 14 }, wHit, 60), 7), "spell ratings for spells")
+assert(near(Gear.Score({ SHIT = 10 }, wHit, 60), 5) and near(Gear.Score({ SCRIT = 14 }, wHit, 60), 7), "spell ratings for spells")
 
 ---------------------------------------------------------------------------
 -- new stat keys: sockets, meta socket, resilience, spell penetration
@@ -82,7 +82,7 @@ assert(byKey.STR.label == "Stärke" and byKey.STR.amount == "30" and byKey.STR.w
 assert(Gear.PartText(byKey.STR) == "30 Stärke x 2,0 = 60", Gear.PartText(byKey.STR))
 assert(byKey.HIT.label == "Trefferwertung" and byKey.HIT.amount == "2,0 % (20)", "rating as percent with the rating: " .. byKey.HIT.amount)
 assert(near(byKey.HIT.points, 48, 1e-4), "the melee part of hit: " .. byKey.HIT.points)
-assert(byKey.HITSP.label == "Trefferwertung (Zauber)" and byKey.HITSP.amount == "2,5 % (20)" and near(byKey.HITSP.points, 7.5, 1e-4),
+assert(byKey.HITSP.label == "Trefferwertung (Zauber)" and byKey.HITSP.amount == "2,0 % (20)" and near(byKey.HITSP.points, 6, 1e-4),
     "the spell part of hit at the spell rate: " .. byKey.HITSP.amount)
 assert(byKey.SOCK.label == "Sockel" and byKey.META.label == "Meta-Sockel")
 assert(byKey.DPS.label == "Waffenschaden pro Sekunde" and byKey.CRIT.label == "kritische Trefferwertung")

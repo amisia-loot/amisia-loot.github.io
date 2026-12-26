@@ -76,7 +76,7 @@ Gear.Best = function(...) best = best + 1; return realBest(...) end
 -- the upgrade line
 ---------------------------------------------------------------------------
 show(LINKS[301])
-local HEAD = "Upgrade für dich (Waffen/Furor, geraten): +"
+local HEAD = "Upgrade für dich (Waffen, geraten): +"
 assert(#lines == 1 and lines[1].t:sub(1, #HEAD) == HEAD and has(lines[1].t, " % Schaden (Kopf, Platz leer) (ungefähr)"),
     "the upgrade: " .. texts())
 assert(lines[1].g > 0.7 and lines[1].r < 0.5, "green")
@@ -109,7 +109,7 @@ show(LINKS[312])
 assert(#lines == 0, "no option, no upgrade: nothing by default: " .. texts())
 assert(NS.Set("bis.tooltipNone", true))
 show(LINKS[312])
-assert(lines[1] and has(lines[1].t, "Kein Upgrade für dich (Waffen/Furor, geraten): -") and has(lines[1].t, " % Schaden (ungefähr)")
+assert(lines[1] and has(lines[1].t, "Kein Upgrade für dich (Waffen, geraten): -") and has(lines[1].t, " % Schaden (ungefähr)")
     and lines[2] and lines[2].t == "statt Helm A", "with the switch: " .. texts())
 NS.Reset("bis.tooltipNone")
 STUB.tick(2)
@@ -124,7 +124,7 @@ assert(#lines == 1 and has(lines[1].t, HEAD) and has(lines[1].t, " (Brust, Platz
 STUB.shift = true
 show(LINKS[304])
 assert(has(lines[2].t, "Schaden +") and has(lines[2].t, ", Überleben +"), "the parts first: " .. texts())
-assert(has(texts(), "Andere Spezialisierungen: Schutz ") and has(texts(), "Angriffskraft: ")
+assert(has(texts(), "Andere Spezialisierungen: Furor ") and has(texts(), "Schutz ") and has(texts(), "Angriffskraft: ")
     and has(texts(), "Ungefähr: der Charakterbogen"), "other specs, the values, approximate: " .. texts())
 for i = 2, #lines do assert(lines[i].r < 0.7, "grey: " .. lines[i].t) end
 STUB.shift = false

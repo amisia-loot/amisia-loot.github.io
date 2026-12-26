@@ -94,6 +94,27 @@ def test_join_keeps_wearable_items_and_quest_levels():
     assert unmatched == [] and missing == [11], 'an item no table knows is asked for again'
 
 
+def test_needed_levels_once_the_quest_levels_are_known():
+    class Src:
+        rows = [('Q', 'Late', 60, 0), ('Q', 'Late, the other name', 0, 0), ('V', 'Vendor'), ('Q', 'Dangerous!', 28, 19), ('W', None),
+                ('Q', 'Class', 40, 30, 'H', 1441, 79442, 64)]
+    it = lambda ilvl: {'ilvl': ilvl}  # noqa: E731
+    keep = {1: (it(60), [1, 2], 0, 0, 0, 0), 2: (it(65), [3], 0, 0, 0, 0), 3: (it(28), [4, 2], 0, 0, 0, 0),
+            4: (it(25), [2], 0, 0, 0, 0), 5: (it(5), [2], 0, 0, 0, 0), 6: (it(40), [5], 35, 0, 0, 0), 7: (it(28), [4, 3], 0, 0, 0, 0),
+            8: (it(40), [6], 0, 0, 0, 0)}
+    assert build_gear.settle_levels(Src, keep) == 6
+    assert {k: v[2] for k, v in keep.items()} == {1: 56, 2: 60, 3: 24, 4: 20, 5: 0, 6: 35, 7: 23, 8: 30}
+    assert keep[1][3:] == (0, 0, 0) and build_gear.settle_levels(Src, keep) == 0
+
+
+def test_no_top_item_in_the_lists_of_low_levels():
+    """The committed data: no item of item level 55 or more counts below level 40."""
+    import build_bis
+    gear = build_bis.load_gear()
+    low = [(i, r[3], r[6]) for i, r in gear['I'].items() if (r[6] or 0) >= 55 and (r[3] or 0) < 35 and r[4] >= 2]
+    assert not low, low[:10]
+
+
 def test_quest_only_item_counts_from_the_minimum_level():
     a = att(quests={500: quest('Q', 24, rewards=[10]), 501: quest('Big Game Hunter', 39, rewards=[11])})
     scan = {10: scan_item('Helm', lvl=20), 11: scan_item('Gun', lvl=28)}

@@ -59,6 +59,7 @@ sys.path.insert(0, HERE)
 import lua_data  # noqa: E402  (the lazy form of the data files)
 
 import modules  # noqa: E402  (where each Data/* file stands, F-228)
+import talent_model  # noqa: E402  (what talents change, F-378)
 
 GEAR_DATA = modules.data_file('GearData.lua')
 GEAR_LUA = os.path.join(ROOT, 'Amisia', 'Gear', 'Gear.lua')   # the item library is the core's (F-228)
@@ -66,6 +67,7 @@ OUT_WEIGHTS = modules.data_file('GearWeights.lua')
 OUT_BIS = modules.data_file('BisData.lua')
 GAMEDATA = os.path.join(HERE, 'bis_gamedata.json')
 MEASURED = os.path.join(HERE, 'bis_measured.json')
+CURVE = os.path.join(HERE, 'class_curve.json')     # the client's PlayerExpectedStat, kept by keep_curve()
 PICKS = os.path.join(HERE, 'bis_picks.json')
 FACTS = os.path.join(HERE, 'forever_dungeons.json')
 DROP_ARCHIVE = os.path.join(HERE, 'drop_obs.json')
@@ -406,81 +408,132 @@ def load_gamedata(path=GAMEDATA):
     return raw
 
 
-# ---------------------------------------------------------------- stat conversions
-# Classic's rules as Forever is expected to keep them; none of these comes from a client table
-# (Forever has no gt tables on wago). Every value can be replaced by an in-game measurement
-# (tools/bis_measured.json). "per percent" numbers are at level 60; lower levels scale by
-# max(level, 10) / 60, Classic's roughly linear curve.
-RATING_60 = {'HIT': 10, 'SHIT': 8, 'CRIT': 14, 'HASTE': 10, 'EXP': 10, 'DODGE': 12, 'PARRY': 15, 'BLOCK': 5, 'DEF': 1.5}
-AGI_PER_CRIT_60 = {'WARRIOR': 20, 'PALADIN': 20, 'HUNTER': 53, 'ROGUE': 29, 'PRIEST': 20, 'SHAMAN': 20, 'MAGE': 20,
-                   'WARLOCK': 20, 'DRUID': 20}
-INT_PER_CRIT_60 = {'WARRIOR': 60, 'PALADIN': 54, 'HUNTER': 60, 'ROGUE': 60, 'PRIEST': 59.2, 'SHAMAN': 59.2,
-                   'MAGE': 59.5, 'WARLOCK': 60.6, 'DRUID': 60}
-# base crit chance in percent before agility / intellect (Classic, roughly)
-BASE_CRIT = {'WARRIOR': 0, 'PALADIN': 0.7, 'HUNTER': 0, 'ROGUE': 0, 'PRIEST': 3, 'SHAMAN': 1.7, 'MAGE': 0.2,
-             'WARLOCK': 1.7, 'DRUID': 0.9}
-BASE_SPELL_CRIT = {'WARRIOR': 0, 'PALADIN': 3.3, 'HUNTER': 3.6, 'ROGUE': 0, 'PRIEST': 0.8, 'SHAMAN': 2.3, 'MAGE': 0.2,
+# ---------------------------------------------------------------- stat conversions (D-288)
+# Rating per percent (per skill point for DEF), the same on every level: the client's CombatRatings table has one row
+# value for all of them, and Forever's items say so too (from level 30 on they carry 10 hit or 14 crit where Classic's had 1 %).
+# An in-game measurement (tools/bis_measured.json) replaces a value.
+RATING_60 = {'HIT': 10, 'SHIT': 10, 'CRIT': 14, 'HASTE': 10, 'EXP': 10, 'DODGE': 12, 'PARRY': 15, 'BLOCK': 5, 'DEF': 1}
+# base crit chance in percent before agility / intellect (Classic; WoWSims for Forever uses the same)
+BASE_CRIT = {'WARRIOR': 0, 'PALADIN': 0.7, 'HUNTER': 0, 'ROGUE': 0, 'PRIEST': 3, 'SHAMAN': 1.7, 'MAGE': 3.2,
+             'WARLOCK': 2, 'DRUID': 0.9}
+BASE_SPELL_CRIT = {'WARRIOR': 0, 'PALADIN': 3.5, 'HUNTER': 3.6, 'ROGUE': 0, 'PRIEST': 0.8, 'SHAMAN': 2.3, 'MAGE': 0.2,
                    'WARLOCK': 1.7, 'DRUID': 1.8}
-# mana per point of spirit per five seconds outside the five-second rule (Classic: 13 + spirit / 4
-# per two-second tick for priests and mages, 15 + spirit / 5 for the others)
-MANA_PER_SPIRIT_5 = {'PRIEST': 0.625, 'MAGE': 0.625, 'PALADIN': 0.5, 'HUNTER': 0.5, 'SHAMAN': 0.5, 'WARLOCK': 0.5,
-                     'DRUID': 0.5, 'WARRIOR': 0, 'ROGUE': 0}
+# agility gives rogues and hunters twice as much dodge as crit, the others the same
+DODGE_FACTOR = {'ROGUE': 2, 'HUNTER': 2}
+# health per stamina: 1 for each of the first 20 points, then HP_PER_STA (PlayerExpectedStat; the servers use it since 2026-12-01)
+HP_PER_STA, STA_BASE = 15, 20
+# mana per spirit per five seconds outside the five-second rule: 1.25 a point up to 50, 0.625 above, the same for every
+# class with mana (own measurements at 5 to 23 and WoWSims' readings at 10 to 60). A class's number is a factor on it.
+SPIRIT_LOW, SPIRIT_HIGH, SPIRIT_AT = 1.25, 0.625, 50
+MANA_PER_SPIRIT_5 = {'PRIEST': 1, 'MAGE': 1, 'PALADIN': 1, 'HUNTER': 1, 'SHAMAN': 1, 'WARLOCK': 1, 'DRUID': 1,
+                     'WARRIOR': 0, 'ROGUE': 0}
 # base attributes at level 60 (level 1: 20 each, linear between)
 BASE_60 = {
     'WARRIOR': {'STR': 120, 'AGI': 80, 'STA': 110, 'INT': 30, 'SPI': 45},
-    'PALADIN': {'STR': 105, 'AGI': 70, 'STA': 100, 'INT': 65, 'SPI': 70},
-    'HUNTER': {'STR': 55, 'AGI': 120, 'STA': 90, 'INT': 60, 'SPI': 65},
-    'ROGUE': {'STR': 85, 'AGI': 130, 'STA': 75, 'INT': 35, 'SPI': 50},
+    'PALADIN': {'STR': 105, 'AGI': 65, 'STA': 100, 'INT': 70, 'SPI': 75},
+    'HUNTER': {'STR': 55, 'AGI': 125, 'STA': 90, 'INT': 65, 'SPI': 70},
+    'ROGUE': {'STR': 80, 'AGI': 130, 'STA': 75, 'INT': 35, 'SPI': 50},
     'PRIEST': {'STR': 35, 'AGI': 40, 'STA': 50, 'INT': 120, 'SPI': 125},
-    'SHAMAN': {'STR': 85, 'AGI': 55, 'STA': 95, 'INT': 90, 'SPI': 100},
+    'SHAMAN': {'STR': 88, 'AGI': 52, 'STA': 95, 'INT': 87, 'SPI': 100},
     'MAGE': {'STR': 30, 'AGI': 35, 'STA': 45, 'INT': 125, 'SPI': 120},
-    'WARLOCK': {'STR': 45, 'AGI': 50, 'STA': 75, 'INT': 110, 'SPI': 115},
-    'DRUID': {'STR': 60, 'AGI': 60, 'STA': 70, 'INT': 100, 'SPI': 110},
+    'WARLOCK': {'STR': 45, 'AGI': 50, 'STA': 65, 'INT': 110, 'SPI': 115},
+    'DRUID': {'STR': 65, 'AGI': 60, 'STA': 70, 'INT': 100, 'SPI': 110},
 }
 HP_FACTOR = {'WARRIOR': 1.0, 'PALADIN': 0.95, 'HUNTER': 0.9, 'ROGUE': 0.9, 'PRIEST': 0.8, 'SHAMAN': 0.9, 'MAGE': 0.8,
              'WARLOCK': 0.85, 'DRUID': 0.9}
 
 
+CLASS_IDS = {1: 'WARRIOR', 2: 'PALADIN', 3: 'HUNTER', 4: 'ROGUE', 5: 'PRIEST', 7: 'SHAMAN', 8: 'MAGE', 9: 'WARLOCK',
+             11: 'DRUID'}
+
+
+def read_curve(folder):
+    """The client's PlayerExpectedStat: {'build', 'agi': {class: [percent crit per agility at level 1..60]}, 'int': the
+    same for spell crit}, None without the table or with a level missing."""
+    path = find_csv(folder, 'PlayerExpectedStat') if folder else None
+    if not path:
+        return None
+    agi, intel = {c: {} for c in CLASS_ORDER}, {c: {} for c in CLASS_ORDER}
+    for r in rows(path):
+        cls, level = CLASS_IDS.get(num(r.get('ClassID'))), num(r.get('Level'))
+        if cls and 1 <= level <= 60 and num(r.get('ContentSetID')) == 0:
+            agi[cls][level] = round(num(r.get('CritPerAgility'), float) * 100, 4)
+            intel[cls][level] = round(num(r.get('SpellCritPerIntellect'), float) * 100, 4)
+            if num(r.get('HPPerStamina')) != HP_PER_STA:
+                log(f'PlayerExpectedStat: {r.get("HPPerStamina")} health per stamina ({cls} {level}), not {HP_PER_STA}: check HP_PER_STA')
+    if any(len(t[c]) != 60 for t in (agi, intel) for c in CLASS_ORDER):
+        log('PlayerExpectedStat: a class or level is missing, the kept curve stays')
+        return None
+    line = lambda t: {c: [t[c][i] for i in range(1, 61)] for c in CLASS_ORDER}  # noqa: E731
+    return {'build': build_of(path), 'agi': line(agi), 'int': line(intel)}
+
+
+def keep_curve(folder, path=CURVE):
+    """Writes tools/class_curve.json from the client table when there is one (committed: a build without it reads the file)."""
+    got = read_curve(folder)
+    if got:
+        text = json.dumps(got, indent=0, sort_keys=True).replace(',\n', ', ').replace('[\n', '[').replace('\n]', ']')
+        write_if_changed(path, text.replace('], "', '],\n"') + '\n')
+    return got
+
+
+_curves = {}
+
+
+def load_curve(path=CURVE):
+    if path not in _curves:
+        with open(path, encoding='utf-8') as fh:
+            _curves[path] = json.load(fh)
+    return _curves[path]
+
+
+def crit_from(line, level):
+    """Points per percent at a level from a line of percent per point; infinite for a class without."""
+    v = line[max(1, min(int(level), 60)) - 1]
+    return 1 / v if v else float('inf')
+
+
 class Conv:
-    """The conversions in use: the defaults above, corrected by measurements.
+    """The conversions in use: the client's curves per class and level (tools/class_curve.json) and the defaults above;
+    a measured rating or an override replaces its value. A measured slope only checks the curve (off_curve)."""
 
-    A measurement corrects a class's curve by its ratio to the default at that level (the shape
-    stays Classic's: per percent grows with max(level, 10) / 60; the size is Forever's). A class
-    nobody measured takes the mean ratio of the measured classes: the best estimate until it is
-    measured itself (assumption: Forever changed the curve by one factor for every class). The base
-    crit (crit at 0 agility or intellect, talents included) of a measured class replaces the
-    Classic base for that class at every level."""
-
-    def __init__(self, measured=None):
+    def __init__(self, measured=None, curve=None):
         m = measured or {}
+        self.curve = curve or load_curve()
         self.rating60 = dict(RATING_60)
         self.rating60.update({k: float(v) for k, v in (m.get('rating60') or {}).items() if k in RATING_60})
-        self.agi_scale = {c: float(v) for c, v in (m.get('agiPerCritScale') or {}).items()}
-        self.int_scale = {c: float(v) for c, v in (m.get('intPerCritScale') or {}).items()}
-        mean = lambda d: sum(d.values()) / len(d) if d else 1.0  # noqa: E731
-        self.agi_default, self.int_default = mean(self.agi_scale), mean(self.int_scale)
-        self.base_crit_m = {c: float(v) for c, v in (m.get('baseCrit') or {}).items()}
-        self.base_spell_crit_m = {c: float(v) for c, v in (m.get('baseSpellCrit') or {}).items()}
+        # measured slopes against the curve: 1 when the game does what its table says
+        self.off_curve = {f'{c} {k}': float(v) for k, key in (('agility', 'agiPerCritScale'), ('intellect', 'intPerCritScale'))
+                          for c, v in (m.get(key) or {}).items() if abs(float(v) - 1) > 0.05}
         self.spirit = dict(MANA_PER_SPIRIT_5)
-        self.spirit.update({c: float(v) for c, v in (m.get('manaPerSpirit5') or {}).items()})
         self.sources = list(m.get('sources') or [])
 
     def base_crit(self, cls):
-        return self.base_crit_m.get(cls, BASE_CRIT[cls])
+        return BASE_CRIT[cls]
 
     def base_spell_crit(self, cls):
-        return self.base_spell_crit_m.get(cls, BASE_SPELL_CRIT[cls])
+        return BASE_SPELL_CRIT[cls]
+
+    def spirit_slope(self, cls, spi):
+        """Mana per five seconds one more point of spirit gives."""
+        return self.spirit[cls] * (SPIRIT_LOW if spi < SPIRIT_AT else SPIRIT_HIGH)
+
+    def spirit_regen(self, cls, spi):
+        """Mana per five seconds of all of it, outside the five-second rule."""
+        return self.spirit[cls] * (SPIRIT_LOW * min(spi, SPIRIT_AT) + SPIRIT_HIGH * max(spi - SPIRIT_AT, 0))
 
     def rating_pp(self, kind, level):
-        """Percent per point of rating (per skill point for DEF), as Gear.lua's ratingPerPoint."""
-        scale = 2 / 52 if level <= 10 else (min(level, 60) - 8) / 52
-        return 1 / (self.rating60[kind] * scale)
+        """Percent per point of rating (per skill point for DEF), as Gear.lua's ratingPerPoint; no level curve."""
+        return 1 / self.rating60[kind]
 
     def agi_per_crit(self, cls, level):
-        return AGI_PER_CRIT_60[cls] * max(level, 10) / 60 * self.agi_scale.get(cls, self.agi_default)
+        return crit_from(self.curve['agi'][cls], level)
+
+    def agi_per_dodge(self, cls, level):
+        return self.agi_per_crit(cls, level) / DODGE_FACTOR.get(cls, 1)
 
     def int_per_crit(self, cls, level):
-        return INT_PER_CRIT_60[cls] * max(level, 10) / 60 * self.int_scale.get(cls, self.int_default)
+        return crit_from(self.curve['int'][cls], level)
 
 
 # The self-test's rating pairs ("<rating>,<bonus %>") -> rating kinds of RATING_60.
@@ -573,8 +626,7 @@ def werte_problem(sample):
 def derive_measured(samples):
     """Overrides from raw samples.
 
-    - Rating per percent at 60 from any pair with a rating (rating / bonus, scaled by the level
-      curve): one sample pins it.
+    - Rating per percent from any pair with a rating (rating / bonus): one sample pins it.
     - Agility (intellect) per percent crit only from two samples of the same class and level with
       different agility (intellect): the slope. One sample cannot separate the base crit from the
       ratio, so it changes nothing (it stays in the file as a check, see `unpinned`)."""
@@ -587,12 +639,11 @@ def derive_measured(samples):
             continue
         lvl, cls = s.get('level'), s.get('class')
         lvl = int(lvl)
-        scale = 2 / 52 if lvl <= 10 else (min(lvl, 60) - 8) / 52
         for kind, (rating, bonus) in (s.get('ratings') or {}).items():
             if kind in RATING_60 and rating > 0 and bonus > 0:
-                out['rating60'][kind] = round(rating / bonus / scale, 3)
+                out['rating60'][kind] = round(rating / bonus, 3)
         out['sources'].append(f"{cls or '?'} {lvl}")
-        if cls in AGI_PER_CRIT_60:
+        if cls in BASE_CRIT:
             groups.setdefault((cls, lvl), []).append(s)
     for (cls, lvl), group in sorted(groups.items()):
         pinned = False
@@ -1160,6 +1211,7 @@ RELIC = {7: 'PALADIN', 8: 'DRUID', 9: 'SHAMAN'}
 CLASS_BIT = {'WARRIOR': 1, 'PALADIN': 2, 'HUNTER': 4, 'ROGUE': 8, 'PRIEST': 16, 'SHAMAN': 64, 'MAGE': 128,
              'WARLOCK': 256, 'DRUID': 1024}
 FIRST_SOURCE = 10   # 0-based index of the first source number in a row (Gear.FIRST_SOURCE 11)
+SUB_DAGGER = 15
 BASE_KEYS = ('STR', 'AGI', 'STA', 'INT', 'SPI', 'HP5', 'MP5', 'AP', 'RAP', 'ARMOR', 'BLOCKVAL')
 SCHOOLS = ('SP_ARCANE', 'SP_FIRE', 'SP_NATURE', 'SP_FROST', 'SP_SHADOW', 'SP_HOLY')
 
@@ -1325,13 +1377,17 @@ class Items:
                 yield iid, row, s
 
 
-def best(items, cls, level, w, conv, plan='auto'):
-    """The best item per slot, as Gear.Best: {slot: (id, score)} plus 'plan'."""
+def best(items, cls, level, w, conv, plan='auto', p=None):
+    """The best item per slot, as Gear.Best: {slot: (id, score)} plus 'plan'. p: the spec's parameters (dagger: from that
+    level its main attack needs daggers)."""
+    dagger = (p or {}).get('dagger')
     lists = {'2H': [], 'MH': [], 'OH': [], 'FINGER': [], 'TRINKET': [], 'RANGED': []}
     one = {k: [] for k in ONE_SLOT}
     dual = cls in DUAL_WIELD and level >= DUAL_WIELD[cls]
     for iid, row, s in items.candidates(cls, level):
         group = GROUP[row[0]]
+        if dagger and level >= dagger and row[1] == 2 and row[2] != SUB_DAGGER and group in ('1H', 'MH', 'OHW', '2H'):
+            continue
         if group in ('1H', 'MH'):
             lists['MH'].append((score(s, w, level, 'MH', cls, conv), -iid, iid))
             if group == '1H' and dual:
@@ -1387,8 +1443,9 @@ def base_attr(cls, level, key):
     return 20 + (b60 - 20) * (max(level, 1) - 1) / 59
 
 
-def reference(items, picks, cls, level, conv):
-    """The stats of a character of cls at level wearing picks (stats summed, ratings as percent)."""
+def reference(items, picks, cls, level, conv, t=None):
+    """The stats of a character of cls at level wearing picks (stats summed, ratings as percent), t: its talents' effects."""
+    t = t or {}
     tot = {}
     for slot, v in picks.items():
         if slot == 'plan':
@@ -1399,7 +1456,7 @@ def reference(items, picks, cls, level, conv):
             tot[k] = tot.get(k, 0) + x
     ref = {'level': level}
     for k in ('STR', 'AGI', 'STA', 'INT', 'SPI'):
-        ref[k] = base_attr(cls, level, k) + tot.get(k, 0)
+        ref[k] = (base_attr(cls, level, k) + tot.get(k, 0)) * (1 + t.get(k, 0))
     rp = lambda kind, *keys: sum(tot.get(k, 0) for k in keys) * conv.rating_pp(kind, level)  # noqa: E731
     ref['hit'] = rp('HIT', 'HIT', 'MHIT')
     ref['spellhit'] = rp('SHIT', 'HIT', 'SHIT')
@@ -1462,9 +1519,13 @@ def low_level_penalty(level):
 # addon shows under "Warum diese Gewichte".
 SPECS = [
     # Warriors live off weapon damage: specials hit for the weapon's damage, so a slow two-hander wins.
-    ('WARRIOR', 'dps', 'Waffen/Furor', 'dps', 'phys', dict(
-        ap_str=2, ap_agi=0, r_spec=0.2, plan='2H', mana100=0,
-        why='Krieger: Waffenschaden zählt voll, Stärke gibt 2 Angriffskraft, Beweglichkeit nur Krit; langsame Waffen für Spezialangriffe.')),
+    # The key "dps" was the one spec of warriors, hunters and rogues until 2.172.1 and stays the first of each (D-288).
+    ('WARRIOR', 'dps', 'Waffen', 'dps', 'phys', dict(
+        ap_str=2, ap_agi=0, r_spec=0.2, plan='2H', mana100=0, wd=1.2,
+        why='Waffen: Zweihänder mit viel Schaden, langsam für Spezialangriffe; Stärke gibt 2 Angriffskraft, Krit zählt durch Talente mehr.')),
+    ('WARRIOR', 'fury', 'Furor', 'dps', 'phys', dict(
+        ap_str=2, ap_agi=0, r_spec=0.2, plan='DW', mana100=0, wd=0.85, base='dps',
+        why='Furor: zwei Waffen ab Stufe 20, Treffer zählt dadurch weit über die Grenze einer Waffe hinaus; Stärke gibt 2 Angriffskraft.')),
     ('WARRIOR', 'tank', 'Schutz', 'tank', 'tank', dict(
         parry=True, block=True, armor_mult=1.0, threat='WARRIOR',
         why='Schutzkrieger: Ausdauer, Rüstung und Vermeidung nach effektiver Gesundheit; Bedrohung (Stärke, Treffer) zählt zu 15 %.')),
@@ -1479,19 +1540,36 @@ SPECS = [
         parry=True, block=True, armor_mult=1.0, threat='PALADIN', sp=0.3, mana100=2.0,
         why='Schutzpaladin: effektive Gesundheit; Zauberschaden und Mana tragen die Bedrohung.')),
     # Hunters shoot: agility gives 2 ranged attack power and crit; the ranged weapon is the weapon.
-    ('HUNTER', 'dps', 'Jäger', 'dps', 'phys', dict(
-        ranged=True, ap_str=0, ap_agi=2, r_spec=0.12, plan='2H', mana100=4.0, melee_dps=1.4,
-        why='Jäger: Distanzwaffe zählt voll, Beweglichkeit gibt 2 Distanzangriffskraft und Krit; Intelligenz für das Mana.')),
+    ('HUNTER', 'dps', 'Treffsicherheit', 'dps', 'phys', dict(
+        ranged=True, ap_str=0, ap_agi=2, r_spec=0.12, plan='2H', mana100=4.0, melee_dps=1.4, wd=0.55,
+        why='Treffsicherheit: Distanzwaffe zählt voll, Beweglichkeit gibt 2 Distanzangriffskraft und Krit, Intelligenz durch Talente Angriffskraft.')),
+    ('HUNTER', 'bm', 'Tierherrschaft', 'dps', 'phys', dict(
+        ranged=True, ap_str=0, ap_agi=2, r_spec=0.12, plan='2H', mana100=4.0, melee_dps=1.4, wd=0.55, base='dps',
+        why='Tierherrschaft: wie Treffsicherheit, aber ohne deren Talente zählen Intelligenz und Krit weniger.')),
+    # Survival fights hand to hand in Forever (Strider Kick, Mongoose Bite, Predator's Edge for the off hand)
+    ('HUNTER', 'surv', 'Überleben (Nahkampf)', 'dps', 'phys', dict(
+        ap_str=1, ap_agi=1, r_spec=0.2, plan='DW', mana100=4.0, wd=0.5, base='dps',
+        why='Überleben: Nahkampf mit zwei Waffen, die Distanzwaffe zählt kaum; Beweglichkeit gibt Angriffskraft und Krit, Stärke nur Angriffskraft.')),
     # Rogues dual wield: the off hand hits for half, both hands miss more.
-    ('ROGUE', 'dps', 'Schurke', 'dps', 'phys', dict(
-        ap_str=1, ap_agi=1, r_spec=0.2, plan='DW', mana100=0,
-        why='Schurke: Waffenschaden zählt voll, Beweglichkeit gibt Angriffskraft und Krit, Treffer bis 6 %.')),
+    ('ROGUE', 'dps', 'Kampf', 'dps', 'phys', dict(
+        ap_str=1, ap_agi=1, r_spec=0.2, plan='DW', mana100=0, wd=0.75,
+        why='Kampf: langsame Waffenhand, die Nebenhand trifft durch Talente voll; Beweglichkeit gibt Angriffskraft und Krit.')),
+    # Mutilate (from 40) needs a dagger in each hand
+    ('ROGUE', 'assa', 'Meucheln', 'dps', 'phys', dict(
+        ap_str=1, ap_agi=1, r_spec=0.2, plan='DW', mana100=0, dagger=40, dagger_node=105709, wd=0.6, base='dps',
+        why='Meucheln: ab Stufe 40 zwei Dolche für Verstümmeln; Beweglichkeit gibt Angriffskraft und Krit, Krit zählt durch Talente mehr.')),
+    ('ROGUE', 'sub', 'Täuschung', 'dps', 'phys', dict(
+        ap_str=1, ap_agi=1, r_spec=0.2, plan='DW', mana100=0, wd=0.75, base='dps',
+        why='Täuschung: Waffenschaden der Waffenhand zuerst; Beweglichkeit gibt Angriffskraft und Krit, die Nebenhand trifft nur halb.')),
     ('PRIEST', 'shadow', 'Schatten', 'dps', 'caster', dict(
         school={'SP_SHADOW': 1}, f=0.9, cast=2.0, eff=1.8, scarce=0.5, wand=True,
         why='Schatten: Schattenschaden und Zauberschaden voll, Intelligenz für Mana und Krit; der Zauberstab zählt beim Leveln.')),
-    ('PRIEST', 'disc', 'Disziplin', 'dps', 'caster', dict(
+    ('PRIEST', 'discheal', 'Disziplin (Heilung)', 'heal', 'heal', dict(
+        f=0.8, cast=1.5, eff=2.4, scarce=0.5, base='holy',
+        why='Disziplin als Heiler: Heilung zuerst, Intelligenz für Mana und Krit; Willenskraft regeneriert weniger als bei Heilig.')),
+    ('PRIEST', 'disc', 'Disziplin (Schaden)', 'dps', 'caster', dict(
         school={'SP_HOLY': 1}, f=1.0, cast=2.5, eff=1.9, scarce=0.5, wand=True,
-        why='Disziplin: Heiligschaden und Zauberschaden voll, dazu Mana und Krit aus Intelligenz.')),
+        why='Disziplin als Schaden: Heiligschaden und Zauberschaden voll, dazu Mana und Krit aus Intelligenz.')),
     ('PRIEST', 'holy', 'Heilig', 'heal', 'heal', dict(
         f=1.0, cast=2.5, eff=2.4, scarce=0.6,
         why='Heilig-Priester: Heilung zuerst, Intelligenz und Willenskraft halten das Mana.')),
@@ -1516,19 +1594,22 @@ SPECS = [
     ('WARLOCK', 'affli', 'Gebrechen', 'dps', 'caster', dict(
         school={'SP_SHADOW': 1}, f=1.0, cast=3.5, eff=2.4, scarce=0.3, wand=True,
         why='Gebrechen: Schattenschaden und Zauberschaden voll; Lebensentzug spart Mana, Ausdauer zählt.')),
+    ('WARLOCK', 'demo', 'Dämonologie', 'dps', 'caster', dict(
+        school={'SP_SHADOW': 1, 'SP_FIRE': 0.4}, f=1.0, cast=2.5, eff=2.2, scarce=0.3, wand=True, base='destro',
+        why='Dämonologie: Schatten- und Zauberschaden voll, Feuer zu 40 %; Ausdauer zählt durch Talente mehr.')),
     ('WARLOCK', 'destro', 'Zerstörung', 'dps', 'caster', dict(
         school={'SP_SHADOW': 1, 'SP_FIRE': 0.4}, f=1.05, cast=2.5, eff=2.0, scarce=0.4, wand=True,
         why='Zerstörung: Schatten- und Zauberschaden voll, Feuer zu 40 %, Krit für Schattenblitze.')),
     ('DRUID', 'balance', 'Gleichgewicht', 'dps', 'caster', dict(
         school={'SP_NATURE': 1, 'SP_ARCANE': 0.7}, f=0.85, cast=2.0, eff=1.9, scarce=0.5,
         why='Gleichgewicht: Natur- und Zauberschaden voll, Arkan zu 70 %; Intelligenz für Mana und Krit.')),
-    # Feral: weapons only carry feral attack power and stats, the form decides the damage.
+    # Feral: the paw has the weapon's damage per second at the form's own speed.
     ('DRUID', 'feral', 'Wilder Kampf', 'dps', 'phys', dict(
-        ap_str=2, ap_agi=1, r_spec=0, plan='2H', mana100=0.5, form=True,
-        why='Wilder Kampf: Stärke gibt 2, Beweglichkeit 1 Angriffskraft und Krit; Waffenschaden zählt in Gestalt nicht.')),
+        ap_str=2, ap_agi=1, r_spec=0, plan='2H', mana100=0.5, form=True, wd=0.65,
+        why='Wilder Kampf: Stärke gibt 2, Beweglichkeit 1 Angriffskraft und Krit; der Schaden der Waffe zählt auch in Gestalt, ihr Tempo nicht.')),
     ('DRUID', 'bear', 'Bär', 'tank', 'tank', dict(
-        parry=False, block=False, armor_mult=2.8, threat='DRUID', form=True,
-        why='Bär: Rüstung zählt in Gestalt 2,8-fach, Beweglichkeit gibt Ausweichen und Rüstung; Bedrohung zu 15 %.')),
+        parry=False, block=False, armor_mult=2.8, armor_late=(40, 4.6), threat='DRUID', form=True,
+        why='Bär: Rüstung zählt in Gestalt 2,8-fach, ab Stufe 40 als Terrorbär 4,6-fach, Beweglichkeit gibt Ausweichen und Rüstung; Bedrohung zu 15 %.')),
     ('DRUID', 'resto', 'Wiederherstellung', 'heal', 'heal', dict(
         f=1.0, cast=3.0, eff=2.2, scarce=0.6,
         why='Wiederherstellung: Heilung zuerst, Willenskraft und Intelligenz halten das Mana.')),
@@ -1582,6 +1663,23 @@ def specials_rate(r60, level):
     return r60 * min(1.0, max(level - 4, 0) / 36)
 
 
+def armor_mult(p, level):
+    """How often a tank counts an item's armour: the bear's form (more from the level it becomes the dire bear), talents."""
+    late = p.get('armor_late')
+    m = late[1] if late and level >= late[0] else p.get('armor_mult', 1.0)
+    return m * (1 + (p.get('t') or {}).get('armi', 0))
+
+
+def weapon_share(p, level):
+    """How much of a weapon's damage per second counts against attack power: all of it at 10 (swings and strikes that hit
+    for the weapon), at 60 what the simulation finds for the spec (wd), in between in step with the abilities learnt."""
+    return 1 + (p.get('wd', 1) - 1) * min(1.0, max(level - 10, 0) / 50)
+
+
+def health(cls, level, sta):
+    return base_hp(cls, level) + HP_PER_STA * sta - (HP_PER_STA - 1) * STA_BASE
+
+
 def phys_weights(cls, p, ref, conv, raid=False):
     """Weights in attack power units. Damage per second D = (wDPS + AP/14) * (1 + r*s) * (1 + c) * t:
     white swings plus r specials per second that each hit for a swing (Classic's specials add the
@@ -1591,47 +1689,57 @@ def phys_weights(cls, p, ref, conv, raid=False):
     ranged = p.get('ranged')
     form = p.get('form')
     agi = ref['AGI']
+    t_ = p.get('t') or {}
+    m = lambda k: 1 + t_.get(k, 0)  # noqa: E731
+    cb = 1 + t_.get('critb', 0)
+    from_int = t_.get('apint', 0)
     # attack power as measured in game (tools/bis_measured.json, 2026-10-06): hunter ranged 2 per
     # agility - 10 (no level part), paladin 2 per strength + 3 * level - 20; shaman 2 per strength
-    ap = (ref['RAP'] + ref['AP'] + 2 * agi - 10) if ranged else (
-        ref['AP'] + ref['FAP'] + p['ap_str'] * ref['STR'] + p['ap_agi'] * agi + (2 * L if form else 3 * L - 20))
-    wdps = ref['rDPS'] if ranged else (0.9 * L if form else ref['wDPS'])
-    B = wdps + max(ap, 0) / 14
-    c = (conv.base_crit(cls) + agi / conv.agi_per_crit(cls, L) + ref['critRating']) / 100
+    ap = from_int * ref['INT'] + ((ref['RAP'] + ref['AP'] + 2 * agi - 10) if ranged else (
+        ref['AP'] + ref['FAP'] + p['ap_str'] * ref['STR'] + p['ap_agi'] * agi + (2 * L if form else 3 * L - 20)))
+    # the druid's forms strike with the damage of the weapon in hand (Forever has no feral attack power)
+    wdps = ref['rDPS'] if ranged else ref['wDPS']
+    ws = weapon_share(p, L)
+    B = ws * wdps + max(ap, 0) / 14
+    c = (conv.base_crit(cls) + agi / conv.agi_per_crit(cls, L) + ref['critRating'] + t_.get('crit', 0)) / 100
     dw = p.get('plan') == 'DW' and cls in DUAL_WIELD and L >= DUAL_WIELD[cls]
     E = env(raid)
     miss = (0.6 * E['dwMiss'] + 0.4 * E['meleeMiss']) if dw else E['meleeMiss']
-    t = max(0.5, 1 - max(0.0, miss - ref['hit']) / 100 - E['targetDodge'] / 100)
+    room = miss - ref['hit'] - t_.get('hit', 0)
+    t = max(0.5, 1 - max(0.0, room) / 100 - (E['targetDodge'] - t_.get('exp', 0)) / 100)
     w = {'AP': 1.0}
-    w_crit = 14 * 0.01 * B / (1 + c)
+    w_crit = 14 * 0.01 * B * cb / (1 + c * cb)
     w_hit = 14 * 0.01 * B / t
     w['CRIT'] = w_crit
     w['HIT'] = w_hit
     w['EXP'] = w_hit
     w['HASTE'] = 14 * 0.01 * B
-    w['STR'] = p['ap_str'] if not ranged else 0.1
-    w['AGI'] = p['ap_agi'] + w_crit / conv.agi_per_crit(cls, L)
+    w['STR'] = p['ap_str'] * m('STR') if not ranged else 0.1
+    w['AGI'] = m('AGI') * (p['ap_agi'] + w_crit / conv.agi_per_crit(cls, L))
     r = specials_rate(p['r_spec'], L)
     if ranged:
         w['RAP'] = 1.0
-        w['RDPS'] = 14.0
+        w['RDPS'] = round(14.0 * ws, 3)
         w['DPS'] = p.get('melee_dps', 1.4)
         # one second more weapon speed: every special hits for one second more of the weapon
         w['SPD_RANGED'] = round(14 * r * B / (1 + r * ref['rSpeed']), 3)
         w['SPDREF_RANGED'] = 2.8
     else:
-        w['DPS'] = 0.0 if form else 14.0
+        w['DPS'] = round(14.0 * ws, 3)
         w['RDPS'] = 1.0
         if r > 0 and not form:
             for kind, refspd in (('2H', 3.3), ('MH', 2.6)):
                 w['SPD_' + kind] = round(14 * r * B / (1 + r * refspd), 3)
                 w['SPDREF_' + kind] = refspd
-        w['OHDPS'] = m_ohdps(raid)
+        w['OHDPS'] = round(m_ohdps(raid) * (1 + t_.get('ohx', 0)), 4)
+    from_int += p.get('sp', 0) * t_.get('spint', 0)
+    if from_int:
+        w['INT'] = m('INT') * from_int
     if p.get('mana100'):
         mv = p['mana100'] / 100
-        w['INT'] = 15 * mv
+        w['INT'] = w.get('INT', 0) + m('INT') * 15 * mv
         w['MP5'] = mv * 12
-        w['SPI'] = mv * conv.spirit[cls] * 12 * 0.3
+        w['SPI'] = mv * conv.spirit_slope(cls, ref['SPI']) * 12 * 0.3
     if p.get('sp'):
         w['SP'] = p['sp']
     return w, {'AP': round(ap), 'wDPS': round(wdps, 1), 'crit': round(c * 100, 1)}
@@ -1652,8 +1760,13 @@ def caster_weights(cls, p, ref, conv, heal=False, raid=False):
         sp = ref['HEAL'] + ref['SPP']
     else:
         sp = ref['SPD'] + ref['SPP'] + max([ref[s] for s in p['school']] or [0])
-    c = (conv.base_spell_crit(cls) + ref['INT'] / conv.int_per_crit(cls, L) + ref['spellCritRating']) / 100
-    t = 1.0 if heal else max(0.5, 1 - max(0.0, E['spellMiss'] - ref['spellhit']) / 100)
+    t_ = p.get('t') or {}
+    m = lambda k: 1 + t_.get(k, 0)  # noqa: E731
+    by_int, by_spi = (t_.get('healint', 0), t_.get('healspi', 0)) if heal else (t_.get('spint', 0), t_.get('spspi', 0))
+    sp += by_int * ref['INT'] + by_spi * ref['SPI']
+    bonus = 0.5 * (1 + t_.get('scritb', 0))
+    c = (conv.base_spell_crit(cls) + ref['INT'] / conv.int_per_crit(cls, L) + ref['spellCritRating'] + t_.get('scrit', 0)) / 100
+    t = 1.0 if heal else max(0.5, 1 - max(0.0, E['spellMiss'] - ref['spellhit'] - t_.get('shit', 0)) / 100)
     dmg = B + k * sp
     pool = 18 * L + 15 * ref['INT']
     mv = scarce * dmg / (k * pool)
@@ -1664,18 +1777,24 @@ def caster_weights(cls, p, ref, conv, heal=False, raid=False):
     if not heal:
         for school, share in p['school'].items():
             w[school] = share
-    w['SCRIT'] = round(0.5 * 0.01 * dmg / (k * (1 + 0.5 * c)), 4)
-    if not heal:
+    w['SCRIT'] = round(bonus * 0.01 * dmg / (k * (1 + bonus * c)), 4)
+    if not heal and E['spellMiss'] > t_.get('shit', 0):
+        # nothing when the talents alone already reach every spell
         w['SHIT'] = round(0.01 * dmg / (k * t), 4)
     w['HASTE'] = round((1 - scarce) * 0.01 * dmg / k, 4)
-    w['INT'] = 15 * mv + w['SCRIT'] / conv.int_per_crit(cls, L)
+    w['INT'] = m('INT') * (15 * mv + w['SCRIT'] / conv.int_per_crit(cls, L) + by_int)
     w['MP5'] = bar_time / 5 * mv
-    w['SPI'] = conv.spirit[cls] * CASTS_PER_BAR_SPIRIT * bar_time / 5 * mv
+    w['SPI'] = m('SPI') * (conv.spirit_slope(cls, ref['SPI']) * CASTS_PER_BAR_SPIRIT * bar_time / 5 * mv + by_spi)
     if not heal and p.get('wand') and E['wand']:
         f = 0.4 if L < 20 else 0.25 if L < 40 else 0.15
-        w['RDPS'] = round(f * T / (k * (1 + 0.5 * c) * t), 4)
+        w['RDPS'] = round(f * T / (k * (1 + bonus * c) * t), 4)
     w['DPS'] = 0.1
     return w, {unit: round(sp), 'crit': round(c * 100, 1), 'mana': round(pool), 'spell': round(B)}
+
+
+def threat_talents(t):
+    """The talents a tank's threat counts with (its hits are the class's plain ones)."""
+    return {k: t[k] for k in ('STR', 'AGI', 'hit', 'exp') if t.get(k)}
 
 
 def tank_weights(cls, p, ref, conv, raid=False):
@@ -1683,18 +1802,22 @@ def tank_weights(cls, p, ref, conv, raid=False):
     (1 - avoidance) against a target two levels higher; threat stats at THREAT_SHARE."""
     L = ref['level']
     up = env(raid)['levels']   # the attacker's levels above the tank
-    hp = base_hp(cls, L) + 10 * ref['STA']
+    t_ = p.get('t') or {}
+    m = lambda k: 1 + t_.get(k, 0)  # noqa: E731
+    hp = health(cls, L, ref['STA'])
     K = 400 + 85 * (L + up)
     agi = ref['AGI']
-    armor = ref['ARMOR'] * p['armor_mult'] + 2 * agi
-    dodge = (agi / conv.agi_per_crit(cls, L) + ref['dodgeRating'] + ref['def'] * 0.04) / 100
+    mult = armor_mult(p, L)
+    armor = ref['ARMOR'] * mult + 2 * agi
+    dodge = (agi / conv.agi_per_dodge(cls, L) + ref['dodgeRating'] + ref['def'] * 0.04) / 100
     parry = ((5 + ref['parryRating'] + ref['def'] * 0.04) / 100) if p['parry'] else 0
     block = ((5 + ref['block'] + ref['def'] * 0.04) / 100) if p['block'] else 0
     av = min(0.6, 0.05 + dodge + parry + 0.3 * block)
-    d_sta = 10 * (armor + K) / K / (1 - av)
+    # one point of stamina as an item shows it
+    d_sta = HP_PER_STA * m('STA') * (armor + K) / K / (1 - av)
     w_av = 0.01 * hp * (armor + K) / K / (1 - av) ** 2 / d_sta
     w = {'STA': 1.0}
-    w['ARMOR'] = round(p['armor_mult'] * hp / K / (1 - av) / d_sta, 5)
+    w['ARMOR'] = round(mult * hp / K / (1 - av) / d_sta, 5)
     w['DODGE'] = w_av
     w['PARRY'] = w_av if p['parry'] else 0
     avoid_per_def = 0.04 * (3 if p['parry'] else 2)
@@ -1703,11 +1826,11 @@ def tank_weights(cls, p, ref, conv, raid=False):
         w['BLOCK'] = 0.3 * w_av
         hit = 3 * (L + up) + 0.25 * (L + up) ** 2
         w['BLOCKVAL'] = round(block * 100 / hit * w_av, 4)
-    w['AGI'] = 2 * w['ARMOR'] / p['armor_mult'] + w_av / conv.agi_per_crit(cls, L)
+    w['AGI'] = m('AGI') * (2 * w['ARMOR'] / mult + w_av / conv.agi_per_dodge(cls, L))
     # threat: the physical weights of the class at the same reference, at THREAT_SHARE, in
     # stamina for half an attack power (one budget point buys 2 attack power or 1 stamina)
     phys, _ = phys_weights(cls, dict(ap_str=2, ap_agi=1 if p.get('form') else 0, r_spec=0, plan='SHIELD',
-                                     mana100=0, form=p.get('form')), ref, conv, raid)
+                                     mana100=0, form=p.get('form'), t=threat_talents(t_)), ref, conv, raid)
     s = THREAT_SHARE * 0.5
     for k in ('STR', 'AP', 'HIT', 'EXP', 'CRIT', 'DPS'):
         if phys.get(k):
@@ -1717,7 +1840,7 @@ def tank_weights(cls, p, ref, conv, raid=False):
         w['SP'] = p['sp']
     if p.get('mana100'):
         mv = p['mana100'] / 100
-        w['INT'] = 15 * mv
+        w['INT'] = m('INT') * 15 * mv
         w['MP5'] = 12 * mv
     w['HP5'] = 0.5
     return w, {'HP': round(hp), 'armor': round(armor), 'avoid': round(av * 100, 1)}
@@ -1740,7 +1863,7 @@ def derive(cls, model, p, ref, conv, raid=False):
         return rounded(w), rounded(w), shown
     tank, _ = tank_weights(cls, dict(parry=cls in ('WARRIOR', 'PALADIN', 'ROGUE', 'HUNTER', 'SHAMAN'),
                                      block=cls in ('WARRIOR', 'PALADIN', 'SHAMAN'), armor_mult=1.0,
-                                     threat=cls), ref, conv, raid)
+                                     threat=cls, t={k: v for k, v in (p.get('t') or {}).items() if k in ('STA', 'AGI')}), ref, conv, raid)
     u = UNIT_PER_BUDGET[UNIT[model]]
 
     def survival(share):
@@ -1750,7 +1873,8 @@ def derive(cls, model, p, ref, conv, raid=False):
         for k in SURVIVAL:
             if tank.get(k):
                 out[k] = out.get(k, 0) + share * u * tank[k]
-        out['AGI'] = out.get('AGI', 0) + share * u * (2 * tank['ARMOR'] + tank['DODGE'] / conv.agi_per_crit(cls, ref['level']))
+        out['AGI'] = out.get('AGI', 0) + share * u * (1 + (p.get('t') or {}).get('AGI', 0)) * (
+            2 * tank['ARMOR'] + tank['DODGE'] / conv.agi_per_dodge(cls, ref['level']))
         return out
     speed = survival(SPEEDRUN_SURVIVAL)
     if model == 'phys' and not MANA_PER_SPIRIT_5.get(cls):
@@ -1795,7 +1919,12 @@ def blend(a, b, step=0.5):
             for k in set(a) | set(b)}
 
 
-def derive_spec(items, cls, model, p, conv, passes=24, tol=0.01):
+def with_talents(cls, key, p, level):
+    """A spec's parameters with what its usual talents do at a level (tools/talent_model.py)."""
+    return dict(p, t=talent_model.usual(cls, key, level))
+
+
+def derive_spec(items, cls, key, model, p, conv, passes=60, tol=0.01):
     """Per bracket: weights at the reference character who wears the best gear of the bracket's
     entry level under these very weights (fixpoint, at most `passes` rounds, each moving the weights
     by a shrinking step towards the new ones; converged when no weight moves 1 % or more). Returns
@@ -1804,12 +1933,13 @@ def derive_spec(items, cls, model, p, conv, passes=24, tol=0.01):
     prev = None
     for i, upper in enumerate(BRACKETS):
         entry = 5 if i == 0 else BRACKETS[i - 1] + 1
+        pt = with_talents(cls, key, p, upper)
         w = prev
         change = 0.0
         for n in range(passes):
-            picks = {} if w is None else best(items, cls, entry, w, conv, plan='2H' if p.get('plan') == '2H' else 'auto')
-            ref = reference(items, picks, cls, upper, conv)
-            speed, hard, shown = derive(cls, model, p, ref, conv)
+            picks = {} if w is None else best(items, cls, entry, w, conv, plan='2H' if p.get('plan') == '2H' else 'auto', p=p)
+            ref = reference(items, picks, cls, upper, conv, pt['t'])
+            speed, hard, shown = derive(cls, model, pt, ref, conv)
             # the Hardcore part is the survival on top of Speedrun at this reference
             extra = {k: hard.get(k, 0) - speed.get(k, 0) for k in hard if not k.startswith('SPDREF_')}
             if w is None:
@@ -1836,7 +1966,7 @@ def derive_spec(items, cls, model, p, conv, passes=24, tol=0.01):
     return sr, hc, shown_all, worst
 
 
-def derive_raid(items, cls, model, p, conv, start, passes=16, tol=0.01):
+def derive_raid(items, cls, key, model, p, conv, start, passes=16, tol=0.01):
     """The weighting "Raid" of a spec: (weights, reference values to show) at the level cap, at the
     reference character who wears the best gear under these very weights (the fixpoint of derive_spec,
     started from the Speedrun weights of the last bracket); None for a healer, whose weights stay."""
@@ -1844,9 +1974,10 @@ def derive_raid(items, cls, model, p, conv, start, passes=16, tol=0.01):
         return None
     w, shown, change = start, None, 0.0
     plan = '2H' if p.get('plan') == '2H' else 'auto'
+    pt = with_talents(cls, key, p, RAID_LEVEL)
     for n in range(passes):
-        ref = reference(items, best(items, cls, RAID_LEVEL, w, conv, plan=plan), cls, RAID_LEVEL, conv)
-        new, _hard, shown = derive(cls, model, p, ref, conv, raid=True)
+        ref = reference(items, best(items, cls, RAID_LEVEL, w, conv, plan=plan, p=p), cls, RAID_LEVEL, conv, pt['t'])
+        new, _hard, shown = derive(cls, model, pt, ref, conv, raid=True)
         if n:
             new = blend(w, new, 1 / (n + 1)) if rel_change(w, new) >= tol else new
         change = rel_change(w, new)
@@ -1875,11 +2006,13 @@ SCHOOL_KEYS = SCHOOLS
 def m_params(cls, model, p):
     """The parameters the model of a spec runs with: the spec's own, and for a tank the physical
     side its threat counts with."""
-    out = {k: v for k, v in p.items() if k != 'why'}
+    out = {k: v for k, v in p.items() if k not in ('why', 'base')}
     out['model'] = model
     if model == 'tank':
         out['threat'] = dict(ap_str=2, ap_agi=1 if p.get('form') else 0, r_spec=0, plan='SHIELD', form=bool(p.get('form')),
                              noagi=not p.get('form'))
+        if p.get('t'):
+            out['threat']['t'] = threat_talents(p['t'])
     return out
 
 
@@ -1892,26 +2025,31 @@ def m_state_from_ref(cls, p, ref, conv):
     phys = p if p['model'] == 'phys' else p.get('threat') or {}
     form = phys.get('form')
     tankp = p if p['model'] == 'tank' else {}
-    mult = tankp.get('armor_mult', 1.0)
+    mult = armor_mult(p, L) if tankp else 1.0
+    t = p.get('t') or {}
+    apd = conv.agi_per_dodge(cls, L)
+    by_int, spi = ref['INT'], ref['SPI']
     can_parry = tankp['parry'] if tankp else cls in PARRY_CLASSES
     can_block = tankp['block'] if tankp else cls in BLOCK_CLASSES
     d = ref.get('def', 0)
     st = {
         'level': L, 'STR': ref['STR'], 'AGI': agi, 'STA': ref['STA'], 'INT': ref['INT'], 'SPI': ref['SPI'],
-        'mult': {}, 'ap': ref['AP'] + ref['FAP'] + phys.get('ap_str', 0) * ref['STR'] + phys.get('ap_agi', 0) * agi
+        'mult': {k: 1 + t[k] for k in ('STR', 'AGI', 'STA', 'INT', 'SPI') if t.get(k)},
+        'ap': t.get('apint', 0) * by_int + ref['AP'] + ref['FAP'] + phys.get('ap_str', 0) * ref['STR'] + phys.get('ap_agi', 0) * agi
         + (2 * L if form else 3 * L - 20),
-        'rap': ref['RAP'] + ref['AP'] + 2 * agi - 10,
+        'rap': t.get('apint', 0) * by_int + ref['RAP'] + ref['AP'] + 2 * agi - 10,
         'mhDPS': ref['wDPS'], 'mhSpeed': ref.get('speed', 2.6), 'ohDPS': 0.0,
         'rDPS': ref['rDPS'], 'rSpeed': ref['rSpeed'],
-        'crit': conv.base_crit(cls) + agi / apc + ref['critRating'],
-        'hit': ref['hit'], 'exp': 0.0, 'haste': 0.0, 'shaste': 0.0,
+        'crit': conv.base_crit(cls) + agi / apc + ref['critRating'] + t.get('crit', 0),
+        'hit': ref['hit'] + t.get('hit', 0), 'exp': float(t.get('exp', 0)), 'haste': 0.0, 'shaste': 0.0,
         'dw': phys.get('plan') == 'DW' and cls in DUAL_WIELD and L >= DUAL_WIELD[cls],
-        'spg': ref['SPD'] + ref['SPP'], 'school': {s: ref[s] for s in SCHOOL_KEYS},
-        'heal': ref['HEAL'] + ref['SPP'],
-        'scrit': conv.base_spell_crit(cls) + ref['INT'] / ipc + ref['spellCritRating'], 'shit': ref['spellhit'],
+        'spg': ref['SPD'] + ref['SPP'] + t.get('spint', 0) * by_int + t.get('spspi', 0) * spi, 'school': {s: ref[s] for s in SCHOOL_KEYS},
+        'heal': ref['HEAL'] + ref['SPP'] + t.get('healint', 0) * by_int + t.get('healspi', 0) * spi,
+        'scrit': conv.base_spell_crit(cls) + ref['INT'] / ipc + ref['spellCritRating'] + t.get('scrit', 0),
+        'shit': ref['spellhit'] + t.get('shit', 0),
         'mana': 18 * L + 15 * ref['INT'], 'mp5': ref['MP5'],
-        'hp': base_hp(cls, L) + 10 * ref['STA'], 'armor': ref['ARMOR'] * mult + 2 * agi,
-        'miss': 5 + d * 0.04, 'dodge': agi / apc + ref['dodgeRating'] + d * 0.04,
+        'hp': health(cls, L, ref['STA']), 'armor': ref['ARMOR'] * mult + 2 * agi,
+        'miss': 5 + d * 0.04, 'dodge': agi / apd + ref['dodgeRating'] + d * 0.04,
         'parry': (5 + ref['parryRating'] + d * 0.04) if can_parry else 0.0,
         'block': (5 + ref['block'] + d * 0.04) if can_block else 0.0,
         'canParry': bool(can_parry), 'canBlock': bool(can_block), 'blockval': ref.get('BLOCKVAL', 0),
@@ -1928,8 +2066,9 @@ def m_apply(cls, p, st, s, place, sign, conv):
     rp = lambda kind: conv.rating_pp(kind, L)  # noqa: E731
     m = lambda k: st['mult'].get(k, 1.0)  # noqa: E731
     phys = p if p['model'] == 'phys' else p.get('threat') or {}
-    mult = p.get('armor_mult', 1.0) if p['model'] == 'tank' else 1.0
+    mult = armor_mult(p, L) if p['model'] == 'tank' else 1.0
     apc, ipc = conv.agi_per_crit(cls, L), conv.int_per_crit(cls, L)
+    t = p.get('t') or {}
 
     def v(k):
         return sign * (s.get(k) or 0)
@@ -1946,18 +2085,25 @@ def m_apply(cls, p, st, s, place, sign, conv):
             st['crit'] += x / apc
             st['rcrit'] += x / apc
         st['armor'] += 2 * x
-        st['dodge'] += x / apc
+        st['dodge'] += x / conv.agi_per_dodge(cls, L)
     if v('STA'):
         x = v('STA') * m('STA')
         st['STA'] += x
-        st['hp'] += 10 * x
+        st['hp'] += HP_PER_STA * x
     if v('INT'):
         x = v('INT') * m('INT')
         st['INT'] += x
         st['mana'] += 15 * x
         st['scrit'] += x / ipc
+        st['ap'] += t.get('apint', 0) * x
+        st['rap'] += t.get('apint', 0) * x
+        st['spg'] += t.get('spint', 0) * x
+        st['heal'] += t.get('healint', 0) * x
     if v('SPI'):
-        st['SPI'] += v('SPI') * m('SPI')
+        x = v('SPI') * m('SPI')
+        st['SPI'] += x
+        st['spg'] += t.get('spspi', 0) * x
+        st['heal'] += t.get('healspi', 0) * x
     st['ap'] += v('AP') + v('FXAP') + (v('FAP') if cls == 'DRUID' else 0)
     st['rap'] += v('AP') + v('RAP') + v('FXAP')
     st['spg'] += v('SPD') + v('SPP') + v('FXSP')
@@ -2021,16 +2167,18 @@ def m_phys(cls, p, st, raid=False):
     E = env(raid)
     L = st['level']
     r = specials_rate(p.get('r_spec', 0), L)
+    t_ = p.get('t') or {}
+    ws = weapon_share(p, L)
     if p.get('ranged'):
-        B = st['rDPS'] + max(st['rap'], 0) / 14
+        B = ws * st['rDPS'] + max(st['rap'], 0) / 14
         c, spd = st['rcrit'], st['rSpeed']
     else:
-        wd = 0.9 * L if p.get('form') else st['mhDPS'] + m_ohdps(raid) * st['ohDPS']
-        B = wd + max(st['ap'], 0) / 14
+        wd = st['mhDPS'] + m_ohdps(raid) * (1 + t_.get('ohx', 0)) * st['ohDPS']
+        B = ws * wd + max(st['ap'], 0) / 14
         c, spd = st['crit'], (0 if p.get('form') else st['mhSpeed'])
     miss = (0.6 * E['dwMiss'] + 0.4 * E['meleeMiss']) if st['dw'] and not p.get('ranged') else E['meleeMiss']
     t = max(0.5, 1 - max(0.0, miss - st['hit']) / 100 - max(0.0, E['targetDodge'] - st['exp']) / 100)
-    D = B * (1 + r * spd) * (1 + c / 100) * t * (1 + st['haste'] / 100)
+    D = B * (1 + r * spd) * (1 + c / 100 * (1 + t_.get('critb', 0))) * t * (1 + st['haste'] / 100)
     return D, 14 * B
 
 
@@ -2055,6 +2203,11 @@ def m_bar(cls, p, st):
     return st['mana'] * p['eff'] * T / B / DUTY['heal' if p['model'] == 'heal' else 'caster']
 
 
+def spell_bonus(p):
+    """What a spell's or heal's crit adds: half of it, more with talents."""
+    return 0.5 * (1 + (p.get('t') or {}).get('scritb', 0))
+
+
 def m_caster(cls, p, st, bar, conv, raid=False):
     """(damage or healing per cast with crit, hit, haste and mana, its size in spell power)."""
     E = env(raid and p['model'] != 'heal')
@@ -2063,8 +2216,8 @@ def m_caster(cls, p, st, bar, conv, raid=False):
     dmg = B + k * m_power(p, st)
     t = 1.0 if p['model'] == 'heal' else max(0.5, 1 - max(0.0, E['spellMiss'] - st['shit']) / 100)
     s = p['scarce'] if E['scarce'] is None else E['scarce']
-    pool = st['mana'] + st['mp5'] * bar / 5 + st['SPI'] * conv.spirit[cls] * CASTS_PER_BAR_SPIRIT * bar / 5
-    D = dmg * (1 + 0.5 * st['scrit'] / 100) * t * (1 + (1 - s) * st['shaste'] / 100) * max(pool, 1) ** s
+    pool = st['mana'] + st['mp5'] * bar / 5 + conv.spirit_regen(cls, st['SPI']) * CASTS_PER_BAR_SPIRIT * bar / 5
+    D = dmg * (1 + spell_bonus(p) * st['scrit'] / 100) * t * (1 + (1 - s) * st['shaste'] / 100) * max(pool, 1) ** s
     return D, dmg / k
 
 
@@ -2073,7 +2226,7 @@ def m_eh(st, raid=False):
     L = st['level']
     K = 400 + 85 * (L + env(raid)['levels'])
     av = min(0.6, (st['miss'] + st['dodge'] + st['parry'] + 0.3 * st['block']) / 100)
-    return st['hp'] * (st['armor'] + K) / K / (1 - av), st['hp'] / 10
+    return st['hp'] * (st['armor'] + K) / K / (1 - av), st['hp'] / (HP_PER_STA * st['mult'].get('STA', 1.0))
 
 
 def m_linear(cls, p, st, conv, raid=False):
@@ -2096,13 +2249,15 @@ def m_linear(cls, p, st, conv, raid=False):
             c = st['scrit'] / 100
             t = max(0.5, 1 - max(0.0, E['spellMiss'] - st['shit']) / 100)
             f = 0.4 if L < 20 else 0.25 if L < 40 else 0.15
-            w['DPS_RANGED'] = f * T / (k * (1 + 0.5 * c) * t)
+            w['DPS_RANGED'] = f * T / (k * (1 + spell_bonus(p) * c) * t)
     if p.get('mana100') and model in ('phys', 'tank'):
         mv = p['mana100'] / 100
-        w['INT'] = 15 * mv
+        w['INT'] = 15 * mv * st['mult'].get('INT', 1.0)
         w['MP5'] = 12 * mv
         if model == 'phys':
-            w['SPI'] = mv * conv.spirit[cls] * 12 * 0.3
+            w['SPI'] = mv * conv.spirit_slope(cls, st['SPI']) * 12 * 0.3
+    if p.get('sp') and model == 'phys':
+        w['INT'] = w.get('INT', 0) + p['sp'] * (p.get('t') or {}).get('spint', 0) * st['mult'].get('INT', 1.0)
     if p.get('sp'):
         w['SPD'] = w['FXSP'] = p['sp']
         w['SPP'] = p['sp']
@@ -2237,8 +2392,11 @@ def weights_table(w):
 def model_constants(conv):
     """What Gear/Model.lua needs besides a spec's parameters: the conversions in use and the constants."""
     return {
-        'agi60': {c: AGI_PER_CRIT_60[c] * conv.agi_scale.get(c, conv.agi_default) for c in CLASS_ORDER},
-        'int60': {c: INT_PER_CRIT_60[c] * conv.int_scale.get(c, conv.int_default) for c in CLASS_ORDER},
+        # percent crit per point, times 10000, by class at level 1 to 60 (the client's PlayerExpectedStat)
+        'agi': {c: [int(round(v * 10000)) for v in conv.curve['agi'][c]] for c in CLASS_ORDER},
+        'int': {c: [int(round(v * 10000)) for v in conv.curve['int'][c]] for c in CLASS_ORDER},
+        'dodge': dict(DODGE_FACTOR), 'hpSta': HP_PER_STA, 'staBase': STA_BASE,
+        'spiLow': SPIRIT_LOW, 'spiHigh': SPIRIT_HIGH, 'spiAt': SPIRIT_AT,
         'baseCrit': {c: conv.base_crit(c) for c in CLASS_ORDER},
         'baseSpellCrit': {c: conv.base_spell_crit(c) for c in CLASS_ORDER},
         'spirit': {c: conv.spirit[c] for c in CLASS_ORDER},
@@ -2303,14 +2461,17 @@ def render_weights(result, conv, info, raid=None, sims=None, gear_sets=None, dro
     lines = [
         '-- GENERATED by tools/build_bis.py. Do not edit; rebuild instead.',
         "-- Amisia's own weights, derived in tools/build_bis.py from game mechanics and the client's game tables.",
-        '-- Conversions (crit per agility and intellect, rating per percent, mana per spirit) are documented defaults',
-        '-- until in-game measurements in tools/bis_measured.json correct them: ' + (', '.join(conv.sources) or 'none yet') + '.',
+        "-- Crit per agility and intellect by class and level and health per stamina are the client's (PlayerExpectedStat); a",
+        '-- rating counts the same on every level. Checked with the measurements in tools/bis_measured.json: ' + (', '.join(conv.sources) or 'none yet') + '.',
     ] + drop_header(drops) + [
         'local _, ns = ...',
         '',
         '-- Hit, crit, haste, expertise, dodge, parry and block weights are per percent, DEF per defence skill',
         '-- point, the rest per point. SPD_* weigh weapon speed in seconds above SPDREF_* by slot, DPS/RDPS melee and',
-        '-- ranged weapon damage, OHDPS the share an off-hand weapon\'s damage counts. ratings: rating per 1 % at 60.',
+        '-- ranged weapon damage, OHDPS the share an off-hand weapon\'s damage counts. ratings: rating per 1 %, on every level.',
+        '-- Every level range counts with the talents usual there (tools/talent_model.py). TAL: the talents that change what gear is',
+        "-- worth, for the character's own ones: { [class] = { trees = { node ids by tree }, rows = { [node] = row }, fx = { { node,",
+        '-- { [effect] = per rank }, { [spec] = true } } }, max = their ranks, of = the specs of a tree, signs = the talents of one of them } }.',
         '-- unit: what one point of score is worth; ref: the reference character per bracket; why: the reason in short.',
         '-- Raid: the weighting "Raid" (F-225), only its own set for the last bracket (the level cap); below it and for a',
         '-- spec without one (healers) Raid reads Speedrun. rref: its reference character. model.raid: its constants.',
@@ -2340,6 +2501,7 @@ def render_weights(result, conv, info, raid=None, sims=None, gear_sets=None, dro
         '    ratings = ' + weights_table(conv.rating60) + ',',
         '    built = ' + lua_str(info.get('built', '')) + ',',
         '    model = ' + lua_val(model_constants(conv)) + ',',
+        '    TAL = ' + lua_val(talent_model.lua_table()) + ',',
         '    specs = {',
     ]
     by_class = {}
@@ -2349,8 +2511,10 @@ def render_weights(result, conv, info, raid=None, sims=None, gear_sets=None, dro
         lines.append(f'        {cls} = {{')
         for key, name, role, model, p in by_class[cls]:
             sr, hc, shown = result[(cls, key)]
+            base = f', base = {lua_str(p["base"])}' if p.get('base') else ''
+            base += ', trees = ' + lua_val(talent_model.TREES[(cls, key)])
             lines.append(f'            {{ key = {lua_str(key)}, name = {lua_str(name)}, role = {lua_str(role)}, '
-                         f'unit = {lua_str(UNIT[model])},')
+                         f'unit = {lua_str(UNIT[model])}{base},')
             lines.append(f'              why = {lua_str(p["why"])},')
             lines.append(f'              model = {lua_str(model)}, p = {lua_val(m_params(cls, model, p))},')
             for kind, sets in (('Speedrun', sr), ('Hardcore', hc)):
@@ -2771,6 +2935,10 @@ EFFORT = {'V': 1, 'C': 2, 'A': 2, 'Q': 2, 'QSTEP': 1, 'D': 3, 'R': 8, 'W': 20, '
 EFFECT_VALUES = os.path.join(HERE, 'effect_values.json')
 
 
+# characters of tools/effect_values.py that are a spec of their own since D-288 (measured under the class's one spec before)
+OWN_SPEC = {'fury': 'WARRIOR/fury', 'beastmastery': 'HUNTER/bm', 'mutilate': 'ROGUE/assa'}
+
+
 def effect_worth(path=EFFECT_VALUES, fx=None, sets=None):
     """What effects are worth per spec (F-358, D-265) from tools/effect_values.json: {'SHAMAN/enh': {'u': 'AP', 'I': {item:
     points}, 'O': off hand, 'S': {set: {threshold: points}}, 'E': enchantments, 'EO': off hand}}. A spec with several
@@ -2785,7 +2953,7 @@ def effect_worth(path=EFFECT_VALUES, fx=None, sets=None):
     if data.get('sim') != effect_values.CLI_VERSION:
         log(f'effect values of the simulation {data.get("sim")}, not {effect_values.CLI_VERSION}: left out (build.py effects)')
         return {}
-    builds, out, stale = data.get('builds') or {}, {}, 0
+    builds, out, units, stale = data.get('builds') or {}, {}, {}, 0     # units: spec -> what its characters are measured in
     unscored = None if sets is None else {f'{sid}:{thr}' for sid, s in sets.items() for thr, text in s['b'] if not text} - {
         f'{sid}:{thr}' for sid, s in sets.items() for thr, text in s['b'] if text}
     for kind, field in (('items', 'I'), ('sets', 'S'), ('enchants', 'E')):
@@ -2802,15 +2970,16 @@ def effect_worth(path=EFFECT_VALUES, fx=None, sets=None):
             per = {}
             for name, r in rows.items():
                 off = name.endswith(' OH')
-                b = builds.get(name[:-3] if off else name)
+                name = name[:-3] if off else name
+                b = builds.get(name)
                 if b:
-                    per.setdefault((b['spec'], off), []).append(0 if 'none' in r else r['v'])
+                    units[OWN_SPEC.get(name, b['spec'])] = b['unit']
+                    per.setdefault((OWN_SPEC.get(name, b['spec']), off), []).append(0 if 'none' in r else r['v'])
             for (spec, off), values in per.items():
                 v = int(min(values) + 0.5)
                 if v <= 0:
                     continue
-                unit = next(b['unit'] for b in builds.values() if b['spec'] == spec)
-                dest = out.setdefault(spec, {'u': unit})
+                dest = out.setdefault(spec, {'u': units[spec]})
                 if kind == 'sets':
                     sid, thr = (int(x) for x in key.split(':'))
                     dest.setdefault('S', {}).setdefault(sid, {})[thr] = v
@@ -3005,7 +3174,11 @@ def run(wago=WAGO, gamedata_path=GAMEDATA, measured_path=MEASURED, gear_path=GEA
     if errors:
         raise PickError('; '.join(errors))
     report['picks'] = len(picks)
+    if wago:
+        keep_curve(wago)
     conv = Conv(load_measured(measured_path))
+    for what, f in sorted(conv.off_curve.items()):
+        log(f'measured crit per {what}: {f:.2f} times the client table\'s points per percent')
     stat_map = gear_stat_map()
     sv = load_sv(sv_path)
     if scan_path:
@@ -3058,10 +3231,10 @@ def run(wago=WAGO, gamedata_path=GAMEDATA, measured_path=MEASURED, gear_path=GEA
     for cls, key, name, role, model, p in SPECS:
         if specs and (cls, key) not in specs:
             continue
-        sr, hc, shown, w = derive_spec(items, cls, model, p, conv)
+        sr, hc, shown, w = derive_spec(items, cls, key, model, p, conv)
         worst = max(worst, w)
         result[(cls, key)] = (sr, hc, shown)
-        raid[(cls, key)] = derive_raid(items, cls, model, p, conv, sr[-1])
+        raid[(cls, key)] = derive_raid(items, cls, key, model, p, conv, sr[-1])
     report['fixpoint'] = round(worst, 4)
     built = built or time.strftime('%Y-%m-%d')
     info = {'built': built, 'gamedata': gd.get('build'), 'sim_commit': sim_commit,

@@ -428,6 +428,39 @@ def apply_quest_scan(src, info):
     return n
 
 
+TOP_ILVL = 55       # from here on an item nobody knows a level of is one of level 60 (the dungeon sets' vendors)
+LOW_ILVL = 15
+
+
+def quest_level(rec):
+    """The level a quest is done at: about four below its own, never before it can be taken; a class quest is given at its level."""
+    least = rec[3] or 0
+    if least and len(rec) > 7 and rec[7]:
+        return least
+    return max(least, (rec[2] or 0) - 4)
+
+
+def settle_levels(src, keep):
+    """The level an item counts from, once every quest level is known (apply_quest_scan). A quest record without any level
+    says nothing (the same quest often stands there twice); an item still at 0 takes the client's usual gap of five under
+    its item level, so no level 60 set reaches the lists of level 10 (D-288). In place; how many changed."""
+    n = 0
+    for iid, row in keep.items():
+        it, nums, level = row[0], row[1], row[2]
+        recs = [src.rows[i - 1] for i in nums]
+        new = level
+        quests = [quest_level(r) for r in recs if r[0] == 'Q' and (r[2] or r[3])]
+        if quests and all(r[0] == 'Q' for r in recs):
+            new = max(level, min(quests))
+        ilvl = it['ilvl'] or 0
+        if not new and ilvl >= LOW_ILVL:
+            new = 60 if ilvl >= TOP_ILVL else ilvl - 5
+        if new != level:
+            keep[iid] = row[:2] + (new,) + row[3:]
+            n += 1
+    return n
+
+
 def scan_quest_tags(qtags, info):
     """The learned quest types with the scanned ones where the quest log taught none."""
     out = dict(qtags)
@@ -2171,9 +2204,7 @@ def build(scan_items, collected, att, crafts=None, wowsrc=None,
             dropped['quality'] += 1
             continue
         level = it['min'] or 0
-        # a quest is done about four levels below its own level, and never before it can be taken
-        quest_levels = [max(src.rows[n - 1][3] or 0, (src.rows[n - 1][2] or 0) - 4)
-                        for n in nums if src.rows[n - 1][0] == 'Q']
+        quest_levels = [quest_level(src.rows[n - 1]) for n in nums if src.rows[n - 1][0] == 'Q']
         if kinds == {'Q'} and quest_levels:
             level = max(level, min(quest_levels))
         # an item that binds on pickup and is only crafted needs the skill yourself: about five
@@ -2832,6 +2863,7 @@ def main(argv=None):
     # the quest scan by id (D-104): levels where the sources have none, types the quest log did not teach
     qinfo = scan_quest_info(id_scans)
     took = apply_quest_scan(src, qinfo)
+    log(f'needed levels: {settle_levels(src, keep)} items take theirs from a quest\'s level or their item level')
     qtags = scan_quest_tags(qtags, qinfo)
     no_level = sum(1 for r in src.rows if r[0] == 'Q' and len(r) > 2 and not r[2])
     log(f'quest scan: {len(qinfo)} quests scanned, {took} quest levels taken; {no_level} quest sources still without a level')

@@ -152,10 +152,10 @@ local function parseStats(s, text)
     return s
 end
 
--- Rating needed for 1 % (1 skill point for defence) at level 60. Forever's ratings come from TBC (Lionheart Helm's 2 %
--- crit became 28 rating). Below 60 a point is worth more, on TBC's curve (level - 8) / 52; Forever ends at 60, so higher levels count as 60.
+-- Rating needed for 1 % (1 skill point for defence), the same on every level (D-288): the client's rating table has one value
+-- for all of them, and Forever's items carry 10 hit or 14 crit from level 30 on where Classic's had 1 %.
 -- GearWeights.lua carries the values the build used; these are the defaults without it.
-local RATING_60 = { HIT = 10, SHIT = 8, CRIT = 14, HASTE = 10, EXP = 10, DODGE = 12, PARRY = 15, BLOCK = 5, DEF = 1.5 }
+local RATING_60 = { HIT = 10, SHIT = 10, CRIT = 14, HASTE = 10, EXP = 10, DODGE = 12, PARRY = 15, BLOCK = 5, DEF = 1 }
 
 local function rating60(kind)
     local r = ns.GEAR_WEIGHTS and ns.GEAR_WEIGHTS.ratings
@@ -163,10 +163,7 @@ local function rating60(kind)
 end
 
 local function ratingPerPoint(kind, level)
-    local scale
-    if level <= 10 then scale = 2 / 52
-    else scale = (math.min(level, 60) - 8) / 52 end
-    return 1 / (rating60(kind) * scale)
+    return 1 / rating60(kind)
 end
 Gear.RatingPerPoint = ratingPerPoint
 
@@ -556,6 +553,17 @@ function Gear.Usable(class, row, level, spec)
         return true
     end
     return false
+end
+
+-- Whether a weapon cannot do the spec's main attack: from the level of its dagger attack (Mutilate) anything but a dagger in a
+-- hand (D-288); not for the own character while its talents say it has not learnt that attack.
+local DAGGER = 15
+function Gear.WrongWeapon(class, specKey, level, group, classID, sub)
+    if classID ~= 2 or sub == DAGGER or not (group == "1H" or group == "MH" or group == "OHW" or group == "2H") then return false end
+    local sp = Gear.SpecInfo(class, specKey)
+    local from = sp and sp.key == specKey and type(sp.p) == "table" and tonumber(sp.p.dagger)
+    if not from or level < from then return false end
+    return not (ns.OwnTalents and sp.p.dagger_node and ns.OwnTalents.Has(class, sp.p.dagger_node) == false)
 end
 
 function Gear.CanDualWield(class, level, spec)
@@ -1048,7 +1056,9 @@ local function effectValues(class, spec, level)
     if (tonumber(level) or 0) < EFFECT_LEVEL or not class or not spec then return nil end
     if ns.Get("bis.effects") == false then return nil end   -- l10n-ok: setting key
     local B = ns.BIS
-    local fv = type(B) == "table" and type(B.FV) == "table" and B.FV[class .. "/" .. spec]
+    local FV = type(B) == "table" and type(B.FV) == "table" and B.FV or nil
+    -- a spec the simulation has no character of takes the values of the one it is kin to (base)
+    local fv = FV and (FV[class .. "/" .. spec] or FV[class .. "/" .. tostring((Gear.SpecInfo(class, spec) or {}).base)])
     return type(fv) == "table" and FX_KEY[fv.u] and fv or nil
 end
 
@@ -1535,8 +1545,9 @@ function Gear.PicksFor(class, spec, level, plan, exclude)
     plan = plan or "auto"
     local exItem = type(exclude) == "table" and exclude.item or nil
     local two = false
+    local base = (Gear.SpecInfo(class, spec) or {}).base
     for _, p in ipairs(list) do
-        if type(p) == "table" and p.class == class and p.spec == spec and type(p.from) == "number" and type(p.to) == "number"
+        if type(p) == "table" and p.class == class and (p.spec == spec or (base and p.spec == base)) and type(p.from) == "number" and type(p.to) == "number"
             and level >= p.from and level <= p.to and type(p.slot) == "string" and not (exItem and exItem[p.item]) then
             local row = Gear.Item(p.item)
             local group = row and GROUP[row[1]]
@@ -1668,7 +1679,8 @@ function Gear.Best(opts)
     for id, row in pairs(d.I) do
         seen = seen + 1
         if seen % 100 == 0 then ns.Pause() end
-        if not (exItem and exItem[id]) and (row[4] or 0) <= level and Gear.Usable(class, row, level, opts.spec) then
+        if not (exItem and exItem[id]) and (row[4] or 0) <= level and Gear.Usable(class, row, level, opts.spec)
+            and not Gear.WrongWeapon(class, opts.spec, level, GROUP[row[1]], row[2], row[3]) then
             local ok, effort, epicW = false, nil, false
             for i = Gear.FIRST_SOURCE, #row do
                 local rec = d.S[row[i]]

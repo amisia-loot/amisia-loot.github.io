@@ -14,7 +14,7 @@ local _, ns = ...
 
 ns.LazyData("ENCHANT", [=[
 return {
-build="1.60.1.71619",built="2026-12-25",
+build="1.60.1.71619",built="2026-12-26",
 E={
 [15]="RESISTANCE0_NAME=8;STAMINA=1|0|0|Stamina +$k2 and Armor +$k1",
 [24]="INTELLECT=2|0|0|Intellect +2",
@@ -81,9 +81,9 @@ E={
 [911]="|1|0|Minor Speed Increase",
 [912]="|2|0|Demonslaying",
 [913]="INTELLECT=8|0|0|Intellect +8",
-[923]="DEFENSE_SKILL_RATING=10|0|0|Defense +7",
-[924]="DEFENSE_SKILL_RATING=4|0|0|Defense +3",
-[925]="DEFENSE_SKILL_RATING=8|0|0|Defense +5",
+[923]="DEFENSE_SKILL_RATING=7|0|0|Defense +7",
+[924]="DEFENSE_SKILL_RATING=3|0|0|Defense +3",
+[925]="DEFENSE_SKILL_RATING=5|0|0|Defense +5",
 [926]="|1|0|+8 Frost Resistance",
 [927]="STRENGTH=7|0|0|Strength +7",
 [928]="AGILITY=3;INTELLECT=3;SPIRIT=3;STAMINA=3;STRENGTH=3|0|0|All Stats +3",
@@ -143,12 +143,12 @@ E={
 [2566]="SPELL_DAMAGE_DONE=8;SPELL_HEALING_DONE=24|0|0|Healing Spells +24",
 [2567]="SPIRIT=22|0|0|Spirit +22",
 [2568]="INTELLECT=22|0|0|Intellect +22",
-[2583]="DEFENSE_SKILL_RATING=10;STAMINA=10|1|0|Defense +7/Stamina +10/Block Value +15",
-[2584]="DEFENSE_SKILL_RATING=10;SPELL_HEALING_DONE=24;STAMINA=10|0|0|Defense +7/Stamina +10/Healing Spells +24",
+[2583]="DEFENSE_SKILL_RATING=7;STAMINA=10|1|0|Defense +7/Stamina +10/Block Value +15",
+[2584]="DEFENSE_SKILL_RATING=7;SPELL_HEALING_DONE=24;STAMINA=10|0|0|Defense +7/Stamina +10/Healing Spells +24",
 [2585]="ATTACK_POWER=28|1|0|Attack Power +28/Dodge +1%",
 [2586]="HIT_MELEE_RATING=10;RANGED_ATTACK_POWER=24;STAMINA=10|0|0|Ranged Attack Power +24/Stamina +10/Hit +1%",
 [2587]="INTELLECT=15;SPELL_POWER=13|0|0|Healing and Spell Damage +13/Intellect +15",
-[2588]="HIT_SPELL_RATING=8;SPELL_POWER=18|0|0|Healing and Spell Damage +18/Spell Hit +1%",
+[2588]="HIT_SPELL_RATING=10;SPELL_POWER=18|0|0|Healing and Spell Damage +18/Spell Hit +1%",
 [2589]="SPELL_POWER=18;STAMINA=10|0|0|Healing and Spell Damage +18/Stamina +10",
 [2590]="MANA_REGENERATION=4;SPELL_HEALING_DONE=24;STAMINA=10|0|0|Mana Regen +4/Stamina +10/Healing Spells +24",
 [2591]="INTELLECT=10;SPELL_HEALING_DONE=24;STAMINA=10|0|0|Intellect +10/Stamina +10/Healing Spells +24",

@@ -317,7 +317,7 @@ L["1 Boss"] = true
 L["%d Bosse"] = "%d bosses"
 
 -- UI/Pages/RaidLog.lua
-L["Kampf"] = "Fight"
+L["Bosskampf"] = "Boss fight"
 L["Kampf (Ende)"] = "Fight (end)"
 L["Für heute vor dem Raid gibt es noch keinen Raid-Log."] = "There is no raid log yet for tonight before the raid."
 L["Heute, vor dem Raid · %d auf der Ersatzbank"] = "Tonight, before the raid · %d on the bench"

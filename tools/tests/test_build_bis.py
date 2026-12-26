@@ -140,8 +140,47 @@ def test_rating_curve_matches_gear_lua():
     c = bb.Conv()
     assert math.isclose(c.rating_pp('HIT', 60) * 10, 1)
     assert math.isclose(c.rating_pp('CRIT', 60) * 14, 1)
-    assert math.isclose(c.rating_pp('HIT', 34), 2 * c.rating_pp('HIT', 60))
-    assert c.rating_pp('HIT', 5) == c.rating_pp('HIT', 10)
+    # one value for every level (the client's CombatRatings), no curve below 60
+    assert all(c.rating_pp(k, lv) == c.rating_pp(k, 60) for k in bb.RATING_60 for lv in (1, 10, 34, 59))
+
+
+def test_the_class_curve_is_the_clients():
+    """tools/class_curve.json: 60 levels for nine classes from PlayerExpectedStat; a point gives less with every level,
+    warriors and rogues have no spell crit; a folder with the table gives the same, one with a hole keeps the file."""
+    curve = bb.load_curve()
+    for part in ('agi', 'int'):
+        assert sorted(curve[part]) == sorted(bb.CLASS_ORDER)
+        for cls, line in curve[part].items():
+            assert len(line) == 60 and line == sorted(line, reverse=True), (part, cls)
+    assert curve['int']['WARRIOR'][59] == 0 and curve['agi']['ROGUE'][19] == 0.1235 and curve['agi']['ROGUE'][59] == 0.0345
+    c = bb.Conv()
+    assert c.agi_per_crit('ROGUE', 60) == pytest.approx(29, rel=0.01) and c.agi_per_dodge('ROGUE', 60) == pytest.approx(14.5, rel=0.01)
+    assert c.int_per_crit('WARRIOR', 60) == float('inf') and c.agi_per_crit('MAGE', 99) == c.agi_per_crit('MAGE', 60)
+
+
+def test_the_curve_from_a_table(tmp_path):
+    ids = {v: k for k, v in bb.CLASS_IDS.items()}
+    head = ['ID', 'Level', 'ClassID', 'ContentSetID', 'BaseMana', 'HPPerStamina', 'BaseItemLevel', 'CritPerAgility', 'SpellCritPerIntellect']
+    rows = [[n * 100 + lv, lv, ids[cls], 0, 0, 15, 1, 0.01 / lv, 0.02 / lv] for n, cls in enumerate(bb.CLASS_ORDER) for lv in range(1, 61)]
+    write_csv(tmp_path, 'PlayerExpectedStat', head, rows)
+    got = bb.read_curve(str(tmp_path))
+    assert got['agi']['MAGE'][0] == 1 and got['int']['DRUID'][9] == 0.2
+    out = tmp_path / 'curve.json'
+    bb.keep_curve(str(tmp_path), str(out))
+    assert json.loads(out.read_text(encoding='utf-8')) == got
+    write_csv(tmp_path, 'PlayerExpectedStat', head, rows[1:])
+    assert bb.read_curve(str(tmp_path)) is None and bb.read_curve(None) is None
+
+
+def test_spirit_and_health():
+    """Own readings (mana per second at rest): 12 at 48 spirit, 6.5 at 26, 5.75 at 23, 15.5 at 74, 14.5 at 66."""
+    c = bb.Conv()
+    for spi, regen in ((48, 12.001), (26, 6.501), (23, 5.751), (74, 15.501), (66, 14.501)):
+        assert c.spirit_regen('PRIEST', spi) / 5 == pytest.approx(regen, abs=0.002)
+    assert c.spirit_slope('MAGE', 30) == 1.25 and c.spirit_slope('MAGE', 80) == 0.625 and c.spirit_slope('ROGUE', 30) == 0
+    # a level 60 warrior: 1689 health of the class, 1 for each of the first 20 stamina, then 15
+    assert bb.health('WARRIOR', 60, 120) - bb.health('WARRIOR', 60, 20) == 1500
+    assert bb.health('WARRIOR', 60, 20) == pytest.approx(1689 + 20, rel=0.02)
 
 
 REAL_LINE = ('AMISIA-WERTE 1 SHAMAN 18 race=Orc hp=509 mana=553 str=53,53,15,0 agi=35,35,11,0 sta=53,53,15,0 '
@@ -171,32 +210,32 @@ def test_measured_slopes_and_ratings(tmp_path):
     b = bb.parse_werte('AMISIA-WERTE 1 ROGUE 60 agi=271,271,0,0 crit=19 int=40,40,0,0 sc2=2')
     m = bb.derive_measured([a, b])
     assert m['rating60']['CRIT'] == 14 and m['rating60']['HIT'] == 12.5, 'one rating pair pins its kind'
-    # 29 agility for 1 % between the two: the default for rogues at 60
-    assert m['agiPerCritScale']['ROGUE'] == pytest.approx(1.0)
+    # 29 agility for 1 % between the two: the client's curve for rogues at 60
+    assert m['agiPerCritScale']['ROGUE'] == pytest.approx(1.0, abs=0.001)
     assert 'ROGUE' not in m['intPerCritScale'], 'the same intellect pins nothing'
     assert m['unpinned'] == []
     old = bb.parse_werte('AMISIA-WERTE level=60 class=ROGUE agi=300 crit=10.35;cr_CRIT=28:2 junk=x')
     assert old['level'] == 60 and old['class'] == 'ROGUE' and old['ratings']['CRIT'] == [28, 2], 'the older test form'
     path = tmp_path / 'measured.json'
-    path.write_text(json.dumps({'samples': [a, b], 'overrides': {'manaPerSpirit5': {'MAGE': 0.7}}}), encoding='utf-8')
+    path.write_text(json.dumps({'samples': [a, b], 'overrides': {'rating60': {'DODGE': 11}}}), encoding='utf-8')
     c = bb.Conv(bb.load_measured(str(path)))
-    assert c.rating60['HIT'] == 12.5 and c.spirit['MAGE'] == 0.7 and c.sources == ['ROGUE 60', 'ROGUE 60']
+    assert c.rating60['HIT'] == 12.5 and c.rating60['DODGE'] == 11 and c.sources == ['ROGUE 60', 'ROGUE 60']
     assert bb.Conv(bb.load_measured(str(tmp_path / 'none.json'))).rating60 == bb.RATING_60
 
 
 def test_the_committed_measurements_load():
-    """tools/bis_measured.json: the shaman at 18 with and without an agility item pins the slope
-    (8.79 agility per percent, about 1.46 times Classic's curve) and the base crit; the paladin at 9
-    is a single point. Unmeasured classes take the shaman's factor."""
+    """tools/bis_measured.json against the client's curve: the shaman at 18 with and without an agility item and the
+    priest at 23 with and without intellect give its slopes to the third decimal; the paladin at 9 is a single point."""
     m = bb.load_measured(bb.MEASURED)
-    assert m['agiPerCritScale']['SHAMAN'] == pytest.approx(8.79 / 6.0, rel=0.01)
+    assert m['agiPerCritScale']['SHAMAN'] == pytest.approx(1, abs=0.002)
+    assert m['intPerCritScale']['PRIEST'] == pytest.approx(1, abs=0.002)
     assert m['baseCrit']['SHAMAN'] == pytest.approx(7.58, abs=0.01)
     assert 'PALADIN 9' in m['unpinned'] and 'PALADIN' not in m['agiPerCritScale']
     c = bb.Conv(m)
     assert c.agi_per_crit('SHAMAN', 18) == pytest.approx(8.79, rel=0.01)
-    assert c.agi_per_crit('PALADIN', 9) == pytest.approx(20 * 10 / 60 * m['agiPerCritScale']['SHAMAN'])
-    assert c.base_crit('PALADIN') == bb.BASE_CRIT['PALADIN'] and c.base_crit('SHAMAN') == pytest.approx(7.58, abs=0.01)
-    # the paladin's point as a check of that estimate: within a percent of crit
+    assert c.off_curve == {}
+    assert bb.Conv(dict(m, agiPerCritScale={'MAGE': 1.2})).off_curve == {'MAGE agility': 1.2}
+    # the paladin's point as a check: within a percent of crit
     pal = next(s for s in json.load(open(bb.MEASURED, encoding='utf-8'))['samples'] if s['class'] == 'PALADIN')
     assert abs(c.base_crit('PALADIN') + pal['agi'] / c.agi_per_crit('PALADIN', 9) - pal['crit']) < 1.0
 
@@ -260,7 +299,7 @@ def test_tank_weights_are_the_derivative_of_effective_health():
 
     def eh(armor_items, sta):
         rr = dict(r, ARMOR=armor_items, STA=sta)
-        hp = bb.base_hp('WARRIOR', 60) + 10 * rr['STA']
+        hp = bb.health('WARRIOR', 60, rr['STA'])
         K = 400 + 85 * 62
         armor = rr['ARMOR'] + 2 * rr['AGI']
         dodge = (rr['AGI'] / conv.agi_per_crit('WARRIOR', 60)) / 100
@@ -475,7 +514,7 @@ def test_weights_file_has_our_own_header(tmp_path, wago):
                 if sp.model == 'caster':
                     assert sp.Raid[12].INT < 0.5 * sp.Speedrun[12].INT and sp.Raid[12].RDPS is None, (cls, sp.key)
                     assert sp.Raid[12].HASTE > sp.Speedrun[12].HASTE, (cls, sp.key)
-    assert n == len(bb.SPECS) == 22
+    assert n == len(bb.SPECS) == 29
     assert G.model.raid.level == 60 and G.model.raid.spellMiss == 16 and G.model.raid.meleeMiss == 9
 
 
@@ -530,7 +569,7 @@ def test_spell_power_counts_for_casters_and_healers():
 
 def test_measured_pairs_confirm_the_model():
     """Warrior 15 with a strength/stamina item off: 2 attack power per strength, 10 health per
-    stamina (the tank model's unit), crit unchanged. Priest 23 with an intellect/spirit cloak off:
+    stamina (read in October; the servers give 15 since 2026-12-01, HP_PER_STA), crit unchanged. Priest 23 with an intellect/spirit cloak off:
     19.8 intellect per 1 % spell crit and 0.625 mana per spirit and five seconds (Classic's value)."""
     samples = json.load(open(bb.MEASURED, encoding='utf-8'))['samples']
     war = sorted((s for s in samples if s['class'] == 'WARRIOR'), key=lambda s: s['str'])
@@ -542,7 +581,7 @@ def test_measured_pairs_confirm_the_model():
     m = bb.load_measured(bb.MEASURED)
     c = bb.Conv(m)
     assert c.int_per_crit('PRIEST', 23) == pytest.approx(19.8, rel=0.01)
-    assert c.base_spell_crit('PRIEST') == pytest.approx(0.8, abs=0.01)
+    assert m['baseSpellCrit']['PRIEST'] == pytest.approx(c.base_spell_crit('PRIEST'), abs=0.01)
     assert m['manaPerSpirit5']['PRIEST'] == pytest.approx(0.625)
 
 
@@ -577,10 +616,10 @@ def test_werte_lines_must_be_finite(tmp_path, capsys):
 def test_set_bonus_percent_auras_become_level_60_ratings():
     # +2 % hit (Devilsaur), +1 % spell hit, +1 % crit, +1 % spell crit, +10 defence
     assert bb.set_bonus_text([[6, 54, 2, 0]]) == 'HIT_MELEE_RATING=20'
-    assert bb.set_bonus_text([[6, 55, 1, 0]]) == 'HIT_SPELL_RATING=8'
+    assert bb.set_bonus_text([[6, 55, 1, 0]]) == 'HIT_SPELL_RATING=10'
     assert bb.set_bonus_text([[6, 52, 1, 0]]) == 'CRIT_MELEE_RATING=14'
     assert bb.set_bonus_text([[6, 57, 1, 0]]) == 'CRIT_SPELL_RATING=14'
-    assert bb.set_bonus_text([[6, 30, 10, 95]]) == 'DEFENSE_SKILL_RATING=15'
+    assert bb.set_bonus_text([[6, 30, 10, 95]]) == 'DEFENSE_SKILL_RATING=10'
     # a proc or a spell modifier stays unscored
     assert bb.set_bonus_text([[6, 42, 0, 0]]) is None and bb.set_bonus_text([[6, 107, 5, 11]]) is None
 

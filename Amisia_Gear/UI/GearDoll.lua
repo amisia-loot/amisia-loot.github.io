@@ -17,7 +17,7 @@ local GOLD = T.GOLD
 local SECTIONS = {
     { key = "armor", label = L["Rüstung"], slots = { "HEAD", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "WAIST", "LEGS", "FEET" } },
     { key = "jewel", label = L["Schmuck##Abschnitt"], slots = { "NECK", "FINGER1", "FINGER2", "TRINKET1", "TRINKET2" } },
-    { key = "weapon", label = L["Waffen"], slots = { "MAINHAND", "OFFHAND", "RANGED" } },
+    { key = "weapon", label = L["Bewaffnung"], slots = { "MAINHAND", "OFFHAND", "RANGED" } },
 }
 local INV = {}
 for _, sl in ipairs(Gear.SLOTS) do INV[sl.key] = sl.inv end

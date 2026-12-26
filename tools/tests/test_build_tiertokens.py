@@ -30,8 +30,8 @@ def test_tokens_and_pieces_meet_by_class_and_place():
     pieces = bt.pieces_of(rows((2104, (11, 12)), (2105, (21, 22)), (2098, (31,)), (999, (5,))), SCAN)
     assert pieces == {(2104, 'HEAD'): 11, (2104, 'CHEST'): 12, (2105, 'HEAD'): 21, (2105, 'CHEST'): 22, (2098, 'HEAD'): 31}
     assert bt.join(tokens, pieces) == {
-        1: [('PRIEST', ('disc', 'holy'), 11), ('PRIEST', ('shadow',), 21), ('MAGE', (), 31)],
-        3: [('PRIEST', ('disc', 'holy'), 12), ('PRIEST', ('shadow',), 22)]}
+        1: [('PRIEST', ('disc', 'discheal', 'holy'), 11), ('PRIEST', ('shadow',), 21), ('MAGE', (), 31)],
+        3: [('PRIEST', ('disc', 'discheal', 'holy'), 12), ('PRIEST', ('shadow',), 22)]}
 
 
 def test_a_gap_stops_the_build():

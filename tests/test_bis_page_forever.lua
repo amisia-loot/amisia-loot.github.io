@@ -49,7 +49,7 @@ assert(has(f.counts:GetText(), "Level 60") and has(f.counts:GetText(), "2 Upgrad
 local G = f.goals
 assert(has(G.list.rows[1].best:GetText(), "Baronshelm") and G.list.rows[1].src:GetText() == "Stratholme: Baron Totenschwur",
     G.list.rows[1].src:GetText())
-assert(G.title:GetText() == "Kopf · Bestes für Waffen/Furor (geraten)", G.title:GetText())
+assert(G.title:GetText() == "Kopf · Bestes für Waffen (geraten)", G.title:GetText())
 assert(has(G.explain:GetText(), "+60 Punkte") and has(G.explain:GetText(), "30 Stärke x 2,0 = 60"), G.explain:GetText())
 assert(not has(G.explain:GetText(), "Obergrenze"), "no hit note on Forever")
 -- the table button opens the level-range planner

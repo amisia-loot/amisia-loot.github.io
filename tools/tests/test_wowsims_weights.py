@@ -54,7 +54,7 @@ def test_load_maps_the_specs_by_hand(capsys):
     assert sims['PRIEST'] == [
         {'name': 'Schatten', 'spec': 'shadow', 'w': {'INT': 0.24, 'SP': 1.0, 'SP_SHADOW': 1.0, 'SPI': 0.01, 'HIT': 1.14,
                                                       'CRIT': 0.84, 'HASTE': 0.73}},
-        {'name': 'Schmettern', 'spec': None, 'w': {'INT': 0.58, 'SP': 1.0, 'SP_HOLY': 0.81, 'MP5': 1.46}}]
+        {'name': 'Schmettern', 'spec': 'disc', 'w': {'INT': 0.58, 'SP': 1.0, 'SP_HOLY': 0.81, 'MP5': 1.46}}]
     assert sims['DRUID'] == [{'name': 'Bär', 'spec': 'bear', 'w': {'STA': 1.0029, 'ARMOR': 0.1744, 'DPS': 3.0931}}]
     err = capsys.readouterr().err
     assert '"Mind Flay Only" has no name in SPECS' in err and 'StatFancyNewStat' in err
@@ -230,7 +230,7 @@ def test_load_sets_maps_the_presets_by_hand(capsys):
          'items': {'HEAD': 10041, 'NECK': 18691, 'CHEST': 14152, 'MAINHAND': 22799, 'RANGED': 13938}},
         {'name': 'Feuer Pre-BiS', 'spec': 'fire',
          'items': {'HEAD': 10041, 'NECK': 18691, 'CHEST': 14152, 'FINGER1': 942, 'FINGER2': 1156}}]
-    assert [(t['name'], t['spec']) for t in sets['WARRIOR']] == [('Furor Pre-BiS', 'dps'), ('Waffen Pre-BiS', 'dps')]
+    assert [(t['name'], t['spec']) for t in sets['WARRIOR']] == [('Furor Pre-BiS', 'fury'), ('Waffen Pre-BiS', 'dps')]
     assert sets['WARRIOR'][0]['items'] == {'HEAD': 12640, 'MAINHAND': 12940, 'OFFHAND': 12939}
     err = capsys.readouterr().err
     assert 'the same items as "Arkan Pre-BiS"' in err

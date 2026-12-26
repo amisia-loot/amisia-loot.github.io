@@ -241,27 +241,37 @@ def test_a_set_bonus_is_measured_alone(tmp_path):
     assert s.measured(('sets', '9:2', 0, (1, 2), False))[0] == {'none': 'unknown'} and seen == [3, 4]
 
 
+def test_every_spec_keeps_the_unit_of_its_character():
+    """The committed values: a cat's effect is attack power, though the class's first character is a caster."""
+    with open(bb.EFFECT_VALUES, encoding='utf-8') as fh:
+        builds = json.load(fh)['builds']
+    want = {bb.OWN_SPEC.get(n, b['spec']): b['unit'] for n, b in builds.items()}
+    got = {k: v['u'] for k, v in bb.effect_worth().items()}
+    assert got and got == {k: want[k] for k in got} and got['DRUID/feral'] == got['SHAMAN/enh'] == 'AP'
+
+
 def test_the_smallest_value_of_a_spec_reaches_the_addon(tmp_path):
-    builds = {'arms': {'spec': 'WARRIOR/dps', 'unit': 'AP'}, 'fury': {'spec': 'WARRIOR/dps', 'unit': 'AP'},
+    # two characters of one spec, and one that is a spec of its own since D-288
+    builds = {'arms': {'spec': 'WARRIOR/dps', 'unit': 'AP'}, 'slam': {'spec': 'WARRIOR/dps', 'unit': 'AP'}, 'fury': {'spec': 'WARRIOR/dps', 'unit': 'AP'},
               'frost': {'spec': 'MAGE/frost', 'unit': 'SP'}}
     t = {'t': ev.text_hash('x')}
     data = {'sim': ev.CLI_VERSION, 'open': {'items': ['7']}, 'builds': builds,
-            'items': {'5': {'arms': dict(t, v=40.4), 'fury': dict(t, v=31.6), 'fury OH': dict(t, v=12), 'frost': dict(t, none='unknown')},
-                      '6': {'arms': dict(t, v=40), 'fury': dict(t, none='small', v=1)}, '7': {'arms': dict(t, v=90)}},
+            'items': {'5': {'arms': dict(t, v=40.4), 'slam': dict(t, v=31.6), 'fury': dict(t, v=25), 'fury OH': dict(t, v=12), 'frost': dict(t, none='unknown')},
+                      '6': {'arms': dict(t, v=40), 'slam': dict(t, none='small', v=1)}, '7': {'arms': dict(t, v=90)}},
             'sets': {'41:2': {'fury': {'v': 20}}, '41:4': {'fury': {'v': 7}}}, 'enchants': {'1900': {'arms': {'v': 60}, 'fury OH': {'v': 30}}}}
     p = str(tmp_path / 'v.json')
     ev.save_values(data, p)
     assert ev.load_values(p) == data, 'written and read alike'
     worth = bb.effect_worth(p)
-    assert worth == {'WARRIOR/dps': {'u': 'AP', 'I': {5: 32}, 'O': {5: 12}, 'S': {41: {2: 20, 4: 7}}, 'E': {1900: 60},
-                                     'EO': {1900: 30}}}
+    assert worth == {'WARRIOR/dps': {'u': 'AP', 'I': {5: 32}, 'E': {1900: 60}},
+                     'WARRIOR/fury': {'u': 'AP', 'I': {5: 25}, 'O': {5: 12}, 'S': {41: {2: 20, 4: 7}}, 'EO': {1900: 30}}}
     text = '\n'.join(bb.render_worth(worth))
     assert '["WARRIOR/dps"] = { u = "AP",' in text and 'S = { [41] = { [2] = 20, [4] = 7 } },' in text
     assert bb.effect_worth(str(tmp_path / 'none.json')) == {}
     # what changed since the measurement counts no more: the effect's text, a bonus that is plain stats now
     sets = {41: {'b': [[2, ''], [4, ''], [4, 'ATTACK_POWER=5']]}}
-    got = bb.effect_worth(p, fx={5: 'x'}, sets=sets)['WARRIOR/dps']
-    assert got['I'] == {5: 32} and got['S'] == {41: {2: 20}}
+    got = bb.effect_worth(p, fx={5: 'x'}, sets=sets)['WARRIOR/fury']
+    assert got['I'] == {5: 25} and got['S'] == {41: {2: 20}}
     assert 'I' not in bb.effect_worth(p, fx={5: 'y'}, sets=sets)['WARRIOR/dps']
     ev.save_values(dict(data, sim='v0.1'), p)
     assert bb.effect_worth(p) == {}, 'values of another simulation'

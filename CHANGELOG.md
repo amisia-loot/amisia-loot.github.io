@@ -5,6 +5,22 @@ heading "Unreleased" with the change itself; `build.py release` turns them into 
 
 ## Unreleased
 
+- fix(gear): suggestions for levels 10 to 59 fit the level (F-378)
+
+    About 190 rewards and vendor items of the level 60 sets stood in the data without a level and were suggested from level 10 on. A quest reward now counts from the level its quest is done at.
+
+- fix(gear): stats are converted with the client's own values for every class and level (F-378)
+
+    Crit per agility and intellect, health per stamina and mana per spirit come from the game. Hit and crit rating no longer count several times too much at low levels. Druids get weapon damage counted in cat and bear form.
+
+- feat(gear): every specialization has its own values, and talents count (F-378)
+
+    Arms and Fury, Marksmanship, Beast Mastery and Survival, Combat, Assassination and Subtlety, Demonology, Discipline for healing and for damage. Amisia reads your talents to tell which one you play, and counts what they do to hit, crit, the off hand and attributes.
+
+- feat(gear): a bag window can show an upgrade arrow with the same answer as the tooltip (F-378)
+
+    VuloForeverUI's bags use it.
+
 ## [v2.172.1](https://github.com/amisia-loot/amisia/releases/tag/v2.172.1) (2026-12-25)
 
 [Full Changelog](https://github.com/amisia-loot/amisia/compare/v2.172.0...v2.172.1) [Previous Releases](https://github.com/amisia-loot/amisia/releases)

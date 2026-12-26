@@ -6,6 +6,8 @@ import os
 import random
 import sys
 
+import pytest
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -43,13 +45,16 @@ def test_the_slopes_are_the_weights():
     """One point of each stat changes the model by what derive() weighs it at the same reference
     (Speedrun). Left out on purpose: a tank's haste (the weights take four fifths of crit, the model
     the swing time) and, for casters, spirit and mana per 5 with regeneration in the state (the model
-    counts regeneration into the mana pool, the weights only the bar): those run with neither here."""
+    counts regeneration into the mana pool, the weights only the bar): those run with neither here. With the talents
+    usual at the level, which change what the attributes and crits are worth (F-378)."""
     conv = conv_of()
     bad = []
-    for cls, key, _name, _role, model, p in bb.SPECS:
-        pp = bb.m_params(cls, model, p)
+    for cls, key, _name, _role, model, p0 in bb.SPECS:
         for level in (12, 27, 45, 60):
+            p = bb.with_talents(cls, key, p0, level)
+            pp = bb.m_params(cls, model, p)
             ref = ref_for(cls, level, p.get('plan', '2H'))
+            ref['spellhit'] = 0     # below the cap with the talents' hit, else no slope
             speed, _hard, _shown = bb.derive(cls, model, p, ref, conv)
             st = bb.m_state_from_ref(cls, pp, ref, conv)
             if model in ('caster', 'heal'):
@@ -62,6 +67,9 @@ def test_the_slopes_are_the_weights():
             for kind, weights in sets:
                 for k in KEYS:
                     if model == 'tank' and k == 'HASTE':
+                        continue
+                    # without spirit in the state the first points give more than the weights' slope past 50
+                    if model in ('caster', 'heal') and k == 'SPI' and ref['SPI'] >= bb.SPIRIT_AT:
                         continue
                     # a two-hander would end a rogue's dual wield: its weapon damage goes to the main hand
                     melee = 'MH' if p.get('plan') == 'DW' else '2H'
@@ -119,6 +127,13 @@ def to_lua(lua, v):
     return v
 
 
+def plain(v):
+    """Lists as Lua has them (1, 2, ...)."""
+    if isinstance(v, dict):
+        return {k: plain(x) for k, x in v.items()}
+    return {i: plain(x) for i, x in enumerate(v, 1)} if isinstance(v, (list, tuple)) else v
+
+
 def from_lua(t):
     return {k: (from_lua(v) if hasattr(v, 'items') else v) for k, v in t.items()}
 
@@ -136,14 +151,17 @@ def test_python_and_lua_alike():
     rnd = random.Random(11)
     from_ref = lua.eval('function(c, p, ref) return NS.Model.FromRef(c, p, ref) end')
     change = lua.eval('function(c, p, kind, st, o, i, wb) return NS.Model.Change(c, p, kind, st, o, i, wb) end')
-    params = lua.eval('function(c, k) return (NS.Model.Params(c, k)) end')
+    params = lua.eval('function(c, k, level) return (NS.Model.Params(c, k, level)) end')
     checked = 0
-    for cls, key, _name, _role, model, p in bb.SPECS:
-        pp = bb.m_params(cls, model, p)
-        lp = params(cls, key)
-        assert from_lua(lp) == pp, (cls, key, from_lua(lp), pp)
+    for cls, key, _name, _role, model, p0 in bb.SPECS:
+        assert plain(from_lua(params(cls, key))) == plain(bb.m_params(cls, model, p0)), (cls, key)
         for n in range(25):
             level = rnd.choice((8, 15, 24, 33, 47, 60))
+            # the talents usual at the level, summed on both sides
+            p = bb.with_talents(cls, key, p0, level)
+            pp = bb.m_params(cls, model, p)
+            lp = params(cls, key, level)
+            assert from_lua(lp.t or lua.table()) == pytest.approx(pp['t'], abs=1e-6), (cls, key, level)
             ref = ref_for(cls, level, p.get('plan', '2H'), rnd=rnd)
             st = bb.m_state_from_ref(cls, pp, ref, conv)
             lst = from_lua(from_ref(cls, lp, to_lua(lua, ref)))
@@ -193,8 +211,8 @@ def test_gear_weights_carry_the_model():
     assert {k: got['raid'][k] for k in ('meleeMiss', 'dwMiss', 'spellMiss', 'targetDodge', 'levels', 'scarce')} == \
         {k: bb.RAID[k] for k in ('meleeMiss', 'dwMiss', 'spellMiss', 'targetDodge', 'levels', 'scarce')}
     for cls in bb.CLASS_ORDER:
-        assert abs(got['agi60'][cls] - want['agi60'][cls]) < 1e-3, cls
-        assert abs(got['int60'][cls] - want['int60'][cls]) < 1e-3, cls
+        for part in ('agi', 'int'):
+            assert [got[part][cls][i] for i in range(1, 61)] == want[part][cls], (part, cls)
     by = {(c, k): (m, p) for c, k, _n, _r, m, p in bb.SPECS}
     for cls in bb.CLASS_ORDER:
         specs = G.specs[cls]

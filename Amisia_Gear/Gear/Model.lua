@@ -40,8 +40,23 @@ local function interp(t, level)
 end
 
 local function rp(kind, level) return Gear.RatingPerPoint(kind, level) end
-local function apc(class, level) return C().agi60[class] * math.max(level, 10) / 60 end
-local function ipc(class, level) return C().int60[class] * math.max(level, 10) / 60 end
+-- points per percent crit at a level, from the client's own table (percent per point times 10000); infinite for a class without
+local function per(line, level)
+    local v = line[math.max(1, math.min(level, 60))]
+    return v and v > 0 and 10000 / v or math.huge
+end
+local function apc(class, level) return per(C().agi[class], level) end
+local function ipc(class, level) return per(C().int[class], level) end
+local function apd(class, level) return apc(class, level) / (C().dodge[class] or 1) end
+-- mana per five seconds spirit gives outside the five-second rule: more for the first points
+local function spiritSlope(class, spi)
+    local c = C()
+    return (c.spirit[class] or 0) * (spi < c.spiAt and c.spiLow or c.spiHigh)
+end
+local function spiritRegen(class, spi)
+    local c = C()
+    return (c.spirit[class] or 0) * (c.spiLow * math.min(spi, c.spiAt) + c.spiHigh * math.max(spi - c.spiAt, 0))
+end
 local function lowLevelPenalty(level)
     local learnt = math.max(1, level - 2)
     return 1 - math.max(0, 20 - learnt) * 0.0375
@@ -53,13 +68,48 @@ local function baseAttr(class, level, key)
     return 20 + (b60 - 20) * (math.max(level, 1) - 1) / 59
 end
 
-function Model.Params(class, specKey)
+-- The parameters of a spec's model; with a level what talents do to it (t, tools/talent_model.py): the usual ones of the level, with own the character's.
+local NONE = {}
+local withT = setmetatable({}, { __mode = "k" })
+function Model.Params(class, specKey, level, own)
     if not Model.Available() then return nil end
     local sp = Gear.SpecInfo(class, specKey)
-    return sp and sp.p or nil, sp
+    local p = sp and sp.p or nil
+    local OT = ns.OwnTalents
+    if not p or not level or not OT then return p, sp end
+    local t = own and OT.Own(class, sp.key, level) or OT.Usual(class, sp.key, level)
+    if not next(t) then return p, sp end
+    local by = withT[p]
+    if not by then by = setmetatable({}, { __mode = "k" }); withT[p] = by end
+    local out = by[t]
+    if not out then
+        out = Gear.Copy(p)
+        out.t = t
+        if type(p.threat) == "table" then
+            -- a tank's threat: its plain hits, so only what changes attributes and hitting
+            out.threat = Gear.Copy(p.threat)
+            out.threat.t = { STR = t.STR, AGI = t.AGI, hit = t.hit, exp = t.exp }
+        end
+        by[t] = out
+    end
+    return out, sp
 end
 
 local function physOf(p) return p.model == "phys" and p or p.threat or {} end
+local function tal(p) return p.t or NONE end
+
+-- How often a tank counts an item's armour: the bear's form (the dire bear's from its level), talents.
+local function armorMult(p, level)
+    if p.model ~= "tank" then return 1 end
+    local late = p.armor_late
+    local m = late and level >= late[1] and late[2] or p.armor_mult or 1
+    return m * (1 + (tal(p).armi or 0))
+end
+
+-- How much of a weapon's damage per second counts against attack power: all of it at 10, at 60 what the simulation finds.
+local function weaponShare(p, level)
+    return 1 + ((p.wd or 1) - 1) * math.min(1, math.max(level - 10, 0) / 50)
+end
 
 -- States
 
@@ -78,37 +128,42 @@ function Model.FromRef(class, p, ref)
     local a, i = apc(class, level), ipc(class, level)
     local phys = physOf(p)
     local tank = p.model == "tank" and p or nil
-    local mult = tank and tank.armor_mult or 1
+    local mult = armorMult(p, level)
+    local t = tal(p)
+    local int, spi = ref.INT, ref.SPI
     local canParry, canBlock
     if tank then canParry, canBlock = tank.parry and true or false, tank.block and true or false
     else canParry, canBlock = C().parry[class] and true or false, C().block[class] and true or false end
     local d = ref.def or 0
     local st = {
         level = level, STR = ref.STR, AGI = agi, STA = ref.STA, INT = ref.INT, SPI = ref.SPI, mult = {},
-        ap = ref.AP + ref.FAP + (phys.ap_str or 0) * ref.STR + (phys.ap_agi or 0) * agi
+        ap = (t.apint or 0) * int + ref.AP + ref.FAP + (phys.ap_str or 0) * ref.STR + (phys.ap_agi or 0) * agi
             + (phys.form and 2 * level or 3 * level - 20),
-        rap = ref.RAP + ref.AP + 2 * agi - 10,
+        rap = (t.apint or 0) * int + ref.RAP + ref.AP + 2 * agi - 10,
         mhDPS = ref.wDPS, mhSpeed = ref.speed or 2.6, ohDPS = 0, rDPS = ref.rDPS, rSpeed = ref.rSpeed,
-        crit = C().baseCrit[class] + agi / a + ref.critRating,
-        hit = ref.hit, exp = 0, haste = 0, shaste = 0,
+        crit = C().baseCrit[class] + agi / a + ref.critRating + (t.crit or 0),
+        hit = ref.hit + (t.hit or 0), exp = t.exp or 0, haste = 0, shaste = 0,
         dw = phys.plan == "DW" and C().dual[class] ~= nil and level >= C().dual[class] or false,
-        spg = ref.SPD + ref.SPP, school = {}, heal = ref.HEAL + ref.SPP,
-        scrit = C().baseSpellCrit[class] + ref.INT / i + ref.spellCritRating, shit = ref.spellhit,
+        spg = ref.SPD + ref.SPP + (t.spint or 0) * int + (t.spspi or 0) * spi, school = {},
+        heal = ref.HEAL + ref.SPP + (t.healint or 0) * int + (t.healspi or 0) * spi,
+        scrit = C().baseSpellCrit[class] + ref.INT / i + ref.spellCritRating + (t.scrit or 0), shit = ref.spellhit + (t.shit or 0),
         mana = 18 * level + 15 * ref.INT, mp5 = ref.MP5,
-        hp = baseHp(class, level) + 10 * ref.STA, armor = ref.ARMOR * mult + 2 * agi,
-        miss = 5 + d * 0.04, dodge = agi / a + ref.dodgeRating + d * 0.04,
+        hp = baseHp(class, level) + C().hpSta * ref.STA - (C().hpSta - 1) * C().staBase, armor = ref.ARMOR * mult + 2 * agi,
+        miss = 5 + d * 0.04, dodge = agi / apd(class, level) + ref.dodgeRating + d * 0.04,
         parry = canParry and (5 + ref.parryRating + d * 0.04) or 0,
         block = canBlock and (5 + ref.block + d * 0.04) or 0,
         canParry = canParry, canBlock = canBlock, blockval = ref.BLOCKVAL or 0,
     }
+    for _, k in ipairs({ "STR", "AGI", "STA", "INT", "SPI" }) do if t[k] then st.mult[k] = 1 + t[k] end end
     for _, s in ipairs(SCHOOLS) do st.school[s] = ref[s] or 0 end
     st.rcrit = st.crit
     return st
 end
 
 -- The reference of a character at level wearing the stat tables in items ({ { stats, place }, ... }): class base attributes plus the items, as build_bis.py's reference().
-function Model.Ref(class, level, items, plan)
+function Model.Ref(class, level, items, plan, t)
     local tot = {}
+    t = t or NONE
     local mh, rg = {}, {}
     for _, it in ipairs(items) do
         local s, place = it[1], it[2]
@@ -119,7 +174,7 @@ function Model.Ref(class, level, items, plan)
     end
     local function T(k) return tot[k] or 0 end
     local ref = { level = level, plan = plan }
-    for _, k in ipairs({ "STR", "AGI", "STA", "INT", "SPI" }) do ref[k] = baseAttr(class, level, k) + T(k) end
+    for _, k in ipairs({ "STR", "AGI", "STA", "INT", "SPI" }) do ref[k] = (baseAttr(class, level, k) + T(k)) * (1 + (t[k] or 0)) end
     ref.hit = (T("HIT") + T("MHIT")) * rp("HIT", level)
     ref.spellhit = (T("HIT") + T("SHIT")) * rp("SHIT", level)
     ref.critRating = (T("CRIT") + T("MCRIT")) * rp("CRIT", level)
@@ -142,8 +197,9 @@ function Model.Apply(class, p, st, s, place, sign)
     st = copy(st)
     local level = st.level
     local phys = physOf(p)
-    local mult = p.model == "tank" and (p.armor_mult or 1) or 1
+    local mult = armorMult(p, level)
     local a, i = apc(class, level), ipc(class, level)
+    local t = tal(p)
     local function v(k)
         local x = s[k]
         return type(x) == "number" and sign * x or 0
@@ -164,20 +220,29 @@ function Model.Apply(class, p, st, s, place, sign)
             st.rcrit = st.rcrit + x / a
         end
         st.armor = st.armor + 2 * x
-        st.dodge = st.dodge + x / a
+        st.dodge = st.dodge + x / apd(class, level)
     end
     x = v("STA") * m("STA")
     if x ~= 0 then
         st.STA = st.STA + x
-        st.hp = st.hp + 10 * x
+        st.hp = st.hp + C().hpSta * x
     end
     x = v("INT") * m("INT")
     if x ~= 0 then
         st.INT = st.INT + x
         st.mana = st.mana + 15 * x
         st.scrit = st.scrit + x / i
+        st.ap = st.ap + (t.apint or 0) * x
+        st.rap = st.rap + (t.apint or 0) * x
+        st.spg = st.spg + (t.spint or 0) * x
+        st.heal = st.heal + (t.healint or 0) * x
     end
-    st.SPI = st.SPI + v("SPI") * m("SPI")
+    x = v("SPI") * m("SPI")
+    if x ~= 0 then
+        st.SPI = st.SPI + x
+        st.spg = st.spg + (t.spspi or 0) * x
+        st.heal = st.heal + (t.healspi or 0) * x
+    end
     -- FXAP, FXSP: a measured effect, as the attack power or spell damage it is worth (Gear.FxStats)
     st.ap = st.ap + v("AP") + v("FXAP") + (class == "DRUID" and v("FAP") or 0)
     st.rap = st.rap + v("AP") + v("RAP") + v("FXAP")
@@ -235,18 +300,20 @@ local function phys(p, st)
     local level = st.level
     local r = specialsRate(p.r_spec or 0, level)
     local B, crit, spd
+    local t, ws = tal(p), weaponShare(p, level)
     if p.ranged then
-        B = st.rDPS + math.max(st.rap, 0) / 14
+        B = ws * st.rDPS + math.max(st.rap, 0) / 14
         crit, spd = st.rcrit, st.rSpeed
     else
-        local wd = p.form and 0.9 * level or st.mhDPS + ohFactor() * st.ohDPS
-        B = wd + math.max(st.ap, 0) / 14
+        -- the druid's forms strike with the damage of the weapon in hand
+        local wd = st.mhDPS + ohFactor() * (1 + (t.ohx or 0)) * st.ohDPS
+        B = ws * wd + math.max(st.ap, 0) / 14
         crit, spd = st.crit, p.form and 0 or st.mhSpeed
     end
     local mm = target("meleeMiss")
     local miss = (st.dw and not p.ranged) and (0.6 * target("dwMiss") + 0.4 * mm) or mm
-    local t = math.max(0.5, 1 - math.max(0, miss - st.hit) / 100 - math.max(0, target("targetDodge") - st.exp) / 100)
-    return B * (1 + r * spd) * (1 + crit / 100) * t * (1 + st.haste / 100), 14 * B
+    local lands = math.max(0.5, 1 - math.max(0, miss - st.hit) / 100 - math.max(0, target("targetDodge") - st.exp) / 100)
+    return B * (1 + r * spd) * (1 + crit / 100 * (1 + (t.critb or 0))) * lands * (1 + st.haste / 100), 14 * B
 end
 
 local function cast(p, level)
@@ -270,20 +337,23 @@ local function barTime(p, st)
     return st.mana * p.eff * T / B / (p.model == "heal" and c.dutyHeal or c.dutyCaster)
 end
 
+-- What a spell's or heal's crit adds: half of it, more with talents.
+local function spellBonus(p) return 0.5 * (1 + (tal(p).scritb or 0)) end
+
 local function caster(class, p, st, bar)
     local c = C()
     local B, _, k = cast(p, st.level)
     local dmg = B + k * power(p, st)
     local t = p.model == "heal" and 1 or math.max(0.5, 1 - math.max(0, target("spellMiss") - st.shit) / 100)
     local s = RAID and RAID.scarce or p.scarce
-    local pool = st.mana + st.mp5 * bar / 5 + st.SPI * c.spirit[class] * c.castsSpi * bar / 5
-    return dmg * (1 + 0.5 * st.scrit / 100) * t * (1 + (1 - s) * st.shaste / 100) * math.max(pool, 1) ^ s, dmg / k
+    local pool = st.mana + st.mp5 * bar / 5 + spiritRegen(class, st.SPI) * c.castsSpi * bar / 5
+    return dmg * (1 + spellBonus(p) * st.scrit / 100) * t * (1 + (1 - s) * st.shaste / 100) * math.max(pool, 1) ^ s, dmg / k
 end
 
 local function eh(st)
     local K = 400 + 85 * (st.level + levelsUp())
     local av = math.min(0.6, (st.miss + st.dodge + st.parry + 0.3 * st.block) / 100)
-    return st.hp * (st.armor + K) / K / (1 - av), st.hp / 10
+    return st.hp * (st.armor + K) / K / (1 - av), st.hp / (C().hpSta * (st.mult.STA or 1))
 end
 
 local function linear(class, p, st)
@@ -306,15 +376,16 @@ local function linear(class, p, st)
             local cr = st.scrit / 100
             local t = math.max(0.5, 1 - math.max(0, target("spellMiss") - st.shit) / 100)
             local f = level < 20 and 0.4 or level < 40 and 0.25 or 0.15
-            w.DPS_RANGED = f * T / (k * (1 + 0.5 * cr) * t)
+            w.DPS_RANGED = f * T / (k * (1 + spellBonus(p) * cr) * t)
         end
     end
     if p.mana100 and p.mana100 ~= 0 and (model == "phys" or model == "tank") then
         local mv = p.mana100 / 100
-        w.INT = 15 * mv
+        w.INT = 15 * mv * (st.mult.INT or 1)
         w.MP5 = 12 * mv
-        if model == "phys" then w.SPI = mv * c.spirit[class] * 12 * 0.3 end
+        if model == "phys" then w.SPI = mv * spiritSlope(class, st.SPI) * 12 * 0.3 end
     end
+    if p.sp and model == "phys" then w.INT = (w.INT or 0) + p.sp * (tal(p).spint or 0) * (st.mult.INT or 1) end
     if p.sp then
         w.SPD = p.sp
         w.SPP = p.sp
@@ -467,7 +538,7 @@ local function readSheet()
     raw.rap = base and (base + (pos or 0) + (neg or 0)) or nil
     raw.crit = num(GetCritChance)
     raw.rcrit = num(GetRangedCritChance)
-    if ns.BisOwnHit then raw.hit, raw.shit = ns.BisOwnHit() end
+    if ns.BisOwnHit then raw.hit, raw.shit, raw.hitMod, raw.shitMod = ns.BisOwnHit() end
     raw.haste = num(GetCombatRatingBonus, RATING_HASTE_MELEE)
     raw.shaste = num(GetCombatRatingBonus, RATING_HASTE_SPELL)
     raw.exp = num(GetCombatRatingBonus, RATING_EXPERTISE)
@@ -542,9 +613,11 @@ local function fromSheet(class, p, raw, worn)
         local m = denom > 0 and raw.eff[k] / denom or 1
         m = math.floor(m * 100 + 0.5) / 100
         if m < 1.02 then m = 1 elseif m > 1.2 then m = 1.2 end
-        st.mult[k] = m
+        -- a talent the client already counts into the naked value shows no ratio: at least what the own talents give
+        st.mult[k] = math.max(m, 1 + (tal(p)[k] or 0))
     end
-    local ref = Model.FromRef(class, p, Model.Ref(class, level, {}, nil))
+    local t = tal(p)
+    local ref = Model.FromRef(class, p, Model.Ref(class, level, {}, nil, t))
     st.ap = raw.ap or ref.ap
     st.rap = raw.rap or ref.rap
     st.mhDPS = mh and mh.DPS or (1 + 0.75 * level)
@@ -555,8 +628,10 @@ local function fromSheet(class, p, raw, worn)
     st.dw = oh ~= nil and not p.ranged
     st.crit = raw.crit or ref.crit
     st.rcrit = raw.rcrit or st.crit
-    st.hit, st.shit = raw.hit or 0, raw.shit or 0
-    st.exp, st.haste, st.shaste = raw.exp or 0, raw.haste or 0, raw.shaste or 0
+    -- hit from talents: the client may count it in its modifier already, so the larger of the two
+    st.hit = (raw.hit or 0) - (raw.hitMod or 0) + math.max(raw.hitMod or 0, t.hit or 0)
+    st.shit = (raw.shit or 0) - (raw.shitMod or 0) + math.max(raw.shitMod or 0, t.shit or 0)
+    st.exp, st.haste, st.shaste = (raw.exp or 0) + (t.exp or 0), raw.haste or 0, raw.shaste or 0
     local spg
     for _, school in ipairs(SCHOOLS) do
         local v = raw.school[school]
@@ -595,7 +670,7 @@ function Model.OwnState(class, specKey, p, plan)
     local level = math.max(1, math.min(tonumber(ns.Plain(UnitLevel("player"))) or 1, Gear.Cap()))
     local list = {}
     for _, it in pairs(worn) do list[#list + 1] = it end
-    return Model.FromRef(class, p, Model.Ref(class, level, list, plan)), true, nil
+    return Model.FromRef(class, p, Model.Ref(class, level, list, plan, tal(p))), true, nil
 end
 
 -- The main values the model of p uses, for "Warum?" and the tooltip: { { label, text }, ... } with "512 -> 522" where the exchange moves them; changedOnly leaves the others out.

@@ -8,7 +8,7 @@ local LOG_ROWS, BENCH_ROWS, ROW_H = 12, 10, 22
 local MAX_PARTS = 6
 local OUTSIDE_FOR = 600 -- seconds: the group outside offered for "Alle eintragen"
 local GREY, GREEN, RED, ORANGE, LABEL = T.GREY, T.GREEN, "|cffe05a5a", T.ORANGE, T.LABEL
-local SRC_TEXT = { enc = L["Kampf"], kill = L["Kampf (Ende)"], loot = L["Lootfenster"], hand = L["von Hand"] }
+local SRC_TEXT = { enc = L["Bosskampf"], kill = L["Kampf (Ende)"], loot = L["Lootfenster"], hand = L["von Hand"] }
 local VIEWS = { verlauf = "verlauf", log = "verlauf", bench = "bench", ersatzbank = "bench", ersatz = "bench", discord = "discord",
     ["würfe"] = "rolls", wuerfe = "rolls", rolls = "rolls" }   -- l10n-ok: typed view words
 local KIND_ORDER = { start = 1, late = 2, bench = 2, kill = 3, pull = 4, ["end"] = 5 }
@@ -152,7 +152,7 @@ local function fillLogRow(r, e)
         event = e.p.name or "?"
         result = LABEL .. L["läuft"] .. "|r"
         dur = ns.FightLength(time() - (e.p.start or time()))
-        src = L["Kampf"]
+        src = L["Bosskampf"]
     elseif e.kind == "kill" then
         local k = e.k
         if k.src == "loot" then when = GREY .. L["ca. ##Uhrzeit"] .. hm(k.t) .. "|r" end

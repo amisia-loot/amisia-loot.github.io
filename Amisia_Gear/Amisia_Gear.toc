@@ -16,9 +16,11 @@ Locales\enUS_gear.lua
 Data\GearNoSource.lua
 Data\EnchantData.lua
 Gear\PlayStyle.lua
+Gear\OwnTalents.lua
 Gear\Model.lua
 Gear\GearFrame.lua
 Gear\Bis.lua
+Gear\BagJudge.lua
 Gear\OwnWeights.lua
 Gear\WeightsFrame.lua
 Gear\NoSource.lua
